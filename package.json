@@ -1,0 +1,19 @@
+{
+  "name": "bought-with-you",
+  "version": "0.1.0",
+  "description": "See who bought a Solana token in the same minute as you, and what they did next. Built on CoinGecko on-chain data.",
+  "type": "module",
+  "license": "MIT",
+  "private": true,
+  "engines": {
+    "node": ">=20.12"
+  },
+  "scripts": {
+    "start": "node src/server.mjs",
+    "env": "node scripts/make-env.mjs",
+    "analyze": "node scripts/analyze.mjs",
+    "snapshot": "node scripts/snapshot.mjs",
+    "verify": "node scripts/verify.mjs",
+    "test": "node scripts/test.mjs"
+  }
+}

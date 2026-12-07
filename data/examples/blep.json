@@ -1,0 +1,6474 @@
+{
+ "card": {
+  "order": 1,
+  "slug": "blep",
+  "story": "Left holding the bag",
+  "home": true,
+  "wallet": "J3ud5kYvukQw58htvCPr7Mg3Y4jQ3gNUqiLpxDjZP3ZK",
+  "mint": "GBQFgn3aJSmsG78wd1JYhhe5Nu2AdLiJqXQYeZeipump",
+  "symbol": "Blep",
+  "name": "Blep",
+  "image": "https://assets.geckoterminal.com/tmrzi4iuevd1eynlb9x1acrpwr5k",
+  "minute": 1796490540,
+  "window": 60,
+  "line": "125 others bought in the same minute. 49 of 53 people sold everything.",
+  "headline": "You and 125 others bought Blep in the same minute (Dec 5, 17:09 UTC, 32 minutes after launch). We followed 60 of them and left out 7 trading bots. Of the 53 people, 49 have sold everything. The median seller was out after 11 minutes and got back 0.77x. You paid 141.44 USD. If you sell now you get about 3.28 USD.",
+  "preview": {
+   "ahead": 15,
+   "loss": 34,
+   "holding": 2,
+   "neutral": 2,
+   "bots": 7,
+   "notFollowed": 65
+  },
+  "path": "/r/J3ud5kYvukQw58htvCPr7Mg3Y4jQ3gNUqiLpxDjZP3ZK/GBQFgn3aJSmsG78wd1JYhhe5Nu2AdLiJqXQYeZeipump/1796490540?w=60"
+ },
+ "result": {
+  "v": 5,
+  "asOf": 1796653144,
+  "wallet": "J3ud5kYvukQw58htvCPr7Mg3Y4jQ3gNUqiLpxDjZP3ZK",
+  "mint": "GBQFgn3aJSmsG78wd1JYhhe5Nu2AdLiJqXQYeZeipump",
+  "token": {
+   "address": "GBQFgn3aJSmsG78wd1JYhhe5Nu2AdLiJqXQYeZeipump",
+   "symbol": "Blep",
+   "name": "Blep",
+   "image": "https://assets.geckoterminal.com/tmrzi4iuevd1eynlb9x1acrpwr5k",
+   "decimals": 6,
+   "priceUsd": 0.00000206720218,
+   "launchAt": 1796488641,
+   "launchKind": "launch",
+   "launchDex": null
+  },
+  "buy": {
+   "t": 1796490577,
+   "tx": "3etdiYDkWSzgn8vbMf9dqbRZKLwG8J546gckhBoz4iwPYBVCTwAj5semhBmCt4rPzdRQ1BzT5gHphcjDB99DaEBD",
+   "usd": 141.44359364772032,
+   "tokens": 1609722.639243,
+   "priceUsd": 0.0000878683011591591,
+   "pool": "BEPEw8otwKV7fd1Lj1pyARjdaLiAAdZhMcjTknUzSdNb",
+   "dex": "pumpswap",
+   "signer": "J3ud5kYvukQw58htvCPr7Mg3Y4jQ3gNUqiLpxDjZP3ZK",
+   "legs": 1,
+   "dexes": [
+    "pumpswap"
+   ],
+   "minute": 1796490540,
+   "minutesAfterLaunch": 31.65,
+   "since": "launch"
+  },
+  "window": {
+   "from": 1796490540,
+   "to": 1796490599,
+   "seconds": 60
+  },
+  "crowd": {
+   "size": 125,
+   "followed": 60,
+   "sampled": true,
+   "bots": 7,
+   "routers": 0,
+   "people": 53,
+   "counted": 53,
+   "soldAll": 49,
+   "soldPart": 0,
+   "holding": 2,
+   "moved": 2,
+   "unknown": 0,
+   "medianMinutesToExit": 11.466666666666667,
+   "medianExitMultiple": 0.7659153415411338,
+   "medianSellers": 49,
+   "partlySeenSellers": 0,
+   "cameOutAhead": 15,
+   "smallCrowd": false,
+   "withBots": {
+    "size": 125,
+    "followed": 60,
+    "sampled": true,
+    "bots": 7,
+    "routers": 0,
+    "people": 53,
+    "counted": 60,
+    "soldAll": 56,
+    "soldPart": 0,
+    "holding": 2,
+    "moved": 2,
+    "unknown": 0,
+    "medianMinutesToExit": 8.2,
+    "medianExitMultiple": 0.8106319155696271,
+    "medianSellers": 56,
+    "partlySeenSellers": 0,
+    "cameOutAhead": 20,
+    "smallCrowd": false
+   },
+   "trades": 316,
+   "sellsInWindow": 99,
+   "capped": false,
+   "notFollowed": [
+    "EMyyLzSKg1qoCc6acvV1WYpbv4KJ9mKrguJiu8UJTbV",
+    "FjQKv41bHz6iHHH7FgA49bEVPwFseUPRfQUnCFQ4dA52",
+    "8E4m9c9jSUEZdSTuQ31VzBv764yp7fWyzMNSiXtUeCZb",
+    "ziEk2i1Gy8AEkK8RcynvzACTQM7TouzayCZhj6CQZt2",
+    "3SPTaf5KzA4LA6Pu6JumCYrrRaMhGqPzjguTaPmXLS4G",
+    "FHpcNSe6tb2n15bAdq4BkeYWGyZKFD7yLYrH92ng7wCT",
+    "5L9qHJSFt936bNyDqoAagsq8q9fxh8PtGJxZnhQK5EyG",
+    "2nzcWGCWg7VXgPaQ4q8j5CWFMLmNES6hkr1J3yZXJBcK",
+    "6TeN5sS8qbNtNCjZVU6fQg442rgQrRPJnaPmHbtXCf7C",
+    "AzyA2jHfRcurHLqsn1K9xgAAZFJs3ZS781VzZsXwyCP8",
+    "BW7ZBVmtwh4edng1NEiT43BRtPH7vtKfnJn89Dfhx4aR",
+    "HN7oJ9ht3bEdRcVexVHetptmMXQRPfic9rTPtoXrkRKq",
+    "9VuZcZcy7EJvhGgDay7VzosM61jVAYUxutu8zTdzVdpy",
+    "DzYkMKNpTZmZaX566br9KBXwGtUk7gY3DjEhSNh2HwfM",
+    "7LG259cUXUqJPVngAw9gfx4fdUJFpCZrd9hoCQYCSDQ4",
+    "As4uuS7gXiUiBqEYjT5PAKCC9xjYgroQVK7NEFuXp9fF",
+    "Ao2YEJzYsQsyaW8wvX5gzFaEqpr8PnRNv22297XUVaBR",
+    "Cs5nokgcPajPhEMsaEiXuAxBE2NNk8SKHH3Ymz9nkR4v",
+    "9hbNuNs5iLRQANKLsiSbUpGJEJp9QqVfbq6ibMeKMQLs",
+    "8MKihxyYQefCj2bHhQ45MtATwwS5hKUh3r8fB42sp9sR",
+    "3igBk9uCYvoNA7Ga2EQSTr4yELvPGBzHnZdqvt7zk45y",
+    "2PrUC2UWfSXXADGzTbMiHugn54wmobaFiMNH6JaRMz7N",
+    "6T8kXC58Uj5G44qR78yqHSXaEehpMtFuGvr6mXwBQERq",
+    "3Ua72JhbFLyuZLBN2CnCXzkMrCVULwhwUghUTp1bFsii",
+    "sssssv2ivFNk1ogpBnEkcijSHzvib5vKfhiJMhRT2NT",
+    "kEFiAX3jo5NmemysQov342TZ9mGh6yp92GDRjhA8XDf",
+    "DefYnFe5WfyzNTNmrJyz4qUrPV73bvBrEBvxTb7rLAe1",
+    "8eTBfdWK366GgAavgQrXhZzPQMd43wdysRv8xFAGCfvF",
+    "VJSDW6S74YXR4rRR9P4xwhMvLZJQMhrUb8XMFirUsy1",
+    "BvHrVQGLu4GMvDB5wvNz3gfwskV5tRTo5M4PJEGXcG3u",
+    "8GJkg9xn9sVWtgqgTChrftmWva4tevX6h4XrEAeJhGHJ",
+    "BwTqp62uyPK5De9KJSNmbPdahUSAPuCzD2UExgqorgpy",
+    "6HAwGKKocLEc1fzsA4SUGsxwH1KoCvoaSXczz2aYznto",
+    "5AZu6v1d6SWcfR2uL84dBu9zjsnK3pxZrWAiKiKbeTTg",
+    "GUPApedqssqCT5QjNM6dGgGDiiiVWLffz9dKbAhiYMSq",
+    "Bu7KqagELz6KDQvDw4qCFUNk3iD8jt2Ua7g8LbEXkdro",
+    "HBDbPEcDhgqAuygegPKmKDMZNpv9mXtsmNtNWZ7p5ue6",
+    "393ozzxqHzhTH7sRVbG3Ccd6kajDFniGeirNALN2WYNs",
+    "D82F4zh74e9DLFgUJVz6oWYAFnTkFvp9tASgVoon3ucx",
+    "XmhqHkBBdhqHTPnk1AWTiTEMuXEoKRKfVCtugGe25nW",
+    "8WypaLGVDBmJpZBnPgmgp72Gq78XiXTqx7kFpapJrb2R",
+    "D1wRhAfgyyB6p3ipnwHiPeomM7dMjjeKdZnFt81mnmJG",
+    "6NiQzKGe6TZM5B7vo4b8tfJXTNYM3QxyHCNCAZfoFbrB",
+    "C8pqbem3MzGtYU4mJtpJCLRXRnnQ2P67Z9s9qxXu9hnt",
+    "BHwuQ2PL9L7hbcVfpwcrwMgnvpYsPMCM1Qr2SWzQCazC",
+    "Az3Jzq8Jf4bVfQfsac47rxpLqGhvBtGbjLo1xxbX7S5d",
+    "62JuZ9tFK7yWM6eueRGX5uH6LDwSiBQzi6RFGBw2VSJF",
+    "6XBwGzQV8FfPVYb24eq7JMRekgFwM6SHMz2y28mc7aKZ",
+    "BFdxhNMDuqeiZ7R6fmMwjNv7XAvtFtvnBkpLqHCy1wt3",
+    "8FLT67N9nH5aqnPFMukJnLa1KSKa4B1GHkTbg8cCRdeS",
+    "9xiQcYFrr9gyZVHKbnaeCsKK1GECmtXoCFNSNFB6Zc9Y",
+    "7SyycK5BpwutRhFryAxpHqLLK2BCWp2dfeH7fCZAoCn4",
+    "CXjDrakgUQTovctfdcmXFfUbWAgC1bDrnstwHhURRvtE",
+    "5KbAx7JCybDKfCpRmz8HDrgY1LqW8n43KzoFtsQBRpHW",
+    "GHaTougpAM6Zyi92z1rvq7zwvjdgnBw4WXa62JvGT9Ge",
+    "Ecx4P3Z7cGxd2yicujhi2SNLP9oHXiVjnUF4U7UEEKkV",
+    "Cn3yVyfFMHax9PCj275gNYsyEhvNdHcQKTt2rovhVyLL",
+    "DZkSH3Ut8pHzb4KiRaMNWgMKocEWfhSsSKQdq6wA7HC8",
+    "7XvH23KP1W9vgdYZoc7aqiTb7DwNfm2f5kkAHV2hQ2J1",
+    "5U8rS9mdmZRWxAHC9SymfCCv1RJps9hyxMiuTRFgKY3X",
+    "4gBEL7pmaV7h8sVZyPKZer4CRuby3qMUjB5eg3uzRrLA",
+    "HN15VAjaxagZR9pR51pExALmkvQYUD8xEce5Ys9JXvPB",
+    "C4erkfTRj8Us1xGn5bSTPVGAoK6sXRq6d3J1NbyL1fWG",
+    "38rLZwMKHHJerYLmQKqh5fay7gDko2Qbhy7YuDXckZ9M",
+    "3YLEkYGS2uf6h2hk8dAS3ZcjWGN9qh6ZDsdbaQyQY6nc"
+   ],
+   "wallets": [
+    {
+     "address": "HeBPpgzm2WwWoHhD57wDafcoRYJjKUTVzHaZtWcpRUUX",
+     "fate": "sold_all",
+     "botLike": false,
+     "router": false,
+     "exitSeenPartly": false,
+     "usdIn": 4.835617,
+     "usdOut": 3.703673,
+     "tokIn": 57127.447405,
+     "tokOut": 57127.447405,
+     "left": 0,
+     "valueNow": 0,
+     "sellNowUsd": 0,
+     "sellNowEstimate": false,
+     "minutesToExit": 8.016667,
+     "exitMultiple": 0.765915,
+     "result": 0.765915,
+     "trades": 31,
+     "capped": false,
+     "firstBuyT": 1796490541,
+     "endT": 1796491022,
+     "error": null
+    },
+    {
+     "address": "Hzwz38kJt1WBohMMgE26JD5RrAvDNc3XW6RGVkvhBtHN",
+     "fate": "sold_all",
+     "botLike": false,
+     "router": false,
+     "exitSeenPartly": false,
+     "usdIn": 68.758127,
+     "usdOut": 53.179638,
+     "tokIn": 806058.397163,
+     "tokOut": 806058.397163,
+     "left": 0,
+     "valueNow": 0,
+     "sellNowUsd": 0,
+     "sellNowEstimate": false,
+     "minutesToExit": 16.933333,
+     "exitMultiple": 0.773431,
+     "result": 0.773431,
+     "trades": 2,
+     "capped": false,
+     "firstBuyT": 1796490541,
+     "endT": 1796491557,
+     "error": null
+    },
+    {
+     "address": "6s9qTog9fAQx9rKsxAbNZWzB428hehkKKmnN6qUXndv",
+     "fate": "sold_all",
+     "botLike": false,
+     "router": false,
+     "exitSeenPartly": false,
+     "usdIn": 5.714357,
+     "usdOut": 3.845609,
+     "tokIn": 67570.725276,
+     "tokOut": 67570.725276,
+     "left": 0,
+     "valueNow": 0,
+     "sellNowUsd": 0,
+     "sellNowEstimate": false,
+     "minutesToExit": 11.816667,
+     "exitMultiple": 0.672973,
+     "result": 0.672973,
+     "trades": 14,
+     "capped": false,
+     "firstBuyT": 1796490543,
+     "endT": 1796491252,
+     "error": null
+    },
+    {
+     "address": "9VjJSu7XSBumFfitt8i721m4w9cmFuXf5dM6vZQFynn2",
+     "fate": "sold_all",
+     "botLike": false,
+     "router": false,
+     "exitSeenPartly": false,
+     "usdIn": 18.090665,
+     "usdOut": 7.172476,
+     "tokIn": 212892.945107,
+     "tokOut": 212892.945107,
+     "left": 0,
+     "valueNow": 0,
+     "sellNowUsd": 0,
+     "sellNowEstimate": false,
+     "minutesToExit": 102.216667,
+     "exitMultiple": 0.396474,
+     "result": 0.396474,
+     "trades": 2,
+     "capped": false,
+     "firstBuyT": 1796490544,
+     "endT": 1796496677,
+     "error": null
+    },
+    {
+     "address": "FS6cF6AZZ2YqrzJu3qnzWZcJ7sFqo4MxYh188oj1SYPP",
+     "fate": "sold_all",
+     "botLike": false,
+     "router": false,
+     "exitSeenPartly": false,
+     "usdIn": 2.744007,
+     "usdOut": 2.654422,
+     "tokIn": 32582.361834,
+     "tokOut": 32582.361834,
+     "left": 0,
+     "valueNow": 0,
+     "sellNowUsd": 0,
+     "sellNowEstimate": false,
+     "minutesToExit": 0.116667,
+     "exitMultiple": 0.967353,
+     "result": 0.967353,
+     "trades": 8,
+     "capped": false,
+     "firstBuyT": 1796490546,
+     "endT": 1796490553,
+     "error": null
+    },
+    {
+     "address": "3ErtXe3FwpvrmZdpZn5bfDMbvWNdp3sCDtNcHh2661oD",
+     "fate": "sold_all",
+     "botLike": true,
+     "router": false,
+     "exitSeenPartly": false,
+     "usdIn": 9.84845,
+     "usdOut": 11.843267,
+     "tokIn": 118129.236473,
+     "tokOut": 118129.236473,
+     "left": 0,
+     "valueNow": 0,
+     "sellNowUsd": 0,
+     "sellNowEstimate": false,
+     "minutesToExit": 1.566667,
+     "exitMultiple": 1.202551,
+     "result": 1.202551,
+     "trades": 81,
+     "capped": false,
+     "firstBuyT": 1796490547,
+     "endT": 1796490641,
+     "error": null
+    },
+    {
+     "address": "6tZ5spDUxcDp9o8WhxLDPhG9mU29D5v4ZZxkVHE2HrwX",
+     "fate": "holding",
+     "botLike": false,
+     "router": false,
+     "exitSeenPartly": false,
+     "usdIn": 6.67684,
+     "usdOut": 0,
+     "tokIn": 79119.902369,
+     "tokOut": 0,
+     "left": 79119.902369,
+     "valueNow": 0.163557,
+     "sellNowUsd": 0.160309,
+     "sellNowEstimate": true,
+     "minutesToExit": null,
+     "exitMultiple": null,
+     "result": 0.02401,
+     "trades": 1,
+     "capped": false,
+     "firstBuyT": 1796490547,
+     "endT": null,
+     "error": null
+    },
+    {
+     "address": "3zNa3f9u1D2WaaTv8n41Hpv1VkKJGAGrXkFfR5H8gDoz",
+     "fate": "sold_all",
+     "botLike": false,
+     "router": false,
+     "exitSeenPartly": false,
+     "usdIn": 27.42382,
+     "usdOut": 32.479248,
+     "tokIn": 323907.108261,
+     "tokOut": 323907.108261,
+     "left": 0,
+     "valueNow": 0,
+     "sellNowUsd": 0,
+     "sellNowEstimate": false,
+     "minutesToExit": 1,
+     "exitMultiple": 1.184344,
+     "result": 1.184344,
+     "trades": 12,
+     "capped": false,
+     "firstBuyT": 1796490552,
+     "endT": 1796490612,
+     "error": null
+    },
+    {
+     "address": "7rbUwab2hhGH8E93myuk5j2RaWGbwzyCEiEKiWU5zu1G",
+     "fate": "sold_all",
+     "botLike": false,
+     "router": false,
+     "exitSeenPartly": false,
+     "usdIn": 2.415406,
+     "usdOut": 1.39346,
+     "tokIn": 29270.846244,
+     "tokOut": 29270.846244,
+     "left": 0,
+     "valueNow": 0,
+     "sellNowUsd": 0,
+     "sellNowEstimate": false,
+     "minutesToExit": 12.266667,
+     "exitMultiple": 0.576905,
+     "result": 0.576905,
+     "trades": 2,
+     "capped": false,
+     "firstBuyT": 1796490554,
+     "endT": 1796491290,
+     "error": null
+    },
+    {
+     "address": "BWoCWu342LtXgXPGUtFm7RuJdU6Vma6tmKuDWe8r9amD",
+     "fate": "sold_all",
+     "botLike": false,
+     "router": false,
+     "exitSeenPartly": false,
+     "usdIn": 5.451687,
+     "usdOut": 5.803933,
+     "tokIn": 66029.052735,
+     "tokOut": 66029.052735,
+     "left": 0,
+     "valueNow": 0,
+     "sellNowUsd": 0,
+     "sellNowEstimate": false,
+     "minutesToExit": 0.233333,
+     "exitMultiple": 1.064612,
+     "result": 1.064612,
+     "trades": 4,
+     "capped": false,
+     "firstBuyT": 1796490554,
+     "endT": 1796490568,
+     "error": null
+    },
+    {
+     "address": "DjjashiDv6uwgDcgxccGvaCajgKsXfeH5qeFAFx8nTqi",
+     "fate": "sold_all",
+     "botLike": false,
+     "router": false,
+     "exitSeenPartly": false,
+     "usdIn": 63.939216,
+     "usdOut": 67.002876,
+     "tokIn": 788980.611844,
+     "tokOut": 788980.611844,
+     "left": 0,
+     "valueNow": 0,
+     "sellNowUsd": 0,
+     "sellNowEstimate": false,
+     "minutesToExit": 0.566667,
+     "exitMultiple": 1.047915,
+     "result": 1.047915,
+     "trades": 48,
+     "capped": false,
+     "firstBuyT": 1796490555,
+     "endT": 1796490589,
+     "error": null
+    },
+    {
+     "address": "2CB5zVHArwv5cUHaCVej3vGdmBjcEEx85UeebVeW3pXw",
+     "fate": "sold_all",
+     "botLike": false,
+     "router": false,
+     "exitSeenPartly": false,
+     "usdIn": 16.338868,
+     "usdOut": 7.408488,
+     "tokIn": 203230.94145,
+     "tokOut": 203230.94145,
+     "left": 0,
+     "valueNow": 0,
+     "sellNowUsd": 0,
+     "sellNowEstimate": false,
+     "minutesToExit": 39.05,
+     "exitMultiple": 0.453427,
+     "result": 0.453427,
+     "trades": 2,
+     "capped": false,
+     "firstBuyT": 1796490556,
+     "endT": 1796492899,
+     "error": null
+    },
+    {
+     "address": "DdaMJshtkcMFkheTfLAgUmpMKG3yEzRUa3PYrU8jbAGV",
+     "fate": "sold_all",
+     "botLike": false,
+     "router": false,
+     "exitSeenPartly": false,
+     "usdIn": 6.65264,
+     "usdOut": 5.544595,
+     "tokIn": 78157.955516,
+     "tokOut": 78157.955516,
+     "left": 0,
+     "valueNow": 0,
+     "sellNowUsd": 0,
+     "sellNowEstimate": false,
+     "minutesToExit": 15.7,
+     "exitMultiple": 0.833443,
+     "result": 0.833443,
+     "trades": 26,
+     "capped": false,
+     "firstBuyT": 1796490557,
+     "endT": 1796491499,
+     "error": null
+    },
+    {
+     "address": "H6gEDRoZtstSp5r2Ahh6agSKymR2wNkAYsDpywE8wXEj",
+     "fate": "sold_all",
+     "botLike": false,
+     "router": false,
+     "exitSeenPartly": false,
+     "usdIn": 27.941758,
+     "usdOut": 33.533205,
+     "tokIn": 327148.003107,
+     "tokOut": 327148.003107,
+     "left": 0,
+     "valueNow": 0,
+     "sellNowUsd": 0,
+     "sellNowEstimate": false,
+     "minutesToExit": 6.35,
+     "exitMultiple": 1.200111,
+     "result": 1.200111,
+     "trades": 11,
+     "capped": false,
+     "firstBuyT": 1796490557,
+     "endT": 1796490938,
+     "error": null
+    },
+    {
+     "address": "4wZNhwKaPTPyNDZ5LXSmbMAiWCvbsEtMfvNk3TjkTkKn",
+     "fate": "sold_all",
+     "botLike": false,
+     "router": false,
+     "exitSeenPartly": false,
+     "usdIn": 7.292122,
+     "usdOut": 6.688709,
+     "tokIn": 87101.232285,
+     "tokOut": 87101.232285,
+     "left": 0,
+     "valueNow": 0,
+     "sellNowUsd": 0,
+     "sellNowEstimate": false,
+     "minutesToExit": 4.016667,
+     "exitMultiple": 0.917251,
+     "result": 0.917251,
+     "trades": 4,
+     "capped": false,
+     "firstBuyT": 1796490559,
+     "endT": 1796490800,
+     "error": null
+    },
+    {
+     "address": "HPPiUuVSFUxYsLygarsQ4NVmdGAJ6DHg7AujbVG8yHsm",
+     "fate": "sold_all",
+     "botLike": false,
+     "router": false,
+     "exitSeenPartly": false,
+     "usdIn": 15.87386,
+     "usdOut": 0.538932,
+     "tokIn": 187137.983464,
+     "tokOut": 187137.983464,
+     "left": 0,
+     "valueNow": 0,
+     "sellNowUsd": 0,
+     "sellNowEstimate": false,
+     "minutesToExit": 665.5,
+     "exitMultiple": 0.033951,
+     "result": 0.033951,
+     "trades": 2,
+     "capped": false,
+     "firstBuyT": 1796490559,
+     "endT": 1796530489,
+     "error": null
+    },
+    {
+     "address": "7dywDfDbQuoWweK5JDemT3sTnAH2D55yZdC3C4Hjhj5w",
+     "fate": "sold_all",
+     "botLike": false,
+     "router": false,
+     "exitSeenPartly": false,
+     "usdIn": 4.94174,
+     "usdOut": 5.431659,
+     "tokIn": 56818.552961,
+     "tokOut": 56818.552961,
+     "left": 0,
+     "valueNow": 0,
+     "sellNowUsd": 0,
+     "sellNowEstimate": false,
+     "minutesToExit": 0.816667,
+     "exitMultiple": 1.099139,
+     "result": 1.099139,
+     "trades": 10,
+     "capped": false,
+     "firstBuyT": 1796490560,
+     "endT": 1796490609,
+     "error": null
+    },
+    {
+     "address": "AgmLJBMDCqWynYnQiPCuj9ewsNNsBJXyzoUhD9LJzN51",
+     "fate": "sold_all",
+     "botLike": true,
+     "router": false,
+     "exitSeenPartly": false,
+     "usdIn": 3.870889,
+     "usdOut": 3.59727,
+     "tokIn": 44465.532333,
+     "tokOut": 44465.532333,
+     "left": 0,
+     "valueNow": 0,
+     "sellNowUsd": 0,
+     "sellNowEstimate": false,
+     "minutesToExit": 0.033333,
+     "exitMultiple": 0.929314,
+     "result": 0.929314,
+     "trades": 345,
+     "capped": false,
+     "firstBuyT": 1796490560,
+     "endT": 1796490562,
+     "error": null
+    },
+    {
+     "address": "7y5aRdzh5ZBYDhM4qKBwXzUUjKBSBperbrgWiE7AoAHG",
+     "fate": "sold_all",
+     "botLike": true,
+     "router": false,
+     "exitSeenPartly": false,
+     "usdIn": 49.046258,
+     "usdOut": 54.995692,
+     "tokIn": 606333.693368,
+     "tokOut": 606333.693368,
+     "left": 0,
+     "valueNow": 0,
+     "sellNowUsd": 0,
+     "sellNowEstimate": false,
+     "minutesToExit": 0.166667,
+     "exitMultiple": 1.121303,
+     "result": 1.121303,
+     "trades": 11,
+     "capped": false,
+     "firstBuyT": 1796490562,
+     "endT": 1796490572,
+     "error": null
+    },
+    {
+     "address": "nnnBBfAqeTnJgxMjNgUGquNFSYnw5CbcpemU89tznUj",
+     "fate": "sold_all",
+     "botLike": true,
+     "router": false,
+     "exitSeenPartly": false,
+     "usdIn": 77.672295,
+     "usdOut": 83.194178,
+     "tokIn": 936730.861264,
+     "tokOut": 936730.861264,
+     "left": 0,
+     "valueNow": 0,
+     "sellNowUsd": 0,
+     "sellNowEstimate": false,
+     "minutesToExit": 0.183333,
+     "exitMultiple": 1.071092,
+     "result": 1.071092,
+     "trades": 94,
+     "capped": false,
+     "firstBuyT": 1796490562,
+     "endT": 1796490573,
+     "error": null
+    },
+    {
+     "address": "DSj99W3UtjuvfeLPTLbRZJbMJ9UGCuSsf4UqkHQDHK5G",
+     "fate": "sold_all",
+     "botLike": true,
+     "router": false,
+     "exitSeenPartly": false,
+     "usdIn": 27.304678,
+     "usdOut": 29.661958,
+     "tokIn": 340343.991543,
+     "tokOut": 340343.991543,
+     "left": 0,
+     "valueNow": 0,
+     "sellNowUsd": 0,
+     "sellNowEstimate": false,
+     "minutesToExit": 0.45,
+     "exitMultiple": 1.086332,
+     "result": 1.086332,
+     "trades": 189,
+     "capped": false,
+     "firstBuyT": 1796490562,
+     "endT": 1796490589,
+     "error": null
+    },
+    {
+     "address": "6LM6WikRyb4v3oaZEeTjQW4VwdrpLoB28pEV3pTZc1cm",
+     "fate": "sold_all",
+     "botLike": false,
+     "router": false,
+     "exitSeenPartly": false,
+     "usdIn": 82.656658,
+     "usdOut": 48.235833,
+     "tokIn": 944885.861162,
+     "tokOut": 944885.861162,
+     "left": 0,
+     "valueNow": 0,
+     "sellNowUsd": 0,
+     "sellNowEstimate": false,
+     "minutesToExit": 31.366667,
+     "exitMultiple": 0.583569,
+     "result": 0.583569,
+     "trades": 4,
+     "capped": false,
+     "firstBuyT": 1796490562,
+     "endT": 1796492444,
+     "error": null
+    },
+    {
+     "address": "97zuKoYJHdC1Eyynh7yzkJV6Mm5ez5GVTPzRXak4i9Yy",
+     "fate": "sold_all",
+     "botLike": false,
+     "router": false,
+     "exitSeenPartly": false,
+     "usdIn": 1.097354,
+     "usdOut": 1.231534,
+     "tokIn": 12694.590425,
+     "tokOut": 12694.590425,
+     "left": 0,
+     "valueNow": 0,
+     "sellNowUsd": 0,
+     "sellNowEstimate": false,
+     "minutesToExit": 1.383333,
+     "exitMultiple": 1.122276,
+     "result": 1.122276,
+     "trades": 5,
+     "capped": false,
+     "firstBuyT": 1796490562,
+     "endT": 1796490645,
+     "error": null
+    },
+    {
+     "address": "8ZhDMsop5mksoDAKN3Xu7w22uUjUJS8JBWZ8t6LhJ4XN",
+     "fate": "sold_all",
+     "botLike": true,
+     "router": false,
+     "exitSeenPartly": false,
+     "usdIn": 6.547773,
+     "usdOut": 6.392041,
+     "tokIn": 74930.709375,
+     "tokOut": 74930.709375,
+     "left": 0,
+     "valueNow": 0,
+     "sellNowUsd": 0,
+     "sellNowEstimate": false,
+     "minutesToExit": 2.083333,
+     "exitMultiple": 0.976216,
+     "result": 0.976216,
+     "trades": 64,
+     "capped": false,
+     "firstBuyT": 1796490563,
+     "endT": 1796490688,
+     "error": null
+    },
+    {
+     "address": "7gYRuDjywDDBUD6sr4cq8fboNuNUhmPLg4Dm4mm6usFD",
+     "fate": "sold_all",
+     "botLike": false,
+     "router": false,
+     "exitSeenPartly": false,
+     "usdIn": 1.681434,
+     "usdOut": 0.396383,
+     "tokIn": 21138.787781,
+     "tokOut": 21138.787781,
+     "left": 0,
+     "valueNow": 0,
+     "sellNowUsd": 0,
+     "sellNowEstimate": false,
+     "minutesToExit": 125.283333,
+     "exitMultiple": 0.235741,
+     "result": 0.235741,
+     "trades": 3,
+     "capped": false,
+     "firstBuyT": 1796490563,
+     "endT": 1796498080,
+     "error": null
+    },
+    {
+     "address": "9oZ53v3XiPkrYgqcnAMHvyo83zr1wBroky7bouZdcLnz",
+     "fate": "sold_all",
+     "botLike": true,
+     "router": false,
+     "exitSeenPartly": false,
+     "usdIn": 8.259934,
+     "usdOut": 8.946835,
+     "tokIn": 102485.495188,
+     "tokOut": 102485.495188,
+     "left": 0,
+     "valueNow": 0,
+     "sellNowUsd": 0,
+     "sellNowEstimate": false,
+     "minutesToExit": 0.05,
+     "exitMultiple": 1.083161,
+     "result": 1.083161,
+     "trades": 66,
+     "capped": false,
+     "firstBuyT": 1796490563,
+     "endT": 1796490566,
+     "error": null
+    },
+    {
+     "address": "33xTmS8ZSEkNH4oXZZapDwJUGd4YU8bHkELaRGLyekvk",
+     "fate": "sold_all",
+     "botLike": false,
+     "router": false,
+     "exitSeenPartly": false,
+     "usdIn": 22.932609,
+     "usdOut": 25.442976,
+     "tokIn": 283565.459177,
+     "tokOut": 283565.459177,
+     "left": 0,
+     "valueNow": 0,
+     "sellNowUsd": 0,
+     "sellNowEstimate": false,
+     "minutesToExit": 0.133333,
+     "exitMultiple": 1.109467,
+     "result": 1.109467,
+     "trades": 56,
+     "capped": false,
+     "firstBuyT": 1796490564,
+     "endT": 1796490572,
+     "error": null
+    },
+    {
+     "address": "BNK7z87uHoGRgSnpsfxQrD3gTVL99XBAuhpSB6YdMjL5",
+     "fate": "sold_all",
+     "botLike": false,
+     "router": false,
+     "exitSeenPartly": false,
+     "usdIn": 24.716658,
+     "usdOut": 21.609853,
+     "tokIn": 291156.287575,
+     "tokOut": 291156.287575,
+     "left": 0,
+     "valueNow": 0,
+     "sellNowUsd": 0,
+     "sellNowEstimate": false,
+     "minutesToExit": 74.033333,
+     "exitMultiple": 0.874303,
+     "result": 0.874303,
+     "trades": 4,
+     "capped": false,
+     "firstBuyT": 1796490565,
+     "endT": 1796495007,
+     "error": null
+    },
+    {
+     "address": "5WWxuz2UJ3eRg7jw12C3teNdsRwV6gJ1s4zQDpz6iTWq",
+     "fate": "sold_all",
+     "botLike": false,
+     "router": false,
+     "exitSeenPartly": false,
+     "usdIn": 5.487307,
+     "usdOut": 5.655565,
+     "tokIn": 64434.194191,
+     "tokOut": 64434.194191,
+     "left": 0,
+     "valueNow": 0,
+     "sellNowUsd": 0,
+     "sellNowEstimate": false,
+     "minutesToExit": 0.066667,
+     "exitMultiple": 1.030663,
+     "result": 1.030663,
+     "trades": 19,
+     "capped": false,
+     "firstBuyT": 1796490565,
+     "endT": 1796490569,
+     "error": null
+    },
+    {
+     "address": "9DwZXLWPGupBeUijc2ujCPjYQJhhMYAjQF1sTQa7wNdf",
+     "fate": "moved",
+     "botLike": false,
+     "router": false,
+     "exitSeenPartly": false,
+     "usdIn": 4.929784,
+     "usdOut": 0,
+     "tokIn": 58841.980722,
+     "tokOut": 0,
+     "left": 0,
+     "valueNow": 0,
+     "sellNowUsd": 0,
+     "sellNowEstimate": false,
+     "minutesToExit": null,
+     "exitMultiple": null,
+     "result": 0,
+     "trades": 1,
+     "capped": false,
+     "firstBuyT": 1796490565,
+     "endT": null,
+     "error": null
+    },
+    {
+     "address": "34d9sdC1Ge1K2fNHnLag8Wvkp17rnjgTXk71zvq9yUBN",
+     "fate": "sold_all",
+     "botLike": false,
+     "router": false,
+     "exitSeenPartly": false,
+     "usdIn": 163.546689,
+     "usdOut": 101.792999,
+     "tokIn": 1917930.191462,
+     "tokOut": 1917930.191462,
+     "left": 0,
+     "valueNow": 0,
+     "sellNowUsd": 0,
+     "sellNowEstimate": false,
+     "minutesToExit": 9.4,
+     "exitMultiple": 0.622409,
+     "result": 0.622409,
+     "trades": 4,
+     "capped": false,
+     "firstBuyT": 1796490565,
+     "endT": 1796491129,
+     "error": null
+    },
+    {
+     "address": "161JGbBT4cVnjp75UQPGanQ9r86FM6ikG3P4UhNyjps",
+     "fate": "sold_all",
+     "botLike": false,
+     "router": false,
+     "exitSeenPartly": false,
+     "usdIn": 5.512456,
+     "usdOut": 3.825619,
+     "tokIn": 62235.466654,
+     "tokOut": 62235.466654,
+     "left": 0,
+     "valueNow": 0,
+     "sellNowUsd": 0,
+     "sellNowEstimate": false,
+     "minutesToExit": 8.383333,
+     "exitMultiple": 0.693995,
+     "result": 0.693995,
+     "trades": 4,
+     "capped": false,
+     "firstBuyT": 1796490567,
+     "endT": 1796491070,
+     "error": null
+    },
+    {
+     "address": "7qXJovQvvemDG7KifGsq821dBYAQToXFbe5wnFmSCLCr",
+     "fate": "sold_all",
+     "botLike": false,
+     "router": false,
+     "exitSeenPartly": false,
+     "usdIn": 0.545793,
+     "usdOut": 0.116315,
+     "tokIn": 6137.882749,
+     "tokOut": 6137.882749,
+     "left": 0,
+     "valueNow": 0,
+     "sellNowUsd": 0,
+     "sellNowEstimate": false,
+     "minutesToExit": 122.35,
+     "exitMultiple": 0.213112,
+     "result": 0.213112,
+     "trades": 59,
+     "capped": false,
+     "firstBuyT": 1796490569,
+     "endT": 1796497910,
+     "error": null
+    },
+    {
+     "address": "9xUeAqKtLGojeFFvkDv2ctfce6Mxp5JCQhovbnw1bRPY",
+     "fate": "sold_all",
+     "botLike": false,
+     "router": false,
+     "exitSeenPartly": false,
+     "usdIn": 2.410099,
+     "usdOut": 0.832631,
+     "tokIn": 27067.08186,
+     "tokOut": 27067.08186,
+     "left": 0,
+     "valueNow": 0,
+     "sellNowUsd": 0,
+     "sellNowEstimate": false,
+     "minutesToExit": 91.15,
+     "exitMultiple": 0.345476,
+     "result": 0.345476,
+     "trades": 2,
+     "capped": false,
+     "firstBuyT": 1796490569,
+     "endT": 1796496038,
+     "error": null
+    },
+    {
+     "address": "FRGNCpA1uPpU6qUjLpaSgEHsd5m6z4X1CNJCiCTcPqEs",
+     "fate": "sold_all",
+     "botLike": false,
+     "router": false,
+     "exitSeenPartly": false,
+     "usdIn": 5.907153,
+     "usdOut": 2.840031,
+     "tokIn": 65093.415518,
+     "tokOut": 65093.415518,
+     "left": 0,
+     "valueNow": 0,
+     "sellNowUsd": 0,
+     "sellNowEstimate": false,
+     "minutesToExit": 12.633333,
+     "exitMultiple": 0.480778,
+     "result": 0.480778,
+     "trades": 3,
+     "capped": false,
+     "firstBuyT": 1796490573,
+     "endT": 1796491331,
+     "error": null
+    },
+    {
+     "address": "2WWAsTJUaMXXdairzakSqZuh3FFzszJ3wghsbwfHyrP5",
+     "fate": "sold_all",
+     "botLike": false,
+     "router": false,
+     "exitSeenPartly": false,
+     "usdIn": 0.097119,
+     "usdOut": 0.058015,
+     "tokIn": 1123.990658,
+     "tokOut": 1123.990658,
+     "left": 0,
+     "valueNow": 0,
+     "sellNowUsd": 0,
+     "sellNowEstimate": false,
+     "minutesToExit": 13.966667,
+     "exitMultiple": 0.597354,
+     "result": 0.597354,
+     "trades": 3,
+     "capped": false,
+     "firstBuyT": 1796490576,
+     "endT": 1796491414,
+     "error": null
+    },
+    {
+     "address": "Ay1Ho4tLmjabsSKqR92yXFxex2sYuAkkJ9YNipAhW9wW",
+     "fate": "sold_all",
+     "botLike": false,
+     "router": false,
+     "exitSeenPartly": false,
+     "usdIn": 54.572,
+     "usdOut": 19.399912,
+     "tokIn": 629667.193149,
+     "tokOut": 629667.193149,
+     "left": 0,
+     "valueNow": 0,
+     "sellNowUsd": 0,
+     "sellNowEstimate": false,
+     "minutesToExit": 24.716667,
+     "exitMultiple": 0.355492,
+     "result": 0.355492,
+     "trades": 7,
+     "capped": false,
+     "firstBuyT": 1796490578,
+     "endT": 1796492061,
+     "error": null
+    },
+    {
+     "address": "EXM2ng4hB99Dyra5f2257HHyoEjw7cGBXLbCPV5HizQb",
+     "fate": "sold_all",
+     "botLike": false,
+     "router": false,
+     "exitSeenPartly": false,
+     "usdIn": 2.729267,
+     "usdOut": 2.788073,
+     "tokIn": 30648.697503,
+     "tokOut": 30648.697503,
+     "left": 0,
+     "valueNow": 0,
+     "sellNowUsd": 0,
+     "sellNowEstimate": false,
+     "minutesToExit": 1.366667,
+     "exitMultiple": 1.021546,
+     "result": 1.021546,
+     "trades": 55,
+     "capped": false,
+     "firstBuyT": 1796490578,
+     "endT": 1796490660,
+     "error": null
+    },
+    {
+     "address": "F8GvcWRX3d8uNtbw3XPEgRh7bm6N8UnMfjWuc4RYFQQn",
+     "fate": "sold_all",
+     "botLike": false,
+     "router": false,
+     "exitSeenPartly": false,
+     "usdIn": 11.022143,
+     "usdOut": 4.761351,
+     "tokIn": 131471.872739,
+     "tokOut": 131471.872739,
+     "left": 0,
+     "valueNow": 0,
+     "sellNowUsd": 0,
+     "sellNowEstimate": false,
+     "minutesToExit": 24.95,
+     "exitMultiple": 0.431981,
+     "result": 0.431981,
+     "trades": 12,
+     "capped": false,
+     "firstBuyT": 1796490580,
+     "endT": 1796492077,
+     "error": null
+    },
+    {
+     "address": "9eqaNrEJbxz4SdaYTgSsGJeiV3RwVo9ChYb7sohdEoN5",
+     "fate": "sold_all",
+     "botLike": false,
+     "router": false,
+     "exitSeenPartly": false,
+     "usdIn": 27.279189,
+     "usdOut": 29.381364,
+     "tokIn": 330359.72868,
+     "tokOut": 330359.72868,
+     "left": 0,
+     "valueNow": 0,
+     "sellNowUsd": 0,
+     "sellNowEstimate": false,
+     "minutesToExit": 1.533333,
+     "exitMultiple": 1.077061,
+     "result": 1.077061,
+     "trades": 2,
+     "capped": false,
+     "firstBuyT": 1796490580,
+     "endT": 1796490672,
+     "error": null
+    },
+    {
+     "address": "7RWEyyoJ4CsibmSNJBu3VtCynLaCuPL9QpoYFBVp5fQU",
+     "fate": "sold_all",
+     "botLike": false,
+     "router": false,
+     "exitSeenPartly": false,
+     "usdIn": 42.862331,
+     "usdOut": 35.01291,
+     "tokIn": 500713.627089,
+     "tokOut": 500713.627089,
+     "left": 0,
+     "valueNow": 0,
+     "sellNowUsd": 0,
+     "sellNowEstimate": false,
+     "minutesToExit": 7.733333,
+     "exitMultiple": 0.816869,
+     "result": 0.816869,
+     "trades": 8,
+     "capped": false,
+     "firstBuyT": 1796490582,
+     "endT": 1796491046,
+     "error": null
+    },
+    {
+     "address": "9VZMYem1TWnytGUAuiYTcVjyVGHHfTuxtg4jAw4Lkmky",
+     "fate": "sold_all",
+     "botLike": false,
+     "router": false,
+     "exitSeenPartly": false,
+     "usdIn": 1.102741,
+     "usdOut": 0.852705,
+     "tokIn": 12822.934835,
+     "tokOut": 12822.934835,
+     "left": 0,
+     "valueNow": 0,
+     "sellNowUsd": 0,
+     "sellNowEstimate": false,
+     "minutesToExit": 15.466667,
+     "exitMultiple": 0.77326,
+     "result": 0.77326,
+     "trades": 15,
+     "capped": false,
+     "firstBuyT": 1796490583,
+     "endT": 1796491511,
+     "error": null
+    },
+    {
+     "address": "HqPsZvcUjgof8LmfQBxtfYauRGidhaedXGP6tVXrUSEP",
+     "fate": "sold_all",
+     "botLike": false,
+     "router": false,
+     "exitSeenPartly": false,
+     "usdIn": 11.901577,
+     "usdOut": 5.527974,
+     "tokIn": 142886.244066,
+     "tokOut": 142886.244066,
+     "left": 0,
+     "valueNow": 0,
+     "sellNowUsd": 0,
+     "sellNowEstimate": false,
+     "minutesToExit": 12.183333,
+     "exitMultiple": 0.464474,
+     "result": 0.464474,
+     "trades": 2,
+     "capped": false,
+     "firstBuyT": 1796490585,
+     "endT": 1796491316,
+     "error": null
+    },
+    {
+     "address": "EcXsfSGSSyzi3ZDbwhjT8RAFkAEEV7sDHA9JF2gUrEW6",
+     "fate": "sold_all",
+     "botLike": false,
+     "router": false,
+     "exitSeenPartly": false,
+     "usdIn": 26.10409,
+     "usdOut": 28.771129,
+     "tokIn": 310349.396465,
+     "tokOut": 310349.396465,
+     "left": 0,
+     "valueNow": 0,
+     "sellNowUsd": 0,
+     "sellNowEstimate": false,
+     "minutesToExit": 0.366667,
+     "exitMultiple": 1.102169,
+     "result": 1.102169,
+     "trades": 12,
+     "capped": false,
+     "firstBuyT": 1796490585,
+     "endT": 1796490607,
+     "error": null
+    },
+    {
+     "address": "6KpopgCmDgiQEBNEyGcN4sX5csqHxFxRwKpZYFFAVzBF",
+     "fate": "sold_all",
+     "botLike": false,
+     "router": false,
+     "exitSeenPartly": false,
+     "usdIn": 9.724309,
+     "usdOut": 11.314257,
+     "tokIn": 116473.596981,
+     "tokOut": 116473.596981,
+     "left": 0,
+     "valueNow": 0,
+     "sellNowUsd": 0,
+     "sellNowEstimate": false,
+     "minutesToExit": 1,
+     "exitMultiple": 1.163502,
+     "result": 1.163502,
+     "trades": 2,
+     "capped": false,
+     "firstBuyT": 1796490585,
+     "endT": 1796490645,
+     "error": null
+    },
+    {
+     "address": "745BvbUBNroTSbGViSf7Nt878UbEHZLKpj5Y3QMHC8bu",
+     "fate": "sold_all",
+     "botLike": false,
+     "router": false,
+     "exitSeenPartly": false,
+     "usdIn": 2.942708,
+     "usdOut": 2.367099,
+     "tokIn": 35199.201769,
+     "tokOut": 35199.201769,
+     "left": 0,
+     "valueNow": 0,
+     "sellNowUsd": 0,
+     "sellNowEstimate": false,
+     "minutesToExit": 8.833333,
+     "exitMultiple": 0.804395,
+     "result": 0.804395,
+     "trades": 2,
+     "capped": false,
+     "firstBuyT": 1796490585,
+     "endT": 1796491115,
+     "error": null
+    },
+    {
+     "address": "9Bf4gDpKpjyN7TZuxEbmYkLTd6HoBkksokvhYnJNWs8Z",
+     "fate": "sold_all",
+     "botLike": false,
+     "router": false,
+     "exitSeenPartly": false,
+     "usdIn": 52.505689,
+     "usdOut": 18.307762,
+     "tokIn": 623710.94328,
+     "tokOut": 623710.94328,
+     "left": 0,
+     "valueNow": 0,
+     "sellNowUsd": 0,
+     "sellNowEstimate": false,
+     "minutesToExit": 111.583333,
+     "exitMultiple": 0.348681,
+     "result": 0.348681,
+     "trades": 2,
+     "capped": false,
+     "firstBuyT": 1796490586,
+     "endT": 1796497281,
+     "error": null
+    },
+    {
+     "address": "HQoCHivfFEvoQBfVvrVuuXXcAkp2s9xEHG1RAJBwQBKE",
+     "fate": "sold_all",
+     "botLike": false,
+     "router": false,
+     "exitSeenPartly": false,
+     "usdIn": 5.451005,
+     "usdOut": 2.940547,
+     "tokIn": 65149.064778,
+     "tokOut": 65149.064778,
+     "left": 0,
+     "valueNow": 0,
+     "sellNowUsd": 0,
+     "sellNowEstimate": false,
+     "minutesToExit": 33.166667,
+     "exitMultiple": 0.539451,
+     "result": 0.539451,
+     "trades": 5,
+     "capped": false,
+     "firstBuyT": 1796490586,
+     "endT": 1796492576,
+     "error": null
+    },
+    {
+     "address": "DXQ7XMALkb1PchrKbW7ycU8j4ifYg9KgycpbzKGd1JgG",
+     "fate": "sold_all",
+     "botLike": false,
+     "router": false,
+     "exitSeenPartly": false,
+     "usdIn": 16.904834,
+     "usdOut": 17.440775,
+     "tokIn": 198930.744485,
+     "tokOut": 198930.744485,
+     "left": 0,
+     "valueNow": 0,
+     "sellNowUsd": 0,
+     "sellNowEstimate": false,
+     "minutesToExit": 1.966667,
+     "exitMultiple": 1.031703,
+     "result": 1.031703,
+     "trades": 2,
+     "capped": false,
+     "firstBuyT": 1796490586,
+     "endT": 1796490704,
+     "error": null
+    },
+    {
+     "address": "C9tT98RtEMYipdnAQZaDzLsC1BZ8ZrWXaeMqvU7Uddux",
+     "fate": "sold_all",
+     "botLike": false,
+     "router": false,
+     "exitSeenPartly": false,
+     "usdIn": 10.906264,
+     "usdOut": 6.884684,
+     "tokIn": 127967.251301,
+     "tokOut": 127967.251301,
+     "left": 0,
+     "valueNow": 0,
+     "sellNowUsd": 0,
+     "sellNowEstimate": false,
+     "minutesToExit": 11.466667,
+     "exitMultiple": 0.63126,
+     "result": 0.63126,
+     "trades": 2,
+     "capped": false,
+     "firstBuyT": 1796490586,
+     "endT": 1796491274,
+     "error": null
+    },
+    {
+     "address": "E676QZ5waRVEB6ojdsG5a9qUBLNkkJJqWdFJePbYqAgT",
+     "fate": "holding",
+     "botLike": false,
+     "router": false,
+     "exitSeenPartly": false,
+     "usdIn": 7.128899,
+     "usdOut": 0,
+     "tokIn": 83482.789109,
+     "tokOut": 0,
+     "left": 83482.789109,
+     "valueNow": 0.172576,
+     "sellNowUsd": 0.169148,
+     "sellNowEstimate": true,
+     "minutesToExit": null,
+     "exitMultiple": null,
+     "result": 0.023727,
+     "trades": 1,
+     "capped": false,
+     "firstBuyT": 1796490587,
+     "endT": null,
+     "error": null
+    },
+    {
+     "address": "A4nhT9SDoC8oGhLzqBSe5b54nUP1U48aUB8i9z4qxcNi",
+     "fate": "sold_all",
+     "botLike": false,
+     "router": false,
+     "exitSeenPartly": false,
+     "usdIn": 5.480317,
+     "usdOut": 3.935916,
+     "tokIn": 63879.292986,
+     "tokOut": 63879.292986,
+     "left": 0,
+     "valueNow": 0,
+     "sellNowUsd": 0,
+     "sellNowEstimate": false,
+     "minutesToExit": 17.366667,
+     "exitMultiple": 0.718191,
+     "result": 0.718191,
+     "trades": 4,
+     "capped": false,
+     "firstBuyT": 1796490588,
+     "endT": 1796491630,
+     "error": null
+    },
+    {
+     "address": "HHb5wTqcodLUZnX8id6KAYYjDEppA9XYAtHgLUiAxyt8",
+     "fate": "sold_all",
+     "botLike": false,
+     "router": false,
+     "exitSeenPartly": false,
+     "usdIn": 29.185095,
+     "usdOut": 12.990444,
+     "tokIn": 344249.148836,
+     "tokOut": 344249.148836,
+     "left": 0,
+     "valueNow": 0,
+     "sellNowUsd": 0,
+     "sellNowEstimate": false,
+     "minutesToExit": 39.65,
+     "exitMultiple": 0.445105,
+     "result": 0.445105,
+     "trades": 2,
+     "capped": false,
+     "firstBuyT": 1796490588,
+     "endT": 1796492967,
+     "error": null
+    },
+    {
+     "address": "BVabVxQnsHCEWiapqMUFdatKmPQ6C2buvQ5xbbcBbokP",
+     "fate": "sold_all",
+     "botLike": false,
+     "router": false,
+     "exitSeenPartly": false,
+     "usdIn": 300.25771,
+     "usdOut": 210.735824,
+     "tokIn": 3421814.868043,
+     "tokOut": 3421814.868043,
+     "left": 0,
+     "valueNow": 0,
+     "sellNowUsd": 0,
+     "sellNowEstimate": false,
+     "minutesToExit": 7.85,
+     "exitMultiple": 0.70185,
+     "result": 0.70185,
+     "trades": 3,
+     "capped": false,
+     "firstBuyT": 1796490589,
+     "endT": 1796491060,
+     "error": null
+    },
+    {
+     "address": "X7GnQf9Adghswyasw4Z7hCXaQU6HzwFxX1aLUG2Msze",
+     "fate": "sold_all",
+     "botLike": false,
+     "router": false,
+     "exitSeenPartly": false,
+     "usdIn": 0.35988,
+     "usdOut": 0.405106,
+     "tokIn": 4210.098076,
+     "tokOut": 4210.098076,
+     "left": 0,
+     "valueNow": 0,
+     "sellNowUsd": 0,
+     "sellNowEstimate": false,
+     "minutesToExit": 0.566667,
+     "exitMultiple": 1.12567,
+     "result": 1.12567,
+     "trades": 4,
+     "capped": false,
+     "firstBuyT": 1796490589,
+     "endT": 1796490623,
+     "error": null
+    },
+    {
+     "address": "B8AiHuTtXPAeGsD44ZQRtX9mpJ4bxm551wGDyTmchaFU",
+     "fate": "sold_all",
+     "botLike": false,
+     "router": false,
+     "exitSeenPartly": false,
+     "usdIn": 86.852279,
+     "usdOut": 47.409308,
+     "tokIn": 988502.650189,
+     "tokOut": 988502.650189,
+     "left": 0,
+     "valueNow": 0,
+     "sellNowUsd": 0,
+     "sellNowEstimate": false,
+     "minutesToExit": 32.566667,
+     "exitMultiple": 0.545861,
+     "result": 0.545861,
+     "trades": 2,
+     "capped": false,
+     "firstBuyT": 1796490594,
+     "endT": 1796492548,
+     "error": null
+    },
+    {
+     "address": "EZjcDx9iztQ5crRy9GuJss8wKRdHfnydszi2JMESwBzv",
+     "fate": "moved",
+     "botLike": false,
+     "router": false,
+     "exitSeenPartly": false,
+     "usdIn": 0.28551,
+     "usdOut": 0,
+     "tokIn": 3231.665617,
+     "tokOut": 0,
+     "left": 0,
+     "valueNow": 0,
+     "sellNowUsd": 0,
+     "sellNowEstimate": false,
+     "minutesToExit": null,
+     "exitMultiple": null,
+     "result": 0,
+     "trades": 1,
+     "capped": false,
+     "firstBuyT": 1796490595,
+     "endT": null,
+     "error": null
+    },
+    {
+     "address": "BPmBJxgCpkFsx1Bx1M5NJ36d45J5BpvfgHsggMyDWGKw",
+     "fate": "sold_all",
+     "botLike": false,
+     "router": false,
+     "exitSeenPartly": false,
+     "usdIn": 0.873555,
+     "usdOut": 0.871326,
+     "tokIn": 9998.268,
+     "tokOut": 9998.268,
+     "left": 0,
+     "valueNow": 0,
+     "sellNowUsd": 0,
+     "sellNowEstimate": false,
+     "minutesToExit": 7.466667,
+     "exitMultiple": 0.997449,
+     "result": 0.997449,
+     "trades": 4,
+     "capped": false,
+     "firstBuyT": 1796490597,
+     "endT": 1796491045,
+     "error": null
+    },
+    {
+     "address": "3dXRRB4fVPXqsqkKQ8zttL3fYqtwAvxHzjBw4dTRnhC4",
+     "fate": "sold_all",
+     "botLike": false,
+     "router": false,
+     "exitSeenPartly": false,
+     "usdIn": 1.885542,
+     "usdOut": 1.180654,
+     "tokIn": 21854.821756,
+     "tokOut": 21854.821756,
+     "left": 0,
+     "valueNow": 0,
+     "sellNowUsd": 0,
+     "sellNowEstimate": false,
+     "minutesToExit": 31.8,
+     "exitMultiple": 0.626161,
+     "result": 0.626161,
+     "trades": 2,
+     "capped": false,
+     "firstBuyT": 1796490598,
+     "endT": 1796492506,
+     "error": null
+    },
+    {
+     "address": "FoxyzujfRqiZj2ABzsXr47EovjQE3wRKYXyN7dYksLGt",
+     "fate": "sold_all",
+     "botLike": false,
+     "router": false,
+     "exitSeenPartly": false,
+     "usdIn": 0.245756,
+     "usdOut": 0.253442,
+     "tokIn": 2845.803156,
+     "tokOut": 2845.803156,
+     "left": 0,
+     "valueNow": 0,
+     "sellNowUsd": 0,
+     "sellNowEstimate": false,
+     "minutesToExit": 0.05,
+     "exitMultiple": 1.031275,
+     "result": 1.031275,
+     "trades": 8,
+     "capped": false,
+     "firstBuyT": 1796490599,
+     "endT": 1796490602,
+     "error": null
+    }
+   ]
+  },
+  "you": {
+   "fate": "holding",
+   "exitSeenPartly": false,
+   "usdIn": 141.44359364772032,
+   "usdOut": 0,
+   "tokIn": 1609722.639243,
+   "tokOut": 0,
+   "left": 1609722.639243,
+   "balance": 1609722.639243,
+   "balanceRaw": "1609722639243",
+   "minutesToExit": null,
+   "exitMultiple": null,
+   "trades": 1,
+   "buys": 1,
+   "buysAreLegs": true,
+   "buysInWindowOnly": false,
+   "pnl": {
+    "realizedUsd": 0,
+    "unrealizedUsd": -138.11597149868186,
+    "buyCount": 1,
+    "sellCount": 0,
+    "totalBuyUsd": 141.44359364772035,
+    "totalSellUsd": 0
+   },
+   "activeTrader": false,
+   "sellNow": {
+    "sol": 0.053770762,
+    "usd": 3.28109189724,
+    "minOutSol": 0.05215764,
+    "priceImpactPct": 1.4344890055883013,
+    "route": [
+     "Pump.fun Amm"
+    ],
+    "estimate": false
+   },
+   "ifYouSoldWithThem": {
+    "usd": 108.33381833749905,
+    "multiple": 0.7659153415411338,
+    "atMinute": 11.466666666666667
+   },
+   "ifYouHeld": null,
+   "timing": null,
+   "transfers": null,
+   "sells": [],
+   "valueNowSpot": 3.327622149038483
+  },
+  "tokenOnly": null,
+  "pools": [
+   {
+    "address": "BEPEw8otwKV7fd1Lj1pyARjdaLiAAdZhMcjTknUzSdNb",
+    "name": "Blep / SOL",
+    "dex": "pumpswap",
+    "quote": "SOL",
+    "quoteBalance": 9.526398611,
+    "quoteUsd": 581.30084324322,
+    "baseBalance": 796102241.70275
+   },
+   {
+    "address": "Af9FX3pr7ZSS8f1zPs52TrfWsG2GgHPgRA11RjG3KAxj",
+    "name": "Blep / SOL",
+    "dex": "pump-fun",
+    "quote": "SOL",
+    "quoteBalance": 0,
+    "quoteUsd": 0,
+    "baseBalance": 0
+   }
+  ],
+  "solUsd": 61.02,
+  "solUsdSource": "coingecko",
+  "price": {
+   "buyPriceUsd": 0.0000878683011591591,
+   "basis": "your_buy",
+   "series": [
+    [
+     1796490480,
+     0.9818776121532825
+    ],
+    [
+     1796490540,
+     1.0045761691821595
+    ],
+    [
+     1796490600,
+     1.0566128544763291
+    ],
+    [
+     1796490660,
+     0.933390366131894
+    ],
+    [
+     1796490720,
+     0.9165490080709296
+    ],
+    [
+     1796490780,
+     0.8709164362520411
+    ],
+    [
+     1796490840,
+     1.0355804243191185
+    ],
+    [
+     1796490900,
+     0.9709331561787662
+    ],
+    [
+     1796490960,
+     0.7775196601597564
+    ],
+    [
+     1796491020,
+     0.8314492310972956
+    ],
+    [
+     1796491080,
+     0.7206969352534319
+    ],
+    [
+     1796491140,
+     0.6583752711802785
+    ],
+    [
+     1796491200,
+     0.6685801772555583
+    ],
+    [
+     1796491260,
+     0.4615194223667052
+    ],
+    [
+     1796491320,
+     0.521211032632319
+    ],
+    [
+     1796491380,
+     0.6382395759282167
+    ],
+    [
+     1796491440,
+     0.7756547174497394
+    ],
+    [
+     1796491500,
+     0.7407404700130551
+    ],
+    [
+     1796491560,
+     0.7241150807338221
+    ],
+    [
+     1796491620,
+     0.6719408379247321
+    ],
+    [
+     1796491680,
+     0.8904574912999828
+    ],
+    [
+     1796491740,
+     1.0124751202893056
+    ],
+    [
+     1796491800,
+     0.9622036025002245
+    ],
+    [
+     1796491860,
+     0.986752940636605
+    ],
+    [
+     1796491920,
+     0.685616685674713
+    ],
+    [
+     1796491980,
+     0.6711477511021382
+    ],
+    [
+     1796492040,
+     0.5291742019760444
+    ],
+    [
+     1796492100,
+     0.5505219419996027
+    ],
+    [
+     1796492160,
+     0.6030745613700318
+    ],
+    [
+     1796492220,
+     0.6171030705014126
+    ],
+    [
+     1796492280,
+     0.7372246132283227
+    ],
+    [
+     1796492340,
+     0.6377233730575778
+    ],
+    [
+     1796492400,
+     0.5688831271723335
+    ],
+    [
+     1796492460,
+     0.5830758159542296
+    ],
+    [
+     1796492520,
+     0.5247753408834035
+    ],
+    [
+     1796492580,
+     0.5194004800232642
+    ],
+    [
+     1796492640,
+     0.48069207256259455
+    ],
+    [
+     1796492700,
+     0.4536179543402522
+    ],
+    [
+     1796492760,
+     0.5011485861300453
+    ],
+    [
+     1796492820,
+     0.4117379638284636
+    ],
+    [
+     1796492880,
+     0.44989449317148317
+    ],
+    [
+     1796492940,
+     0.4053070825627041
+    ],
+    [
+     1796493000,
+     0.4106522950084933
+    ],
+    [
+     1796493060,
+     0.36444687007386095
+    ],
+    [
+     1796493120,
+     0.33726852438386207
+    ],
+    [
+     1796493180,
+     0.34739679282844216
+    ],
+    [
+     1796493240,
+     0.47933755608778866
+    ],
+    [
+     1796493300,
+     0.6218214170650425
+    ],
+    [
+     1796493360,
+     0.5942065694787414
+    ],
+    [
+     1796493420,
+     0.5186475350001145
+    ],
+    [
+     1796493480,
+     0.4659407210675849
+    ],
+    [
+     1796493540,
+     0.4438870804530841
+    ],
+    [
+     1796493600,
+     0.49360296195200226
+    ],
+    [
+     1796493660,
+     0.41083368883573484
+    ],
+    [
+     1796493720,
+     0.45490057277686147
+    ],
+    [
+     1796493780,
+     0.4370741272347451
+    ],
+    [
+     1796493840,
+     0.5651658161720823
+    ],
+    [
+     1796493900,
+     0.5933643377597424
+    ],
+    [
+     1796493960,
+     0.5496905015624525
+    ],
+    [
+     1796494020,
+     0.5526390658758633
+    ],
+    [
+     1796494080,
+     0.5593435010453646
+    ],
+    [
+     1796494140,
+     0.4732542265003195
+    ],
+    [
+     1796494200,
+     0.5607057965701783
+    ],
+    [
+     1796494260,
+     0.5624607156429914
+    ],
+    [
+     1796494320,
+     0.5292324151364469
+    ],
+    [
+     1796494380,
+     0.47159495329234025
+    ],
+    [
+     1796494440,
+     0.5640982709095954
+    ],
+    [
+     1796494500,
+     0.5552702089583818
+    ],
+    [
+     1796494560,
+     0.6009738352019225
+    ],
+    [
+     1796494620,
+     0.5832090157890611
+    ],
+    [
+     1796494680,
+     0.8724046617425262
+    ],
+    [
+     1796494740,
+     0.8290411209332835
+    ],
+    [
+     1796494800,
+     0.8737865855339625
+    ],
+    [
+     1796494860,
+     0.9396951025995217
+    ],
+    [
+     1796494920,
+     0.8663537606353006
+    ],
+    [
+     1796494980,
+     0.9742463161177247
+    ],
+    [
+     1796495040,
+     0.881208864541
+    ],
+    [
+     1796495100,
+     0.8044599997655398
+    ],
+    [
+     1796495160,
+     0.7750180508439561
+    ],
+    [
+     1796495220,
+     0.6829586893783917
+    ],
+    [
+     1796495280,
+     0.7316036227198917
+    ],
+    [
+     1796495340,
+     0.8281315244719405
+    ],
+    [
+     1796495400,
+     0.7635746004882605
+    ],
+    [
+     1796495460,
+     0.7519275432091314
+    ],
+    [
+     1796495520,
+     0.7882610922626153
+    ],
+    [
+     1796495580,
+     0.8064686765136492
+    ],
+    [
+     1796495640,
+     0.7635789883120193
+    ],
+    [
+     1796495700,
+     0.7351528430114395
+    ],
+    [
+     1796495760,
+     0.603634186230071
+    ],
+    [
+     1796495820,
+     0.4396284778163144
+    ],
+    [
+     1796495880,
+     0.3068895110311262
+    ],
+    [
+     1796495940,
+     0.36309283970261913
+    ],
+    [
+     1796496000,
+     0.3634957364889814
+    ],
+    [
+     1796496060,
+     0.3338479058676735
+    ],
+    [
+     1796496120,
+     0.3796278160807555
+    ],
+    [
+     1796496180,
+     0.3689248253855494
+    ],
+    [
+     1796496240,
+     0.3567496150471305
+    ],
+    [
+     1796496300,
+     0.3425821703605934
+    ],
+    [
+     1796496360,
+     0.3412660853477244
+    ],
+    [
+     1796496420,
+     0.35414340725221577
+    ],
+    [
+     1796496480,
+     0.39092642896843716
+    ],
+    [
+     1796496540,
+     0.37685216041397085
+    ],
+    [
+     1796496600,
+     0.3871743928895059
+    ],
+    [
+     1796496660,
+     0.32275977409811146
+    ],
+    [
+     1796496720,
+     0.3445772378643584
+    ],
+    [
+     1796496780,
+     0.3231581019761063
+    ],
+    [
+     1796496840,
+     0.2541790625612836
+    ],
+    [
+     1796496900,
+     0.2779149905179761
+    ],
+    [
+     1796496960,
+     0.2811671738634225
+    ],
+    [
+     1796497020,
+     0.2739112081222019
+    ],
+    [
+     1796497080,
+     0.2797919656786038
+    ],
+    [
+     1796497140,
+     0.3557020598841691
+    ],
+    [
+     1796497200,
+     0.3224507189375326
+    ],
+    [
+     1796497260,
+     0.35218858871546777
+    ],
+    [
+     1796497320,
+     0.3380243757567338
+    ],
+    [
+     1796497380,
+     0.3687798426867181
+    ],
+    [
+     1796497440,
+     0.3344207235071263
+    ],
+    [
+     1796497500,
+     0.32168695572519435
+    ],
+    [
+     1796497560,
+     0.3082712985384246
+    ],
+    [
+     1796497620,
+     0.29245135892095825
+    ],
+    [
+     1796497680,
+     0.28245021661385206
+    ],
+    [
+     1796497740,
+     0.23160791183886895
+    ],
+    [
+     1796497800,
+     0.22494449384801588
+    ],
+    [
+     1796497860,
+     0.21812535291570276
+    ],
+    [
+     1796497920,
+     0.16653628093987574
+    ],
+    [
+     1796497980,
+     0.20698961237373126
+    ],
+    [
+     1796498040,
+     0.19588787981194353
+    ],
+    [
+     1796498100,
+     0.1911007675106402
+    ],
+    [
+     1796498160,
+     0.21499490821100972
+    ],
+    [
+     1796498220,
+     0.1905678172151821
+    ],
+    [
+     1796498280,
+     0.17913452673112662
+    ],
+    [
+     1796498340,
+     0.18279997915740553
+    ],
+    [
+     1796498400,
+     0.18118033374998427
+    ],
+    [
+     1796498460,
+     0.15732728263123252
+    ],
+    [
+     1796498520,
+     0.18124781327226697
+    ],
+    [
+     1796498580,
+     0.1991375681265758
+    ],
+    [
+     1796498640,
+     0.18015781112003654
+    ],
+    [
+     1796498700,
+     0.17432438125696667
+    ],
+    [
+     1796498760,
+     0.1615742838759123
+    ],
+    [
+     1796498820,
+     0.1598043233873171
+    ],
+    [
+     1796498880,
+     0.21064479317942186
+    ],
+    [
+     1796498940,
+     0.2099405607268549
+    ],
+    [
+     1796499000,
+     0.21859950791942243
+    ],
+    [
+     1796499060,
+     0.23960726153944836
+    ],
+    [
+     1796499120,
+     0.2060776384920225
+    ],
+    [
+     1796499180,
+     0.17396286522280524
+    ],
+    [
+     1796499240,
+     0.1894119732695565
+    ],
+    [
+     1796499300,
+     0.16991493839986696
+    ],
+    [
+     1796499360,
+     0.19307916388115978
+    ],
+    [
+     1796499420,
+     0.17354975565658512
+    ],
+    [
+     1796499480,
+     0.15505468380423126
+    ],
+    [
+     1796499540,
+     0.1678380759177546
+    ],
+    [
+     1796499600,
+     0.1654481966009577
+    ],
+    [
+     1796499660,
+     0.16713255978597566
+    ],
+    [
+     1796499720,
+     0.17944836615014562
+    ],
+    [
+     1796499780,
+     0.18500976080675724
+    ],
+    [
+     1796499840,
+     0.18551013937595962
+    ],
+    [
+     1796499900,
+     0.18203536381675045
+    ],
+    [
+     1796499960,
+     0.18451380859922992
+    ],
+    [
+     1796500020,
+     0.1650231098928263
+    ],
+    [
+     1796500080,
+     0.16569181473594816
+    ],
+    [
+     1796500140,
+     0.16004681613089486
+    ],
+    [
+     1796500200,
+     0.16458252328036868
+    ],
+    [
+     1796500260,
+     0.17064950536497236
+    ],
+    [
+     1796500320,
+     0.16572708832119099
+    ],
+    [
+     1796500380,
+     0.14918339603438863
+    ],
+    [
+     1796500440,
+     0.15635107987630523
+    ],
+    [
+     1796500500,
+     0.12995301002239165
+    ],
+    [
+     1796500560,
+     0.13509841641895465
+    ],
+    [
+     1796500620,
+     0.13094877696381726
+    ],
+    [
+     1796500680,
+     0.13333855017815396
+    ],
+    [
+     1796500740,
+     0.13360739092374202
+    ],
+    [
+     1796500800,
+     0.13632925833315201
+    ],
+    [
+     1796500860,
+     0.14790417992711205
+    ],
+    [
+     1796500920,
+     0.13672330398955923
+    ],
+    [
+     1796500980,
+     0.14921498361479316
+    ],
+    [
+     1796501040,
+     0.14746606351419594
+    ],
+    [
+     1796501100,
+     0.14371093716357397
+    ],
+    [
+     1796501160,
+     0.14090407326342025
+    ],
+    [
+     1796501220,
+     0.1285981095481846
+    ],
+    [
+     1796501280,
+     0.12536166183872924
+    ],
+    [
+     1796501340,
+     0.12408639049869809
+    ],
+    [
+     1796501400,
+     0.12418342994444721
+    ],
+    [
+     1796501460,
+     0.1276964228744268
+    ],
+    [
+     1796501520,
+     0.12340893719047465
+    ],
+    [
+     1796501580,
+     0.12233346309697812
+    ],
+    [
+     1796501640,
+     0.1325438677551855
+    ],
+    [
+     1796501700,
+     0.1368349705605369
+    ],
+    [
+     1796501760,
+     0.14113354517195537
+    ],
+    [
+     1796501820,
+     0.15455610134979292
+    ],
+    [
+     1796501880,
+     0.13977592857940352
+    ],
+    [
+     1796501940,
+     0.13954332629383542
+    ],
+    [
+     1796502000,
+     0.1446562472936228
+    ],
+    [
+     1796502060,
+     0.14329467992171097
+    ],
+    [
+     1796502120,
+     0.13748169003177335
+    ],
+    [
+     1796502180,
+     0.13685497404989966
+    ],
+    [
+     1796502240,
+     0.13793413369222668
+    ],
+    [
+     1796502300,
+     0.1363265737314483
+    ],
+    [
+     1796502360,
+     0.11578104326478526
+    ],
+    [
+     1796502420,
+     0.1181961126523613
+    ],
+    [
+     1796502480,
+     0.10637977480294493
+    ],
+    [
+     1796502540,
+     0.10650559816116059
+    ],
+    [
+     1796502600,
+     0.10762981313281102
+    ],
+    [
+     1796502660,
+     0.11765793235452136
+    ],
+    [
+     1796502720,
+     0.11589468320627873
+    ],
+    [
+     1796502780,
+     0.11626241990760969
+    ],
+    [
+     1796502840,
+     0.11690643348245264
+    ],
+    [
+     1796502900,
+     0.12160287079941046
+    ],
+    [
+     1796502960,
+     0.11616143551828205
+    ],
+    [
+     1796503020,
+     0.11807961040887369
+    ],
+    [
+     1796503080,
+     0.12002321212337741
+    ],
+    [
+     1796503140,
+     0.11562601543531778
+    ],
+    [
+     1796503200,
+     0.0999887320455771
+    ],
+    [
+     1796503260,
+     0.10543453397366005
+    ],
+    [
+     1796503320,
+     0.1062745289350683
+    ],
+    [
+     1796503380,
+     0.11410431060732748
+    ],
+    [
+     1796503440,
+     0.11308440101829326
+    ],
+    [
+     1796503500,
+     0.11485754507486783
+    ],
+    [
+     1796503560,
+     0.11048099155324906
+    ],
+    [
+     1796503620,
+     0.1313565556313291
+    ],
+    [
+     1796503680,
+     0.11867744920472448
+    ],
+    [
+     1796503740,
+     0.11903935058638491
+    ],
+    [
+     1796503800,
+     0.119583048750508
+    ],
+    [
+     1796503860,
+     0.12864790746421104
+    ],
+    [
+     1796503920,
+     0.12851936675142409
+    ],
+    [
+     1796503980,
+     0.12757696199646665
+    ],
+    [
+     1796504040,
+     0.12264590123141494
+    ],
+    [
+     1796504100,
+     0.104855133876861
+    ],
+    [
+     1796504160,
+     0.10629379753913981
+    ],
+    [
+     1796504220,
+     0.10596198213938335
+    ],
+    [
+     1796504280,
+     0.10985077860307364
+    ],
+    [
+     1796504340,
+     0.11269894745704537
+    ],
+    [
+     1796504400,
+     0.11415409636119224
+    ],
+    [
+     1796504460,
+     0.11197787018404559
+    ],
+    [
+     1796504520,
+     0.1257330794769567
+    ],
+    [
+     1796504580,
+     0.12757536016282744
+    ],
+    [
+     1796504640,
+     0.12505631549402665
+    ],
+    [
+     1796504700,
+     0.12437356196474858
+    ],
+    [
+     1796504760,
+     0.12380485451428645
+    ],
+    [
+     1796504820,
+     0.12223872059307644
+    ],
+    [
+     1796504880,
+     0.12223872059307644
+    ],
+    [
+     1796504940,
+     0.12211222733577634
+    ],
+    [
+     1796505000,
+     0.12211222733577634
+    ],
+    [
+     1796505060,
+     0.12198312600981341
+    ],
+    [
+     1796505120,
+     0.1238955929651908
+    ],
+    [
+     1796505180,
+     0.1227012189020446
+    ],
+    [
+     1796505240,
+     0.12232955117382843
+    ],
+    [
+     1796505300,
+     0.12195654279993966
+    ],
+    [
+     1796505360,
+     0.12195654279993966
+    ],
+    [
+     1796505420,
+     0.121989115523588
+    ],
+    [
+     1796505480,
+     0.12502287613723473
+    ],
+    [
+     1796505540,
+     0.12502287613723473
+    ],
+    [
+     1796505600,
+     0.12301640949974507
+    ],
+    [
+     1796505660,
+     0.12036208808633272
+    ],
+    [
+     1796505720,
+     0.12036208808633272
+    ],
+    [
+     1796505780,
+     0.12036208808633272
+    ],
+    [
+     1796505840,
+     0.11976930354537016
+    ],
+    [
+     1796505900,
+     0.11977460349152119
+    ],
+    [
+     1796505960,
+     0.11557923780319736
+    ],
+    [
+     1796506020,
+     0.10856336745843613
+    ],
+    [
+     1796506080,
+     0.10869708998484812
+    ],
+    [
+     1796506140,
+     0.10041403408226468
+    ],
+    [
+     1796506200,
+     0.10136011409804455
+    ],
+    [
+     1796506260,
+     0.0988652540613355
+    ],
+    [
+     1796506320,
+     0.09491959792969336
+    ],
+    [
+     1796506380,
+     0.08682282359301814
+    ],
+    [
+     1796506440,
+     0.08682282359301814
+    ],
+    [
+     1796506500,
+     0.08523755242727216
+    ],
+    [
+     1796506560,
+     0.0858434032870791
+    ],
+    [
+     1796506620,
+     0.08329045792389252
+    ],
+    [
+     1796506680,
+     0.08376707927008067
+    ],
+    [
+     1796506740,
+     0.08925853328814647
+    ],
+    [
+     1796506800,
+     0.08973058930167928
+    ],
+    [
+     1796506860,
+     0.08731132474502937
+    ],
+    [
+     1796506920,
+     0.08648755785737323
+    ],
+    [
+     1796506980,
+     0.08904851314804874
+    ],
+    [
+     1796507040,
+     0.08904851314804874
+    ],
+    [
+     1796507100,
+     0.08904851314804874
+    ],
+    [
+     1796507160,
+     0.09001779341605447
+    ],
+    [
+     1796507220,
+     0.0903851738921184
+    ],
+    [
+     1796507280,
+     0.08620332015280766
+    ],
+    [
+     1796507340,
+     0.08736216963966896
+    ],
+    [
+     1796507400,
+     0.08736216963966896
+    ],
+    [
+     1796507460,
+     0.08544025678993736
+    ],
+    [
+     1796507520,
+     0.08411549370400752
+    ],
+    [
+     1796507580,
+     0.08537207782418679
+    ],
+    [
+     1796507640,
+     0.08397093760293774
+    ],
+    [
+     1796507700,
+     0.08369800476730675
+    ],
+    [
+     1796507760,
+     0.08349822026379893
+    ],
+    [
+     1796507820,
+     0.08299848412786202
+    ],
+    [
+     1796507880,
+     0.08231649630679876
+    ],
+    [
+     1796507940,
+     0.08326265595034113
+    ],
+    [
+     1796508000,
+     0.0750215740948218
+    ],
+    [
+     1796508060,
+     0.0750215740948218
+    ],
+    [
+     1796508120,
+     0.07401403497107022
+    ],
+    [
+     1796508180,
+     0.07333799833920782
+    ],
+    [
+     1796508240,
+     0.07333799833920782
+    ],
+    [
+     1796508300,
+     0.073834244601445
+    ],
+    [
+     1796508360,
+     0.07257283747951257
+    ],
+    [
+     1796508420,
+     0.07257283747951257
+    ],
+    [
+     1796508480,
+     0.07179229111913878
+    ],
+    [
+     1796508540,
+     0.07289247830311453
+    ],
+    [
+     1796508600,
+     0.07223510496651196
+    ],
+    [
+     1796508660,
+     0.07155154388168534
+    ],
+    [
+     1796508720,
+     0.07155154388168534
+    ],
+    [
+     1796508780,
+     0.07127129550139562
+    ],
+    [
+     1796508840,
+     0.07226257993584226
+    ],
+    [
+     1796508900,
+     0.0713187376872759
+    ],
+    [
+     1796508960,
+     0.07116700106250547
+    ],
+    [
+     1796509020,
+     0.07116700106250547
+    ],
+    [
+     1796509080,
+     0.06741980247128264
+    ],
+    [
+     1796509140,
+     0.06577334881977215
+    ],
+    [
+     1796509200,
+     0.07253446219063643
+    ],
+    [
+     1796509260,
+     0.07253446219063643
+    ],
+    [
+     1796509320,
+     0.07101310624179973
+    ],
+    [
+     1796509380,
+     0.0719216391536448
+    ],
+    [
+     1796509440,
+     0.07098704377488822
+    ],
+    [
+     1796509500,
+     0.07098704377488822
+    ],
+    [
+     1796509560,
+     0.07083714495520792
+    ],
+    [
+     1796509620,
+     0.07083714495520792
+    ],
+    [
+     1796509680,
+     0.0718000682305815
+    ],
+    [
+     1796509740,
+     0.0718000682305815
+    ],
+    [
+     1796509800,
+     0.0718000682305815
+    ],
+    [
+     1796509860,
+     0.07183198134216223
+    ],
+    [
+     1796509920,
+     0.07195780971541954
+    ],
+    [
+     1796509980,
+     0.07105339052041691
+    ],
+    [
+     1796510040,
+     0.07105339052041691
+    ],
+    [
+     1796510100,
+     0.07045025219314088
+    ],
+    [
+     1796510160,
+     0.07045025219314088
+    ],
+    [
+     1796510220,
+     0.07139729560859279
+    ],
+    [
+     1796510280,
+     0.07139729560859279
+    ],
+    [
+     1796510340,
+     0.07139729560859279
+    ],
+    [
+     1796510400,
+     0.07139729560859279
+    ],
+    [
+     1796510460,
+     0.07542724497899411
+    ],
+    [
+     1796510520,
+     0.07582308926137876
+    ],
+    [
+     1796510580,
+     0.07488926970459533
+    ],
+    [
+     1796510640,
+     0.07488926970459533
+    ],
+    [
+     1796510700,
+     0.07580559506610463
+    ],
+    [
+     1796510760,
+     0.07580559506610463
+    ],
+    [
+     1796510820,
+     0.07580559506610463
+    ],
+    [
+     1796510880,
+     0.07444026591836198
+    ],
+    [
+     1796510940,
+     0.07444026591836198
+    ],
+    [
+     1796511000,
+     0.06531639077592358
+    ],
+    [
+     1796511060,
+     0.06531639077592358
+    ],
+    [
+     1796511120,
+     0.0653859859786328
+    ],
+    [
+     1796511180,
+     0.0653859859786328
+    ],
+    [
+     1796511240,
+     0.06446322400071071
+    ],
+    [
+     1796511300,
+     0.0642159354948286
+    ],
+    [
+     1796511360,
+     0.06381612145953482
+    ],
+    [
+     1796511420,
+     0.06312752917501702
+    ],
+    [
+     1796511480,
+     0.049457397422441554
+    ],
+    [
+     1796511540,
+     0.04862271590739388
+    ],
+    [
+     1796511600,
+     0.04916989782328025
+    ],
+    [
+     1796511660,
+     0.04755069702109824
+    ],
+    [
+     1796511720,
+     0.04755069702109824
+    ],
+    [
+     1796511780,
+     0.04642599495570428
+    ],
+    [
+     1796511840,
+     0.04594006276363196
+    ],
+    [
+     1796511900,
+     0.04594006276363196
+    ],
+    [
+     1796511960,
+     0.045849006400146664
+    ],
+    [
+     1796512020,
+     0.045863271161293455
+    ],
+    [
+     1796512080,
+     0.045863271161293455
+    ],
+    [
+     1796512140,
+     0.045863271161293455
+    ],
+    [
+     1796512200,
+     0.045863271161293455
+    ],
+    [
+     1796512260,
+     0.045863271161293455
+    ],
+    [
+     1796512320,
+     0.04671343425526458
+    ],
+    [
+     1796512380,
+     0.04595332596180849
+    ],
+    [
+     1796512440,
+     0.04595332596180849
+    ],
+    [
+     1796512500,
+     0.042114196790568215
+    ],
+    [
+     1796512560,
+     0.04260527617731135
+    ],
+    [
+     1796512620,
+     0.04260527617731135
+    ],
+    [
+     1796512680,
+     0.0420368759844708
+    ],
+    [
+     1796512740,
+     0.0420368759844708
+    ],
+    [
+     1796512800,
+     0.04186619436824283
+    ],
+    [
+     1796512860,
+     0.04186619436824283
+    ],
+    [
+     1796512920,
+     0.0418384749486249
+    ],
+    [
+     1796512980,
+     0.0418384749486249
+    ],
+    [
+     1796513040,
+     0.041604234716111264
+    ],
+    [
+     1796513100,
+     0.041604234716111264
+    ],
+    [
+     1796513160,
+     0.042238145250171125
+    ],
+    [
+     1796513220,
+     0.04009869800969383
+    ],
+    [
+     1796513280,
+     0.03681893408864248
+    ],
+    [
+     1796513340,
+     0.036059055277381916
+    ],
+    [
+     1796513400,
+     0.036059055277381916
+    ],
+    [
+     1796513460,
+     0.035965587824147674
+    ],
+    [
+     1796513520,
+     0.035965587824147674
+    ],
+    [
+     1796513580,
+     0.035965587824147674
+    ],
+    [
+     1796513640,
+     0.03657027976638142
+    ],
+    [
+     1796513700,
+     0.03657027976638142
+    ],
+    [
+     1796513760,
+     0.036059620327754116
+    ],
+    [
+     1796513820,
+     0.036059620327754116
+    ],
+    [
+     1796513880,
+     0.036059620327754116
+    ],
+    [
+     1796513940,
+     0.036059620327754116
+    ],
+    [
+     1796514000,
+     0.036059620327754116
+    ],
+    [
+     1796514060,
+     0.036059620327754116
+    ],
+    [
+     1796514120,
+     0.03660365018233939
+    ],
+    [
+     1796514180,
+     0.03660365018233939
+    ],
+    [
+     1796514240,
+     0.036879175422699424
+    ],
+    [
+     1796514300,
+     0.036879175422699424
+    ],
+    [
+     1796514360,
+     0.036879175422699424
+    ],
+    [
+     1796514420,
+     0.036879175422699424
+    ],
+    [
+     1796514480,
+     0.036879175422699424
+    ],
+    [
+     1796514540,
+     0.036879175422699424
+    ],
+    [
+     1796514600,
+     0.036879175422699424
+    ],
+    [
+     1796514660,
+     0.03651558175117414
+    ],
+    [
+     1796514720,
+     0.03651558175117414
+    ],
+    [
+     1796514780,
+     0.03651558175117414
+    ],
+    [
+     1796514840,
+     0.03651558175117414
+    ],
+    [
+     1796514900,
+     0.03655470613004629
+    ],
+    [
+     1796514960,
+     0.03658633808961717
+    ],
+    [
+     1796515020,
+     0.03658633808961717
+    ],
+    [
+     1796515080,
+     0.042871783482846676
+    ],
+    [
+     1796515140,
+     0.04406645186533973
+    ],
+    [
+     1796515200,
+     0.044336699885424165
+    ],
+    [
+     1796515260,
+     0.04639382149295922
+    ],
+    [
+     1796515320,
+     0.04639382149295922
+    ],
+    [
+     1796515380,
+     0.04742706550088104
+    ],
+    [
+     1796515440,
+     0.04765252779943611
+    ],
+    [
+     1796515500,
+     0.049690717134672144
+    ],
+    [
+     1796515560,
+     0.04998298040761592
+    ],
+    [
+     1796515620,
+     0.04998298040761592
+    ],
+    [
+     1796515680,
+     0.04998298040761592
+    ],
+    [
+     1796515740,
+     0.04998298040761592
+    ],
+    [
+     1796515800,
+     0.04820816588892673
+    ],
+    [
+     1796515860,
+     0.04715552754498782
+    ],
+    [
+     1796515920,
+     0.04715552754498782
+    ],
+    [
+     1796515980,
+     0.04715552754498782
+    ],
+    [
+     1796516040,
+     0.04761411281499298
+    ],
+    [
+     1796516100,
+     0.04761411281499298
+    ],
+    [
+     1796516160,
+     0.046274620700638494
+    ],
+    [
+     1796516220,
+     0.04506250516673551
+    ],
+    [
+     1796516280,
+     0.04423830874557892
+    ],
+    [
+     1796516340,
+     0.04423830874557892
+    ],
+    [
+     1796516400,
+     0.04394184730276871
+    ],
+    [
+     1796516460,
+     0.04470017310985501
+    ],
+    [
+     1796516520,
+     0.04470017310985501
+    ],
+    [
+     1796516580,
+     0.04470017310985501
+    ],
+    [
+     1796516640,
+     0.04470017310985501
+    ],
+    [
+     1796516700,
+     0.04470017310985501
+    ],
+    [
+     1796516760,
+     0.04470017310985501
+    ],
+    [
+     1796516820,
+     0.04470017310985501
+    ],
+    [
+     1796516880,
+     0.04514316665277929
+    ],
+    [
+     1796516940,
+     0.04477990567656704
+    ],
+    [
+     1796517000,
+     0.04477990567656704
+    ],
+    [
+     1796517060,
+     0.044095824026046906
+    ],
+    [
+     1796517120,
+     0.042620199021442505
+    ],
+    [
+     1796517180,
+     0.042620199021442505
+    ],
+    [
+     1796517240,
+     0.042620199021442505
+    ],
+    [
+     1796517300,
+     0.042620199021442505
+    ],
+    [
+     1796517360,
+     0.042620199021442505
+    ],
+    [
+     1796517420,
+     0.04304027709619127
+    ],
+    [
+     1796517480,
+     0.04304027709619127
+    ],
+    [
+     1796517540,
+     0.04304027709619127
+    ],
+    [
+     1796517600,
+     0.043641803873625255
+    ],
+    [
+     1796517660,
+     0.043641803873625255
+    ],
+    [
+     1796517720,
+     0.04317694346371489
+    ],
+    [
+     1796517780,
+     0.04317694346371489
+    ],
+    [
+     1796517840,
+     0.04317694346371489
+    ],
+    [
+     1796517900,
+     0.04386970936204287
+    ],
+    [
+     1796517960,
+     0.044826798553970766
+    ],
+    [
+     1796518020,
+     0.044826798553970766
+    ],
+    [
+     1796518080,
+     0.044826798553970766
+    ],
+    [
+     1796518140,
+     0.0449858738942437
+    ],
+    [
+     1796518200,
+     0.0449858738942437
+    ],
+    [
+     1796518260,
+     0.0449858738942437
+    ],
+    [
+     1796518320,
+     0.04472187316314997
+    ],
+    [
+     1796518380,
+     0.04472187316314997
+    ],
+    [
+     1796518440,
+     0.044721796498392585
+    ],
+    [
+     1796518500,
+     0.045353104539413304
+    ],
+    [
+     1796518560,
+     0.04542289281655129
+    ],
+    [
+     1796518620,
+     0.04542289281655129
+    ],
+    [
+     1796518680,
+     0.044721130051423585
+    ],
+    [
+     1796518740,
+     0.044721130051423585
+    ],
+    [
+     1796518800,
+     0.04578719384280224
+    ],
+    [
+     1796518860,
+     0.04545793311368209
+    ],
+    [
+     1796518920,
+     0.04593055297914147
+    ],
+    [
+     1796518980,
+     0.04593055297914147
+    ],
+    [
+     1796519040,
+     0.04642807423464103
+    ],
+    [
+     1796519100,
+     0.04479763006753719
+    ],
+    [
+     1796519160,
+     0.04479763006753719
+    ],
+    [
+     1796519220,
+     0.04335480154262813
+    ],
+    [
+     1796519280,
+     0.03854216616916464
+    ],
+    [
+     1796519340,
+     0.03854216616916464
+    ],
+    [
+     1796519400,
+     0.03854216616916464
+    ],
+    [
+     1796519460,
+     0.03854216616916464
+    ],
+    [
+     1796519520,
+     0.03854216616916464
+    ],
+    [
+     1796519580,
+     0.03851267474157093
+    ],
+    [
+     1796519640,
+     0.03851267474157093
+    ],
+    [
+     1796519700,
+     0.03910831612346131
+    ],
+    [
+     1796519760,
+     0.033831920923960965
+    ],
+    [
+     1796519820,
+     0.033831920923960965
+    ],
+    [
+     1796519880,
+     0.03355155261627723
+    ],
+    [
+     1796519940,
+     0.033557152609277406
+    ],
+    [
+     1796520000,
+     0.033557152609277406
+    ],
+    [
+     1796520060,
+     0.033315019457552775
+    ],
+    [
+     1796520120,
+     0.033315019457552775
+    ],
+    [
+     1796520180,
+     0.03195829326465758
+    ],
+    [
+     1796520240,
+     0.031669600618168786
+    ],
+    [
+     1796520300,
+     0.031669600618168786
+    ],
+    [
+     1796520360,
+     0.031669600618168786
+    ],
+    [
+     1796520420,
+     0.031669600618168786
+    ],
+    [
+     1796520480,
+     0.03146885203397496
+    ],
+    [
+     1796520540,
+     0.03146885203397496
+    ],
+    [
+     1796520600,
+     0.032223396411187925
+    ],
+    [
+     1796520660,
+     0.032223396411187925
+    ],
+    [
+     1796520720,
+     0.032223396411187925
+    ],
+    [
+     1796520780,
+     0.03232742262625502
+    ],
+    [
+     1796520840,
+     0.03189270907564169
+    ],
+    [
+     1796520900,
+     0.03189270907564169
+    ],
+    [
+     1796520960,
+     0.03189270907564169
+    ],
+    [
+     1796521020,
+     0.03189270907564169
+    ],
+    [
+     1796521080,
+     0.03189270907564169
+    ],
+    [
+     1796521140,
+     0.03186432652261239
+    ],
+    [
+     1796521200,
+     0.03186432652261239
+    ],
+    [
+     1796521260,
+     0.03237322977594489
+    ],
+    [
+     1796521320,
+     0.03204504291256696
+    ],
+    [
+     1796521380,
+     0.03202087457084727
+    ],
+    [
+     1796521440,
+     0.03202087457084727
+    ],
+    [
+     1796521500,
+     0.03202087457084727
+    ],
+    [
+     1796521560,
+     0.03202087457084727
+    ],
+    [
+     1796521620,
+     0.03202087457084727
+    ],
+    [
+     1796521680,
+     0.03202087457084727
+    ],
+    [
+     1796521740,
+     0.03254617422310635
+    ],
+    [
+     1796521800,
+     0.03254617422310635
+    ],
+    [
+     1796521860,
+     0.03254617422310635
+    ],
+    [
+     1796521920,
+     0.03254617422310635
+    ],
+    [
+     1796521980,
+     0.03254617422310635
+    ],
+    [
+     1796522040,
+     0.03254617422310635
+    ],
+    [
+     1796522100,
+     0.03254617422310635
+    ],
+    [
+     1796522160,
+     0.03236866757481464
+    ],
+    [
+     1796522220,
+     0.03431781028425832
+    ],
+    [
+     1796522280,
+     0.038709965774039116
+    ],
+    [
+     1796522340,
+     0.038709965774039116
+    ],
+    [
+     1796522400,
+     0.038709965774039116
+    ],
+    [
+     1796522460,
+     0.038709965774039116
+    ],
+    [
+     1796522520,
+     0.0402547231776778
+    ],
+    [
+     1796522580,
+     0.04101144388890112
+    ],
+    [
+     1796522640,
+     0.04014074596420386
+    ],
+    [
+     1796522700,
+     0.03717934794805561
+    ],
+    [
+     1796522760,
+     0.03735043641158253
+    ],
+    [
+     1796522820,
+     0.03735043641158253
+    ],
+    [
+     1796522880,
+     0.03735043641158253
+    ],
+    [
+     1796522940,
+     0.03735043641158253
+    ],
+    [
+     1796523000,
+     0.03735043641158253
+    ],
+    [
+     1796523060,
+     0.037125625729338946
+    ],
+    [
+     1796523120,
+     0.037125625729338946
+    ],
+    [
+     1796523180,
+     0.037125625729338946
+    ],
+    [
+     1796523240,
+     0.037125625729338946
+    ],
+    [
+     1796523300,
+     0.037125625729338946
+    ],
+    [
+     1796523360,
+     0.037125625729338946
+    ],
+    [
+     1796523420,
+     0.036978774675316954
+    ],
+    [
+     1796523480,
+     0.036978774675316954
+    ],
+    [
+     1796523540,
+     0.036978774675316954
+    ],
+    [
+     1796523600,
+     0.036978774675316954
+    ],
+    [
+     1796523660,
+     0.036978774675316954
+    ],
+    [
+     1796523720,
+     0.03488085397496307
+    ],
+    [
+     1796523780,
+     0.03488085397496307
+    ],
+    [
+     1796523840,
+     0.03488085397496307
+    ],
+    [
+     1796523900,
+     0.03488085397496307
+    ],
+    [
+     1796523960,
+     0.03488085397496307
+    ],
+    [
+     1796524020,
+     0.03488085397496307
+    ],
+    [
+     1796524080,
+     0.036333875251197155
+    ],
+    [
+     1796524140,
+     0.036333875251197155
+    ],
+    [
+     1796524200,
+     0.036740269171064155
+    ],
+    [
+     1796524260,
+     0.036740269171064155
+    ],
+    [
+     1796524320,
+     0.036740269171064155
+    ],
+    [
+     1796524380,
+     0.0368576743569361
+    ],
+    [
+     1796524440,
+     0.0368576743569361
+    ],
+    [
+     1796524500,
+     0.0368576743569361
+    ],
+    [
+     1796524560,
+     0.0368576743569361
+    ],
+    [
+     1796524620,
+     0.0368576743569361
+    ],
+    [
+     1796524680,
+     0.0368576743569361
+    ],
+    [
+     1796524740,
+     0.03634894777186736
+    ],
+    [
+     1796524800,
+     0.03634894777186736
+    ],
+    [
+     1796524860,
+     0.03634894777186736
+    ],
+    [
+     1796524920,
+     0.03634894777186736
+    ],
+    [
+     1796524980,
+     0.03629656194774233
+    ],
+    [
+     1796525040,
+     0.03629656194774233
+    ],
+    [
+     1796525100,
+     0.03629656194774233
+    ],
+    [
+     1796525160,
+     0.03629656194774233
+    ],
+    [
+     1796525220,
+     0.03629656194774233
+    ],
+    [
+     1796525280,
+     0.03629656194774233
+    ],
+    [
+     1796525340,
+     0.03629656194774233
+    ],
+    [
+     1796525400,
+     0.03689516431672058
+    ],
+    [
+     1796525460,
+     0.03689516431672058
+    ],
+    [
+     1796525520,
+     0.03689516431672058
+    ],
+    [
+     1796525580,
+     0.03689516431672058
+    ],
+    [
+     1796525640,
+     0.03689516431672058
+    ],
+    [
+     1796525700,
+     0.036210338848187175
+    ],
+    [
+     1796525760,
+     0.036210338848187175
+    ],
+    [
+     1796525820,
+     0.036210338848187175
+    ],
+    [
+     1796525880,
+     0.036210338848187175
+    ],
+    [
+     1796525940,
+     0.036210338848187175
+    ],
+    [
+     1796526000,
+     0.036210338848187175
+    ],
+    [
+     1796526060,
+     0.036210338848187175
+    ],
+    [
+     1796526120,
+     0.036210338848187175
+    ],
+    [
+     1796526180,
+     0.036210338848187175
+    ],
+    [
+     1796526240,
+     0.036210338848187175
+    ],
+    [
+     1796526300,
+     0.036210338848187175
+    ],
+    [
+     1796526360,
+     0.036210338848187175
+    ],
+    [
+     1796526420,
+     0.036210338848187175
+    ],
+    [
+     1796526480,
+     0.036210338848187175
+    ],
+    [
+     1796526540,
+     0.03627164333685865
+    ],
+    [
+     1796526600,
+     0.03694377890466504
+    ],
+    [
+     1796526660,
+     0.03694377890466504
+    ],
+    [
+     1796526720,
+     0.03694377890466504
+    ],
+    [
+     1796526780,
+     0.03694377890466504
+    ],
+    [
+     1796526840,
+     0.03717287142635254
+    ],
+    [
+     1796526900,
+     0.03717287142635254
+    ],
+    [
+     1796526960,
+     0.03717287142635254
+    ],
+    [
+     1796527020,
+     0.03717287142635254
+    ],
+    [
+     1796527080,
+     0.03717287142635254
+    ],
+    [
+     1796527140,
+     0.03717287142635254
+    ],
+    [
+     1796527200,
+     0.03717287142635254
+    ],
+    [
+     1796527260,
+     0.037349530035273755
+    ],
+    [
+     1796527320,
+     0.037349530035273755
+    ],
+    [
+     1796527380,
+     0.037349530035273755
+    ],
+    [
+     1796527440,
+     0.037349530035273755
+    ],
+    [
+     1796527500,
+     0.037349530035273755
+    ],
+    [
+     1796527560,
+     0.037349530035273755
+    ],
+    [
+     1796527620,
+     0.03759662332787637
+    ],
+    [
+     1796527680,
+     0.03759662332787637
+    ],
+    [
+     1796527740,
+     0.037686628839880325
+    ],
+    [
+     1796527800,
+     0.037686628839880325
+    ],
+    [
+     1796527860,
+     0.03821530158068618
+    ],
+    [
+     1796527920,
+     0.03821530158068618
+    ],
+    [
+     1796527980,
+     0.03778206754226446
+    ],
+    [
+     1796528040,
+     0.0377785907285554
+    ],
+    [
+     1796528100,
+     0.0377785907285554
+    ],
+    [
+     1796528160,
+     0.0377785907285554
+    ],
+    [
+     1796528220,
+     0.0377785907285554
+    ],
+    [
+     1796528280,
+     0.0377785907285554
+    ],
+    [
+     1796528340,
+     0.0377785907285554
+    ],
+    [
+     1796528400,
+     0.0377785907285554
+    ],
+    [
+     1796528460,
+     0.0377785907285554
+    ],
+    [
+     1796528520,
+     0.0377785907285554
+    ],
+    [
+     1796528580,
+     0.03753741995264401
+    ],
+    [
+     1796528640,
+     0.03803453039078721
+    ],
+    [
+     1796528700,
+     0.038206361142262876
+    ],
+    [
+     1796528760,
+     0.038206361142262876
+    ],
+    [
+     1796528820,
+     0.038296709041130216
+    ],
+    [
+     1796528880,
+     0.034764038045493224
+    ],
+    [
+     1796528940,
+     0.034764038045493224
+    ],
+    [
+     1796529000,
+     0.03461699651972665
+    ],
+    [
+     1796529060,
+     0.03461699651972665
+    ],
+    [
+     1796529120,
+     0.03461699651972665
+    ],
+    [
+     1796529180,
+     0.03446377839800747
+    ],
+    [
+     1796529240,
+     0.03446377839800747
+    ],
+    [
+     1796529300,
+     0.03444567270550977
+    ],
+    [
+     1796529360,
+     0.03444567270550977
+    ],
+    [
+     1796529420,
+     0.03444567270550977
+    ],
+    [
+     1796529480,
+     0.03444567270550977
+    ],
+    [
+     1796529540,
+     0.03444567270550977
+    ],
+    [
+     1796529600,
+     0.03444567270550977
+    ],
+    [
+     1796529660,
+     0.03452406500536073
+    ],
+    [
+     1796529720,
+     0.03503045677802646
+    ],
+    [
+     1796529780,
+     0.034558152851493135
+    ],
+    [
+     1796529840,
+     0.03431646999074855
+    ],
+    [
+     1796529900,
+     0.0342887336665558
+    ],
+    [
+     1796529960,
+     0.0342887336665558
+    ],
+    [
+     1796530020,
+     0.0342887336665558
+    ],
+    [
+     1796530080,
+     0.0342887336665558
+    ],
+    [
+     1796530140,
+     0.0342887336665558
+    ],
+    [
+     1796530200,
+     0.0342887336665558
+    ],
+    [
+     1796530260,
+     0.03412353286056036
+    ],
+    [
+     1796530320,
+     0.03412353286056036
+    ],
+    [
+     1796530380,
+     0.03412353286056036
+    ],
+    [
+     1796530440,
+     0.03277480459690667
+    ],
+    [
+     1796530500,
+     0.03277480459690667
+    ],
+    [
+     1796530560,
+     0.03277480459690667
+    ],
+    [
+     1796530620,
+     0.03277480459690667
+    ],
+    [
+     1796530680,
+     0.03277480459690667
+    ],
+    [
+     1796530740,
+     0.03277480459690667
+    ],
+    [
+     1796530800,
+     0.03285278995613434
+    ],
+    [
+     1796530860,
+     0.03285278995613434
+    ],
+    [
+     1796530920,
+     0.03285278995613434
+    ],
+    [
+     1796530980,
+     0.03285278995613434
+    ],
+    [
+     1796531040,
+     0.03285278995613434
+    ],
+    [
+     1796531100,
+     0.03284971219632584
+    ],
+    [
+     1796531160,
+     0.03284971219632584
+    ],
+    [
+     1796531220,
+     0.03324886364392693
+    ],
+    [
+     1796531280,
+     0.03324886364392693
+    ],
+    [
+     1796531340,
+     0.03324886364392693
+    ],
+    [
+     1796531400,
+     0.03324886364392693
+    ],
+    [
+     1796531460,
+     0.03324886364392693
+    ],
+    [
+     1796531520,
+     0.02979482742280898
+    ],
+    [
+     1796531580,
+     0.02979482742280898
+    ],
+    [
+     1796531640,
+     0.030214920772403175
+    ],
+    [
+     1796531700,
+     0.030214920772403175
+    ],
+    [
+     1796531760,
+     0.030214920772403175
+    ],
+    [
+     1796531820,
+     0.030214920772403175
+    ],
+    [
+     1796531880,
+     0.030034414365195574
+    ],
+    [
+     1796531940,
+     0.030034414365195574
+    ],
+    [
+     1796532000,
+     0.030034414365195574
+    ],
+    [
+     1796532060,
+     0.03029030728208456
+    ],
+    [
+     1796532120,
+     0.030379395859560857
+    ],
+    [
+     1796532180,
+     0.030379395859560857
+    ],
+    [
+     1796532240,
+     0.030379395859560857
+    ],
+    [
+     1796532300,
+     0.03315841051278037
+    ],
+    [
+     1796532360,
+     0.0345866715529878
+    ],
+    [
+     1796532420,
+     0.03488260289763996
+    ],
+    [
+     1796532480,
+     0.03488260289763996
+    ],
+    [
+     1796532540,
+     0.03502147356815944
+    ],
+    [
+     1796532600,
+     0.03502147356815944
+    ],
+    [
+     1796532660,
+     0.03447796552754646
+    ],
+    [
+     1796532720,
+     0.03397479013395119
+    ],
+    [
+     1796532780,
+     0.03397479013395119
+    ],
+    [
+     1796532840,
+     0.03397479013395119
+    ],
+    [
+     1796532900,
+     0.033625184540617074
+    ],
+    [
+     1796532960,
+     0.034120949713870974
+    ],
+    [
+     1796533020,
+     0.03375856864109805
+    ],
+    [
+     1796533080,
+     0.03375856864109805
+    ],
+    [
+     1796533140,
+     0.03375856864109805
+    ],
+    [
+     1796533200,
+     0.03373157975297382
+    ],
+    [
+     1796533260,
+     0.03320141703239707
+    ],
+    [
+     1796533320,
+     0.03320141703239707
+    ],
+    [
+     1796533380,
+     0.03288765469246996
+    ],
+    [
+     1796533440,
+     0.03316321571419903
+    ],
+    [
+     1796533500,
+     0.03316321571419903
+    ],
+    [
+     1796533560,
+     0.03316321571419903
+    ],
+    [
+     1796533620,
+     0.03316321571419903
+    ],
+    [
+     1796533680,
+     0.03257020894381092
+    ],
+    [
+     1796533740,
+     0.03257020894381092
+    ],
+    [
+     1796533800,
+     0.03257020894381092
+    ],
+    [
+     1796533860,
+     0.03257020894381092
+    ],
+    [
+     1796533920,
+     0.03292084014360349
+    ],
+    [
+     1796533980,
+     0.03179810489671835
+    ],
+    [
+     1796534040,
+     0.03179810489671835
+    ],
+    [
+     1796534100,
+     0.03179810489671835
+    ],
+    [
+     1796534160,
+     0.03169439717934174
+    ],
+    [
+     1796534220,
+     0.03169439717934174
+    ],
+    [
+     1796534280,
+     0.0314633161504606
+    ],
+    [
+     1796534340,
+     0.0314633161504606
+    ],
+    [
+     1796534400,
+     0.032118100268296874
+    ],
+    [
+     1796534460,
+     0.032118100268296874
+    ],
+    [
+     1796534520,
+     0.032118100268296874
+    ],
+    [
+     1796534580,
+     0.032118100268296874
+    ],
+    [
+     1796534640,
+     0.03288198882264901
+    ],
+    [
+     1796534700,
+     0.03245496618915058
+    ],
+    [
+     1796534760,
+     0.03245496618915058
+    ],
+    [
+     1796534820,
+     0.03245496618915058
+    ],
+    [
+     1796534880,
+     0.032860861098151325
+    ],
+    [
+     1796534940,
+     0.032860861098151325
+    ],
+    [
+     1796535000,
+     0.032860861098151325
+    ],
+    [
+     1796535060,
+     0.032860861098151325
+    ],
+    [
+     1796535120,
+     0.03254581745977347
+    ],
+    [
+     1796535180,
+     0.03254581745977347
+    ],
+    [
+     1796535240,
+     0.03254581745977347
+    ],
+    [
+     1796535300,
+     0.03254581745977347
+    ],
+    [
+     1796535360,
+     0.03254581745977347
+    ],
+    [
+     1796535420,
+     0.03254581745977347
+    ],
+    [
+     1796535480,
+     0.03254581745977347
+    ],
+    [
+     1796535540,
+     0.03318693321792779
+    ],
+    [
+     1796535600,
+     0.03318693321792779
+    ],
+    [
+     1796535660,
+     0.033717467085154114
+    ],
+    [
+     1796535720,
+     0.033717467085154114
+    ],
+    [
+     1796535780,
+     0.033717467085154114
+    ],
+    [
+     1796535840,
+     0.033717467085154114
+    ],
+    [
+     1796535900,
+     0.033854111717422586
+    ],
+    [
+     1796535960,
+     0.033854111717422586
+    ],
+    [
+     1796536020,
+     0.033854111717422586
+    ],
+    [
+     1796536080,
+     0.033854111717422586
+    ],
+    [
+     1796536140,
+     0.033854111717422586
+    ],
+    [
+     1796536200,
+     0.033854111717422586
+    ],
+    [
+     1796536260,
+     0.033854111717422586
+    ],
+    [
+     1796536320,
+     0.033854111717422586
+    ],
+    [
+     1796536380,
+     0.03225955835928566
+    ],
+    [
+     1796536440,
+     0.03225955835928566
+    ],
+    [
+     1796536500,
+     0.03225955835928566
+    ],
+    [
+     1796536560,
+     0.03225955835928566
+    ],
+    [
+     1796536620,
+     0.03225955835928566
+    ],
+    [
+     1796536680,
+     0.03225955835928566
+    ],
+    [
+     1796536740,
+     0.03004474364180335
+    ],
+    [
+     1796536800,
+     0.03004474364180335
+    ],
+    [
+     1796536860,
+     0.02912992038363385
+    ],
+    [
+     1796536920,
+     0.029595293993669385
+    ],
+    [
+     1796536980,
+     0.029595293993669385
+    ],
+    [
+     1796537040,
+     0.029595293993669385
+    ],
+    [
+     1796537100,
+     0.029595293993669385
+    ],
+    [
+     1796537160,
+     0.029595293993669385
+    ],
+    [
+     1796537220,
+     0.029595293993669385
+    ],
+    [
+     1796537280,
+     0.029704939522713216
+    ],
+    [
+     1796537340,
+     0.029704939522713216
+    ],
+    [
+     1796537400,
+     0.029920084789202574
+    ],
+    [
+     1796537460,
+     0.03014840840276581
+    ],
+    [
+     1796537520,
+     0.030203374943820485
+    ],
+    [
+     1796537580,
+     0.030203374943820485
+    ],
+    [
+     1796537640,
+     0.029785618345426697
+    ],
+    [
+     1796537700,
+     0.029564270899087593
+    ],
+    [
+     1796537760,
+     0.029564270899087593
+    ],
+    [
+     1796537820,
+     0.029564270899087593
+    ],
+    [
+     1796537880,
+     0.029253135853968444
+    ],
+    [
+     1796537940,
+     0.029200211425256795
+    ],
+    [
+     1796538000,
+     0.029200211425256795
+    ],
+    [
+     1796538060,
+     0.029150879192103928
+    ],
+    [
+     1796538120,
+     0.029150879192103928
+    ],
+    [
+     1796538180,
+     0.029175597793833375
+    ],
+    [
+     1796538240,
+     0.029175597793833375
+    ],
+    [
+     1796538300,
+     0.029175597793833375
+    ],
+    [
+     1796538360,
+     0.029175597793833375
+    ],
+    [
+     1796538420,
+     0.02924158336141797
+    ],
+    [
+     1796538480,
+     0.029192952598175625
+    ],
+    [
+     1796538540,
+     0.029192952598175625
+    ],
+    [
+     1796538600,
+     0.028721189295701617
+    ],
+    [
+     1796538660,
+     0.028721189295701617
+    ],
+    [
+     1796538720,
+     0.028887171470046477
+    ],
+    [
+     1796538780,
+     0.028887171470046477
+    ],
+    [
+     1796538840,
+     0.028887171470046477
+    ],
+    [
+     1796538900,
+     0.028971294313264513
+    ],
+    [
+     1796538960,
+     0.028971294313264513
+    ],
+    [
+     1796539020,
+     0.028971294313264513
+    ],
+    [
+     1796539080,
+     0.028971294313264513
+    ],
+    [
+     1796539140,
+     0.028971294313264513
+    ],
+    [
+     1796539200,
+     0.028971294313264513
+    ],
+    [
+     1796539260,
+     0.028971294313264513
+    ],
+    [
+     1796539320,
+     0.028971294313264513
+    ],
+    [
+     1796539380,
+     0.028971294313264513
+    ],
+    [
+     1796539440,
+     0.028971294313264513
+    ],
+    [
+     1796539500,
+     0.028584017951337345
+    ],
+    [
+     1796539560,
+     0.028584017951337345
+    ],
+    [
+     1796539620,
+     0.028584017951337345
+    ],
+    [
+     1796539680,
+     0.028584017951337345
+    ],
+    [
+     1796539740,
+     0.028584017951337345
+    ],
+    [
+     1796539800,
+     0.028584017951337345
+    ],
+    [
+     1796539860,
+     0.028610698211992944
+    ],
+    [
+     1796539920,
+     0.028610698211992944
+    ],
+    [
+     1796539980,
+     0.02901118278743601
+    ],
+    [
+     1796540040,
+     0.02901118278743601
+    ],
+    [
+     1796540100,
+     0.02901118278743601
+    ],
+    [
+     1796540160,
+     0.02901118278743601
+    ],
+    [
+     1796540220,
+     0.02901118278743601
+    ],
+    [
+     1796540280,
+     0.02901118278743601
+    ],
+    [
+     1796540340,
+     0.02901118278743601
+    ],
+    [
+     1796540400,
+     0.02901118278743601
+    ],
+    [
+     1796540460,
+     0.02901118278743601
+    ],
+    [
+     1796540520,
+     0.02901118278743601
+    ],
+    [
+     1796540580,
+     0.02901118278743601
+    ],
+    [
+     1796540640,
+     0.02901118278743601
+    ],
+    [
+     1796540700,
+     0.02901118278743601
+    ],
+    [
+     1796540760,
+     0.02839871603797542
+    ],
+    [
+     1796540820,
+     0.02839871603797542
+    ],
+    [
+     1796540880,
+     0.02839871603797542
+    ],
+    [
+     1796540940,
+     0.02839871603797542
+    ],
+    [
+     1796541000,
+     0.02839871603797542
+    ],
+    [
+     1796541060,
+     0.028164993495835927
+    ],
+    [
+     1796541120,
+     0.028164993495835927
+    ],
+    [
+     1796541180,
+     0.02767756903415947
+    ],
+    [
+     1796541240,
+     0.027641396056090194
+    ],
+    [
+     1796541300,
+     0.027689769178324324
+    ],
+    [
+     1796541360,
+     0.027689769178324324
+    ],
+    [
+     1796541420,
+     0.027689769178324324
+    ],
+    [
+     1796541480,
+     0.02752579520222292
+    ],
+    [
+     1796541540,
+     0.027784381290037654
+    ],
+    [
+     1796541600,
+     0.027784381290037654
+    ],
+    [
+     1796541660,
+     0.027784381290037654
+    ],
+    [
+     1796541720,
+     0.028601287854838314
+    ],
+    [
+     1796541780,
+     0.028601287854838314
+    ],
+    [
+     1796541840,
+     0.028601287854838314
+    ],
+    [
+     1796541900,
+     0.028601287854838314
+    ],
+    [
+     1796541960,
+     0.028768100909435237
+    ],
+    [
+     1796542020,
+     0.029435591160687856
+    ],
+    [
+     1796542080,
+     0.029435591160687856
+    ],
+    [
+     1796542140,
+     0.029435591160687856
+    ],
+    [
+     1796542200,
+     0.029435591160687856
+    ],
+    [
+     1796542260,
+     0.029435591160687856
+    ],
+    [
+     1796542320,
+     0.029435591160687856
+    ],
+    [
+     1796542380,
+     0.029435591160687856
+    ],
+    [
+     1796542440,
+     0.029435591160687856
+    ],
+    [
+     1796542500,
+     0.02947548587523579
+    ],
+    [
+     1796542560,
+     0.02982960312243811
+    ],
+    [
+     1796542620,
+     0.02982960312243811
+    ],
+    [
+     1796542680,
+     0.02982960312243811
+    ],
+    [
+     1796542740,
+     0.02982960312243811
+    ],
+    [
+     1796542800,
+     0.02982960312243811
+    ],
+    [
+     1796542860,
+     0.02982960312243811
+    ],
+    [
+     1796542920,
+     0.02982960312243811
+    ],
+    [
+     1796542980,
+     0.02982960312243811
+    ],
+    [
+     1796543040,
+     0.02982960312243811
+    ],
+    [
+     1796543100,
+     0.02982960312243811
+    ],
+    [
+     1796543160,
+     0.02982960312243811
+    ],
+    [
+     1796543220,
+     0.02982960312243811
+    ],
+    [
+     1796543280,
+     0.02982960312243811
+    ],
+    [
+     1796543340,
+     0.02982960312243811
+    ],
+    [
+     1796543400,
+     0.029578756661512176
+    ],
+    [
+     1796543460,
+     0.029578756661512176
+    ],
+    [
+     1796543520,
+     0.029578756661512176
+    ],
+    [
+     1796543580,
+     0.029578756661512176
+    ],
+    [
+     1796543640,
+     0.029578756661512176
+    ],
+    [
+     1796543700,
+     0.029578756661512176
+    ],
+    [
+     1796543760,
+     0.029578756661512176
+    ],
+    [
+     1796543820,
+     0.029578756661512176
+    ],
+    [
+     1796543880,
+     0.029576314458818167
+    ],
+    [
+     1796543940,
+     0.029576314458818167
+    ],
+    [
+     1796544000,
+     0.029576314458818167
+    ],
+    [
+     1796544060,
+     0.029576314458818167
+    ],
+    [
+     1796544120,
+     0.029576314458818167
+    ],
+    [
+     1796544180,
+     0.029576314458818167
+    ],
+    [
+     1796544240,
+     0.029576314458818167
+    ],
+    [
+     1796544300,
+     0.029576314458818167
+    ],
+    [
+     1796544360,
+     0.03003260669219622
+    ],
+    [
+     1796544420,
+     0.03003260669219622
+    ],
+    [
+     1796544480,
+     0.03025548905010045
+    ],
+    [
+     1796544540,
+     0.030242361291272148
+    ],
+    [
+     1796544600,
+     0.030242361291272148
+    ],
+    [
+     1796544660,
+     0.030242361291272148
+    ],
+    [
+     1796544720,
+     0.030242361291272148
+    ],
+    [
+     1796544780,
+     0.030242361291272148
+    ],
+    [
+     1796544840,
+     0.030242361291272148
+    ],
+    [
+     1796544900,
+     0.03010587317203082
+    ],
+    [
+     1796544960,
+     0.03010587317203082
+    ],
+    [
+     1796545020,
+     0.03010587317203082
+    ],
+    [
+     1796545080,
+     0.03010587317203082
+    ],
+    [
+     1796545140,
+     0.03010587317203082
+    ],
+    [
+     1796545200,
+     0.029789767830782167
+    ],
+    [
+     1796545260,
+     0.029789767830782167
+    ],
+    [
+     1796545320,
+     0.029789767830782167
+    ],
+    [
+     1796545380,
+     0.029789767830782167
+    ],
+    [
+     1796545440,
+     0.029789767830782167
+    ],
+    [
+     1796545500,
+     0.029789767830782167
+    ],
+    [
+     1796545560,
+     0.029789767830782167
+    ],
+    [
+     1796545620,
+     0.029789767830782167
+    ],
+    [
+     1796545680,
+     0.029789767830782167
+    ],
+    [
+     1796545740,
+     0.029789767830782167
+    ],
+    [
+     1796545800,
+     0.029403649901777233
+    ],
+    [
+     1796545860,
+     0.029403649901777233
+    ],
+    [
+     1796545920,
+     0.029403649901777233
+    ],
+    [
+     1796545980,
+     0.029403649901777233
+    ],
+    [
+     1796546040,
+     0.029444506962694638
+    ],
+    [
+     1796546100,
+     0.029444506962694638
+    ],
+    [
+     1796546160,
+     0.029444506962694638
+    ],
+    [
+     1796546220,
+     0.029444506962694638
+    ],
+    [
+     1796546280,
+     0.029444506962694638
+    ],
+    [
+     1796546340,
+     0.02937837459347332
+    ],
+    [
+     1796546400,
+     0.029328027491226684
+    ],
+    [
+     1796546460,
+     0.029328027491226684
+    ],
+    [
+     1796546520,
+     0.029328027491226684
+    ],
+    [
+     1796546580,
+     0.029328027491226684
+    ],
+    [
+     1796546640,
+     0.029328027491226684
+    ],
+    [
+     1796546700,
+     0.029328027491226684
+    ],
+    [
+     1796546760,
+     0.029328027491226684
+    ],
+    [
+     1796546820,
+     0.029328027491226684
+    ],
+    [
+     1796546880,
+     0.029328027491226684
+    ],
+    [
+     1796546940,
+     0.029328027491226684
+    ],
+    [
+     1796547000,
+     0.02964759194638095
+    ],
+    [
+     1796547060,
+     0.02964759194638095
+    ],
+    [
+     1796547120,
+     0.02964759194638095
+    ],
+    [
+     1796547180,
+     0.02964759194638095
+    ],
+    [
+     1796547240,
+     0.029188322826889414
+    ],
+    [
+     1796547300,
+     0.029188322826889414
+    ],
+    [
+     1796547360,
+     0.029188322826889414
+    ],
+    [
+     1796547420,
+     0.029188322826889414
+    ],
+    [
+     1796547480,
+     0.029188322826889414
+    ],
+    [
+     1796547540,
+     0.029188322826889414
+    ],
+    [
+     1796547600,
+     0.029188322826889414
+    ],
+    [
+     1796547660,
+     0.029188322826889414
+    ],
+    [
+     1796547720,
+     0.029188322826889414
+    ],
+    [
+     1796547780,
+     0.029188322826889414
+    ],
+    [
+     1796547840,
+     0.029188322826889414
+    ],
+    [
+     1796547900,
+     0.02914062026073382
+    ],
+    [
+     1796547960,
+     0.02914062026073382
+    ],
+    [
+     1796548020,
+     0.02914062026073382
+    ],
+    [
+     1796548080,
+     0.02914062026073382
+    ],
+    [
+     1796548140,
+     0.02914062026073382
+    ],
+    [
+     1796548200,
+     0.02914062026073382
+    ],
+    [
+     1796548260,
+     0.02919312762861254
+    ],
+    [
+     1796548320,
+     0.02919312762861254
+    ],
+    [
+     1796548380,
+     0.02919312762861254
+    ],
+    [
+     1796548440,
+     0.02919312762861254
+    ],
+    [
+     1796548500,
+     0.02919312762861254
+    ],
+    [
+     1796548560,
+     0.02919312762861254
+    ],
+    [
+     1796548620,
+     0.028698897748334746
+    ],
+    [
+     1796548680,
+     0.028698897748334746
+    ],
+    [
+     1796548740,
+     0.028698897748334746
+    ],
+    [
+     1796548800,
+     0.028698897748334746
+    ],
+    [
+     1796548860,
+     0.028069532218734938
+    ],
+    [
+     1796548920,
+     0.028069532218734938
+    ],
+    [
+     1796548980,
+     0.028069532218734938
+    ],
+    [
+     1796549040,
+     0.028069532218734938
+    ],
+    [
+     1796549100,
+     0.028069532218734938
+    ],
+    [
+     1796549160,
+     0.028069532218734938
+    ],
+    [
+     1796549220,
+     0.028069532218734938
+    ],
+    [
+     1796549280,
+     0.028069532218734938
+    ],
+    [
+     1796549340,
+     0.028069532218734938
+    ],
+    [
+     1796549400,
+     0.028069532218734938
+    ],
+    [
+     1796549460,
+     0.028069532218734938
+    ],
+    [
+     1796549520,
+     0.028069532218734938
+    ],
+    [
+     1796549580,
+     0.028069532218734938
+    ],
+    [
+     1796549640,
+     0.028069532218734938
+    ],
+    [
+     1796549700,
+     0.028352117324683707
+    ],
+    [
+     1796551200,
+     0.027998050848946673
+    ],
+    [
+     1796554800,
+     0.027370049401876026
+    ],
+    [
+     1796558400,
+     0.03223795772489162
+    ],
+    [
+     1796562000,
+     0.031198030973656334
+    ],
+    [
+     1796565600,
+     0.03711630083834538
+    ],
+    [
+     1796569200,
+     0.038198139389231084
+    ],
+    [
+     1796572800,
+     0.03524097080847758
+    ],
+    [
+     1796576400,
+     0.03022892690167146
+    ],
+    [
+     1796580000,
+     0.03033793346142501
+    ],
+    [
+     1796583600,
+     0.029763529809929776
+    ],
+    [
+     1796587200,
+     0.02944725321665113
+    ],
+    [
+     1796590800,
+     0.028786064154199584
+    ],
+    [
+     1796594400,
+     0.027490933296649197
+    ],
+    [
+     1796598000,
+     0.026434630527189626
+    ],
+    [
+     1796601600,
+     0.026080494385483828
+    ],
+    [
+     1796605200,
+     0.025724600070481
+    ],
+    [
+     1796608800,
+     0.025724600070481
+    ],
+    [
+     1796612400,
+     0.025724600070481
+    ],
+    [
+     1796616000,
+     0.02617313848700206
+    ],
+    [
+     1796619600,
+     0.024824559529066332
+    ],
+    [
+     1796623200,
+     0.02473801037954296
+    ],
+    [
+     1796626800,
+     0.024515645207398105
+    ],
+    [
+     1796630400,
+     0.024935698199514706
+    ],
+    [
+     1796634000,
+     0.024264485821980975
+    ],
+    [
+     1796637600,
+     0.02405825903753183
+    ],
+    [
+     1796641200,
+     0.02385701727783489
+    ],
+    [
+     1796644800,
+     0.023621528216496306
+    ],
+    [
+     1796648400,
+     0.023526142566339614
+    ]
+   ],
+   "now": 0.023526142564832344
+  },
+  "queue": {
+   "lastUpdatedAt": "2026-12-07T14:15:00.645Z",
+   "priceUsd": 0.00000206720218,
+   "holders": [
+    {
+     "rank": 1,
+     "address": "BEPEw8otwKV7fd1Lj1pyARjdaLiAAdZhMcjTknUzSdNb",
+     "label": "LP",
+     "amount": 796088546.115509,
+     "amountRaw": "796088546115509",
+     "percentage": 79.6089,
+     "valueUsd": 1645.68,
+     "averageBuyPriceUsd": null,
+     "costKnown": false,
+     "inProfit": false,
+     "profitPct": null,
+     "buyCount": null,
+     "sellCount": null,
+     "excluded": "pool"
+    },
+    {
+     "rank": 2,
+     "address": "wuvBNB7V3p35vp2TD5G4EegyUGWEncpUw4mkTJmi8yt",
+     "label": null,
+     "amount": 48170749.695772,
+     "amountRaw": "48170749695772",
+     "percentage": 4.8171,
+     "valueUsd": 99.58,
+     "averageBuyPriceUsd": 0.000002796858595,
+     "costKnown": true,
+     "inProfit": false,
+     "profitPct": -26.088427076879086,
+     "buyCount": 5,
+     "sellCount": 2,
+     "excluded": null
+    },
+    {
+     "rank": 3,
+     "address": "VJSDW6S74YXR4rRR9P4xwhMvLZJQMhrUb8XMFirUsy1",
+     "label": null,
+     "amount": 12509168.144881,
+     "amountRaw": "12509168144881",
+     "percentage": 1.2509,
+     "valueUsd": 25.86,
+     "averageBuyPriceUsd": 0.00005793080425,
+     "costKnown": true,
+     "inProfit": false,
+     "profitPct": -96.43160110279325,
+     "buyCount": 46,
+     "sellCount": 14,
+     "excluded": null
+    },
+    {
+     "rank": 4,
+     "address": "AJHXyxq1U7kj5ANnTskP3ypSxif6kypiHYBX7ZKYHXTh",
+     "label": null,
+     "amount": 11781567.002922,
+     "amountRaw": "11781567002922",
+     "percentage": 1.1782,
+     "valueUsd": 24.35,
+     "averageBuyPriceUsd": 0.000003346105707,
+     "costKnown": true,
+     "inProfit": false,
+     "profitPct": -38.22065526275975,
+     "buyCount": 4,
+     "sellCount": 0,
+     "excluded": null
+    },
+    {
+     "rank": 5,
+     "address": "7nEe6b4kDFJVRsNVrHKnoR9jCsDse6FNWv45ZKbXnGBL",
+     "label": null,
+     "amount": 10190410.355184,
+     "amountRaw": "10190410355184",
+     "percentage": 1.019,
+     "valueUsd": 21.07,
+     "averageBuyPriceUsd": 0.000002822162907,
+     "costKnown": true,
+     "inProfit": false,
+     "profitPct": -26.751139175113536,
+     "buyCount": 1,
+     "sellCount": 0,
+     "excluded": null
+    },
+    {
+     "rank": 6,
+     "address": "DXGf5R7a4XdYRjuEmceXvweGALgmTYhUHrhNmq8D94u9",
+     "label": null,
+     "amount": 5682993.912016,
+     "amountRaw": "5682993912016",
+     "percentage": 0.5683,
+     "valueUsd": 11.75,
+     "averageBuyPriceUsd": 0.000003915934998,
+     "costKnown": true,
+     "inProfit": false,
+     "profitPct": -47.21050831906582,
+     "buyCount": 1,
+     "sellCount": 0,
+     "excluded": null
+    },
+    {
+     "rank": 7,
+     "address": "DJRzkaDuZtrXeyHwZ6UK1UTftHq6CxJtps3m4pbMa3v7",
+     "label": null,
+     "amount": 5458275.283302,
+     "amountRaw": "5458275283302",
+     "percentage": 0.5458,
+     "valueUsd": 11.28,
+     "averageBuyPriceUsd": null,
+     "costKnown": false,
+     "inProfit": false,
+     "profitPct": null,
+     "buyCount": null,
+     "sellCount": null,
+     "excluded": null
+    },
+    {
+     "rank": 8,
+     "address": "BFYBA6Bmest5Z5wuyxPmXb88nkzCvZYuH7Kfvacxh4XB",
+     "label": null,
+     "amount": 4532529.464891,
+     "amountRaw": "4532529464891",
+     "percentage": 0.4533,
+     "valueUsd": 9.37,
+     "averageBuyPriceUsd": 0.00000380142647,
+     "costKnown": true,
+     "inProfit": false,
+     "profitPct": -45.620356034402,
+     "buyCount": 2,
+     "sellCount": 0,
+     "excluded": null
+    },
+    {
+     "rank": 9,
+     "address": "CBhk2S9JBPqyeLR5zs9UYzdrUzYNeoXopAQ6mjaJfB7e",
+     "label": null,
+     "amount": 3557538.429308,
+     "amountRaw": "3557538429308",
+     "percentage": 0.3558,
+     "valueUsd": 7.35,
+     "averageBuyPriceUsd": 0.0000189989884,
+     "costKnown": true,
+     "inProfit": false,
+     "profitPct": -89.1194092207562,
+     "buyCount": 2,
+     "sellCount": 0,
+     "excluded": null
+    },
+    {
+     "rank": 10,
+     "address": "6oT6op1ctExNTmtwANChaBptDjcy1JY3XGv4xUYAkytM",
+     "label": null,
+     "amount": 3536210.031623,
+     "amountRaw": "3536210031623",
+     "percentage": 0.3536,
+     "valueUsd": 7.31,
+     "averageBuyPriceUsd": 0.00002676693204,
+     "costKnown": true,
+     "inProfit": false,
+     "profitPct": -92.27702981831906,
+     "buyCount": 2,
+     "sellCount": 0,
+     "excluded": null
+    },
+    {
+     "rank": 11,
+     "address": "6Ba94A7Vwt4rUM9ahRSS21h8G6RtbkiHu9FaNnMMPfLb",
+     "label": null,
+     "amount": 3251001.095393,
+     "amountRaw": "3251001095393",
+     "percentage": 0.3251,
+     "valueUsd": 6.72,
+     "averageBuyPriceUsd": 0.000002998149885,
+     "costKnown": true,
+     "inProfit": false,
+     "profitPct": -31.050739312854603,
+     "buyCount": 1,
+     "sellCount": 0,
+     "excluded": null
+    },
+    {
+     "rank": 12,
+     "address": "FDkobZ1tkBW78tSkwMTggnCfEUyFs2HBDwDjY2bBriP3",
+     "label": null,
+     "amount": 3122839.058995,
+     "amountRaw": "3122839058995",
+     "percentage": 0.3123,
+     "valueUsd": 6.46,
+     "averageBuyPriceUsd": 0.00005412533945,
+     "costKnown": true,
+     "inProfit": false,
+     "profitPct": -96.18071276595015,
+     "buyCount": 3,
+     "sellCount": 1,
+     "excluded": null
+    },
+    {
+     "rank": 13,
+     "address": "7GtwckkocmkagA31hFKsgwvJARVsj4RKmxDf89ShBVfq",
+     "label": null,
+     "amount": 2772182.427104,
+     "amountRaw": "2772182427104",
+     "percentage": 0.2772,
+     "valueUsd": 5.73,
+     "averageBuyPriceUsd": 0.0000356510525,
+     "costKnown": true,
+     "inProfit": false,
+     "profitPct": -94.20156759747836,
+     "buyCount": 13,
+     "sellCount": 0,
+     "excluded": null
+    },
+    {
+     "rank": 14,
+     "address": "Rgr9eX5Cuc9AUyqEesC1gGP2g2Y1UC7gwZoQzQMPmh1",
+     "label": null,
+     "amount": 2669970.64719,
+     "amountRaw": "2669970647190",
+     "percentage": 0.267,
+     "valueUsd": 5.52,
+     "averageBuyPriceUsd": 0.000003266317061,
+     "costKnown": true,
+     "inProfit": false,
+     "profitPct": -36.71152734428313,
+     "buyCount": 1,
+     "sellCount": 0,
+     "excluded": null
+    },
+    {
+     "rank": 15,
+     "address": "AoEnreuEB4W97grmPoS4r4vKx6VVtL5Gf658oKuSCVck",
+     "label": null,
+     "amount": 2286979.336644,
+     "amountRaw": "2286979336644",
+     "percentage": 0.2287,
+     "valueUsd": 4.73,
+     "averageBuyPriceUsd": null,
+     "costKnown": false,
+     "inProfit": false,
+     "profitPct": null,
+     "buyCount": null,
+     "sellCount": null,
+     "excluded": null
+    },
+    {
+     "rank": 16,
+     "address": "Hm4C939XHUPtVThXvotGiy6vYDLFo4Ez5SjQ4uZZqQgt",
+     "label": null,
+     "amount": 2115502.061816,
+     "amountRaw": "2115502061816",
+     "percentage": 0.2116,
+     "valueUsd": 4.37,
+     "averageBuyPriceUsd": 0.00006572251165,
+     "costKnown": true,
+     "inProfit": false,
+     "profitPct": -96.85465127837975,
+     "buyCount": 3,
+     "sellCount": 0,
+     "excluded": null
+    },
+    {
+     "rank": 17,
+     "address": "AFamKAtuyJ2LLqh8b63r4nWui6vMPKbnZjou3PZEtV5",
+     "label": null,
+     "amount": 1862542.056302,
+     "amountRaw": "1862542056302",
+     "percentage": 0.1863,
+     "valueUsd": 3.85,
+     "averageBuyPriceUsd": 0.000002311651431,
+     "costKnown": true,
+     "inProfit": false,
+     "profitPct": -10.574658779513879,
+     "buyCount": 2,
+     "sellCount": 2,
+     "excluded": null
+    },
+    {
+     "rank": 18,
+     "address": "AWoUnVUq8xHgkAczpFMtoTmuJEtYZWusbWzFxMdjmGec",
+     "label": null,
+     "amount": 1750114.578217,
+     "amountRaw": "1750114578217",
+     "percentage": 0.175,
+     "valueUsd": 3.62,
+     "averageBuyPriceUsd": 0.000002538804502,
+     "costKnown": true,
+     "inProfit": false,
+     "profitPct": -18.575763578033865,
+     "buyCount": 2,
+     "sellCount": 0,
+     "excluded": null
+    },
+    {
+     "rank": 19,
+     "address": "J3ud5kYvukQw58htvCPr7Mg3Y4jQ3gNUqiLpxDjZP3ZK",
+     "label": null,
+     "amount": 1609722.639243,
+     "amountRaw": "1609722639243",
+     "percentage": 0.161,
+     "valueUsd": 3.33,
+     "averageBuyPriceUsd": 0.00008786830116,
+     "costKnown": true,
+     "inProfit": false,
+     "profitPct": -97.64738574353929,
+     "buyCount": 1,
+     "sellCount": 0,
+     "excluded": "you"
+    },
+    {
+     "rank": 20,
+     "address": "2GAm4QhnvZ6CKxamWHQXttLhjCUAYwkC2dUsb9LjCEe7",
+     "label": null,
+     "amount": 1517683.039352,
+     "amountRaw": "1517683039352",
+     "percentage": 0.1518,
+     "valueUsd": 3.14,
+     "averageBuyPriceUsd": null,
+     "costKnown": false,
+     "inProfit": false,
+     "profitPct": null,
+     "buyCount": null,
+     "sellCount": null,
+     "excluded": null
+    },
+    {
+     "rank": 21,
+     "address": "3rkroYc5bP7KKiu8rr6CBA9BXjyVk1tF5yCGp132Pj3w",
+     "label": null,
+     "amount": 1508353.31099,
+     "amountRaw": "1508353310990",
+     "percentage": 0.1508,
+     "valueUsd": 3.12,
+     "averageBuyPriceUsd": 0.00004923304494,
+     "costKnown": true,
+     "inProfit": false,
+     "profitPct": -95.80118966332616,
+     "buyCount": 4,
+     "sellCount": 1,
+     "excluded": null
+    },
+    {
+     "rank": 22,
+     "address": "HxFm9A4jPGkVQQneLXpo4kqRTu4W5m6ZGkPikBMA2psY",
+     "label": null,
+     "amount": 1392578.718039,
+     "amountRaw": "1392578718039",
+     "percentage": 0.1393,
+     "valueUsd": 2.88,
+     "averageBuyPriceUsd": 0.00002957241223,
+     "costKnown": true,
+     "inProfit": false,
+     "profitPct": -93.00969375131695,
+     "buyCount": 3,
+     "sellCount": 1,
+     "excluded": null
+    },
+    {
+     "rank": 23,
+     "address": "5ALXy674fYbGgncDR2K1K44MdWss9RPP7be7Ej1LjLT2",
+     "label": null,
+     "amount": 1381706.728439,
+     "amountRaw": "1381706728439",
+     "percentage": 0.1382,
+     "valueUsd": 2.86,
+     "averageBuyPriceUsd": 0.000003174474486,
+     "costKnown": true,
+     "inProfit": false,
+     "profitPct": -34.880491586348185,
+     "buyCount": 3,
+     "sellCount": 0,
+     "excluded": null
+    },
+    {
+     "rank": 24,
+     "address": "9t12SnUm4NSgchPx5k4vRKkMxHxSaRZaMaDNkwdzYCmK",
+     "label": null,
+     "amount": 1368332.424977,
+     "amountRaw": "1368332424977",
+     "percentage": 0.1368,
+     "valueUsd": 2.83,
+     "averageBuyPriceUsd": 0.000003240510493,
+     "costKnown": true,
+     "inProfit": false,
+     "profitPct": -36.20751469666664,
+     "buyCount": 1,
+     "sellCount": 0,
+     "excluded": null
+    },
+    {
+     "rank": 25,
+     "address": "ADr3nUkx2RHwsy8fELKRXU4QfNCCT8gy4pNCoPpCsoRh",
+     "label": null,
+     "amount": 1307088.09838,
+     "amountRaw": "1307088098380",
+     "percentage": 0.1307,
+     "valueUsd": 2.7,
+     "averageBuyPriceUsd": 0.00002152302564,
+     "costKnown": true,
+     "inProfit": false,
+     "profitPct": -90.39539229020777,
+     "buyCount": 3,
+     "sellCount": 1,
+     "excluded": null
+    },
+    {
+     "rank": 26,
+     "address": "8xtZX2fw9YwJGUirvbVL2wQnbcFfrhxdrJLDYqhAbC8V",
+     "label": null,
+     "amount": 1248981.950084,
+     "amountRaw": "1248981950084",
+     "percentage": 0.1249,
+     "valueUsd": 2.58,
+     "averageBuyPriceUsd": 0.00001060879258,
+     "costKnown": true,
+     "inProfit": false,
+     "profitPct": -80.51425584569209,
+     "buyCount": 10,
+     "sellCount": 0,
+     "excluded": null
+    },
+    {
+     "rank": 27,
+     "address": "81EwZmiirjjb78miR2ArB3VfRfX94bkfTVHVgjcmB54b",
+     "label": null,
+     "amount": 1124419.385134,
+     "amountRaw": "1124419385134",
+     "percentage": 0.1124,
+     "valueUsd": 2.32,
+     "averageBuyPriceUsd": 0.00004553323892,
+     "costKnown": true,
+     "inProfit": false,
+     "profitPct": -95.46001508122013,
+     "buyCount": 3,
+     "sellCount": 0,
+     "excluded": null
+    },
+    {
+     "rank": 28,
+     "address": "CnSSsLyCsV4rUC8ZNiF8bi8d4P8uioBUcyLQnmfRr8SW",
+     "label": null,
+     "amount": 1096355.796439,
+     "amountRaw": "1096355796439",
+     "percentage": 0.1096,
+     "valueUsd": 2.27,
+     "averageBuyPriceUsd": 0.00001018346893,
+     "costKnown": true,
+     "inProfit": false,
+     "profitPct": -79.70041255872914,
+     "buyCount": 1,
+     "sellCount": 0,
+     "excluded": null
+    },
+    {
+     "rank": 29,
+     "address": "5RohCzLJN5RtvMoqxqbVtS7qAqEgoFmSoB7QXqqnTjKw",
+     "label": null,
+     "amount": 1095954.128496,
+     "amountRaw": "1095954128496",
+     "percentage": 0.1096,
+     "valueUsd": 2.27,
+     "averageBuyPriceUsd": null,
+     "costKnown": false,
+     "inProfit": false,
+     "profitPct": null,
+     "buyCount": null,
+     "sellCount": null,
+     "excluded": null
+    },
+    {
+     "rank": 30,
+     "address": "4BBqRZojzCQiZmNvA9XS8jxgThHBn1NvXhHCopfvo4ey",
+     "label": null,
+     "amount": 925238.80731,
+     "amountRaw": "925238807310",
+     "percentage": 0.0925,
+     "valueUsd": 1.91,
+     "averageBuyPriceUsd": 0.00001196958506,
+     "costKnown": true,
+     "inProfit": false,
+     "profitPct": -82.7295418376015,
+     "buyCount": 2,
+     "sellCount": 0,
+     "excluded": null
+    },
+    {
+     "rank": 31,
+     "address": "67pqC8841D5hYynu3oN5upvsBmrjYfSzQiCq9EJJaTaJ",
+     "label": null,
+     "amount": 924271.321696,
+     "amountRaw": "924271321696",
+     "percentage": 0.0924,
+     "valueUsd": 1.91,
+     "averageBuyPriceUsd": 0.000003357913628,
+     "costKnown": true,
+     "inProfit": false,
+     "profitPct": -38.43789897504772,
+     "buyCount": 1,
+     "sellCount": 0,
+     "excluded": null
+    },
+    {
+     "rank": 32,
+     "address": "DXKpiiEmNQA17eiiUY2ckecHnSWbWcrLVJDKb7GfA98f",
+     "label": null,
+     "amount": 829600.34262,
+     "amountRaw": "829600342620",
+     "percentage": 0.083,
+     "valueUsd": 1.71,
+     "averageBuyPriceUsd": 0.0000187203517,
+     "costKnown": true,
+     "inProfit": false,
+     "profitPct": -88.95746077249179,
+     "buyCount": 6,
+     "sellCount": 0,
+     "excluded": null
+    },
+    {
+     "rank": 33,
+     "address": "FG1kLs8BtQE8a9RoM4GTqj1xzdbp4afBbK4WKy7nCSZc",
+     "label": null,
+     "amount": 805032.900534,
+     "amountRaw": "805032900534",
+     "percentage": 0.0805,
+     "valueUsd": 1.66,
+     "averageBuyPriceUsd": 0.00001711117843,
+     "costKnown": true,
+     "inProfit": false,
+     "profitPct": -87.91899582803894,
+     "buyCount": 2,
+     "sellCount": 0,
+     "excluded": null
+    },
+    {
+     "rank": 34,
+     "address": "8Kajnp4Z157iHRdXbE6LUwzYHN47CNBMnc1oWXDmiThq",
+     "label": null,
+     "amount": 797122.667105,
+     "amountRaw": "797122667105",
+     "percentage": 0.0797,
+     "valueUsd": 1.65,
+     "averageBuyPriceUsd": null,
+     "costKnown": false,
+     "inProfit": false,
+     "profitPct": null,
+     "buyCount": null,
+     "sellCount": null,
+     "excluded": null
+    },
+    {
+     "rank": 35,
+     "address": "8ddGGzPcccLfiDECTkJiC4VePCvtNxcjsnnZfaoGb2dU",
+     "label": null,
+     "amount": 766468.905358,
+     "amountRaw": "766468905358",
+     "percentage": 0.0766,
+     "valueUsd": 1.58,
+     "averageBuyPriceUsd": null,
+     "costKnown": false,
+     "inProfit": false,
+     "profitPct": null,
+     "buyCount": null,
+     "sellCount": null,
+     "excluded": null
+    },
+    {
+     "rank": 36,
+     "address": "7wMWHw6yepgxmotUESkmmmrrac6VXqsVVereRHZbBPMt",
+     "label": null,
+     "amount": 731874.147996,
+     "amountRaw": "731874147996",
+     "percentage": 0.0732,
+     "valueUsd": 1.51,
+     "averageBuyPriceUsd": 0.00003268954779,
+     "costKnown": true,
+     "inProfit": false,
+     "profitPct": -93.6762594781676,
+     "buyCount": 1,
+     "sellCount": 0,
+     "excluded": null
+    },
+    {
+     "rank": 37,
+     "address": "HQYKHgccHCvnheZASDwVBzMpUh2KXgeNv9KadBNpgH44",
+     "label": null,
+     "amount": 678278.281332,
+     "amountRaw": "678278281332",
+     "percentage": 0.0678,
+     "valueUsd": 1.4,
+     "averageBuyPriceUsd": 0.00005945534125,
+     "costKnown": true,
+     "inProfit": false,
+     "profitPct": -96.52310097538965,
+     "buyCount": 2,
+     "sellCount": 0,
+     "excluded": null
+    },
+    {
+     "rank": 38,
+     "address": "2in7caBX4bVh6SQRUvrFa3HK9wDYC5saSGFXPMFKWnLy",
+     "label": null,
+     "amount": 583196.339662,
+     "amountRaw": "583196339662",
+     "percentage": 0.0583,
+     "valueUsd": 1.21,
+     "averageBuyPriceUsd": 0.00007693730254,
+     "costKnown": true,
+     "inProfit": false,
+     "profitPct": -97.31313405623332,
+     "buyCount": 2,
+     "sellCount": 0,
+     "excluded": null
+    },
+    {
+     "rank": 39,
+     "address": "8wiV9jRXAdSwdQuFJ2fV5hAoVC7QgN84czFwpwQoDpJ9",
+     "label": null,
+     "amount": 577894.500657,
+     "amountRaw": "577894500657",
+     "percentage": 0.0578,
+     "valueUsd": 1.19,
+     "averageBuyPriceUsd": null,
+     "costKnown": false,
+     "inProfit": false,
+     "profitPct": null,
+     "buyCount": null,
+     "sellCount": null,
+     "excluded": null
+    },
+    {
+     "rank": 40,
+     "address": "AxB21K1Twrd1g8U8NZ7ruCPMpGxEZfppQJA5B535QohK",
+     "label": null,
+     "amount": 576393.722199,
+     "amountRaw": "576393722199",
+     "percentage": 0.0576,
+     "valueUsd": 1.19,
+     "averageBuyPriceUsd": 0.00004968168683,
+     "costKnown": true,
+     "inProfit": false,
+     "profitPct": -95.83910629469261,
+     "buyCount": 2,
+     "sellCount": 0,
+     "excluded": null
+    }
+   ],
+   "counts": {
+    "listed": 40,
+    "inLine": 38,
+    "priced": 31,
+    "inProfit": 0,
+    "costUnknown": 7,
+    "excluded": 2
+   },
+   "you": {
+    "address": "J3ud5kYvukQw58htvCPr7Mg3Y4jQ3gNUqiLpxDjZP3ZK",
+    "amount": 1609722.639243,
+    "amountRaw": "1609722639243",
+    "valueUsd": 3.327622149038483,
+    "sellAlone": {
+     "sol": 0.053770762,
+     "usd": 3.28109189724,
+     "minOutSol": 0.05215764,
+     "priceImpactPct": 1.4344890055883013,
+     "route": [
+      "Pump.fun Amm"
+     ],
+     "estimate": false
+    },
+    "hypothetical": false,
+    "otherBuys": false,
+    "bagFate": "holding"
+   },
+   "poolMoney": {
+    "sol": 9.526398611,
+    "usdStable": 0,
+    "usd": 581.30084324322
+   },
+   "scenarios": [
+    {
+     "key": "profit",
+     "label": "Holders in profit sell first",
+     "aheadCount": 0,
+     "aheadAmount": 0,
+     "aheadAddresses": [],
+     "place": 1,
+     "you": {
+      "sol": 0.053770762,
+      "usd": 3.28109189724,
+      "estimate": false,
+      "modelled": false,
+      "noMoney": false,
+      "unknown": false,
+      "emptyAfter": false
+     },
+     "ahead": null
+    },
+    {
+     "key": "bigger",
+     "label": "Every bigger holder sells first",
+     "aheadCount": 17,
+     "aheadAmount": 125250573.58156,
+     "aheadAddresses": [
+      "wuvBNB7V3p35vp2TD5G4EegyUGWEncpUw4mkTJmi8yt",
+      "VJSDW6S74YXR4rRR9P4xwhMvLZJQMhrUb8XMFirUsy1",
+      "AJHXyxq1U7kj5ANnTskP3ypSxif6kypiHYBX7ZKYHXTh",
+      "7nEe6b4kDFJVRsNVrHKnoR9jCsDse6FNWv45ZKbXnGBL",
+      "DXGf5R7a4XdYRjuEmceXvweGALgmTYhUHrhNmq8D94u9",
+      "DJRzkaDuZtrXeyHwZ6UK1UTftHq6CxJtps3m4pbMa3v7",
+      "BFYBA6Bmest5Z5wuyxPmXb88nkzCvZYuH7Kfvacxh4XB",
+      "CBhk2S9JBPqyeLR5zs9UYzdrUzYNeoXopAQ6mjaJfB7e",
+      "6oT6op1ctExNTmtwANChaBptDjcy1JY3XGv4xUYAkytM",
+      "6Ba94A7Vwt4rUM9ahRSS21h8G6RtbkiHu9FaNnMMPfLb",
+      "FDkobZ1tkBW78tSkwMTggnCfEUyFs2HBDwDjY2bBriP3",
+      "7GtwckkocmkagA31hFKsgwvJARVsj4RKmxDf89ShBVfq",
+      "Rgr9eX5Cuc9AUyqEesC1gGP2g2Y1UC7gwZoQzQMPmh1",
+      "AoEnreuEB4W97grmPoS4r4vKx6VVtL5Gf658oKuSCVck",
+      "Hm4C939XHUPtVThXvotGiy6vYDLFo4Ez5SjQ4uZZqQgt",
+      "AFamKAtuyJ2LLqh8b63r4nWui6vMPKbnZjou3PZEtV5",
+      "AWoUnVUq8xHgkAczpFMtoTmuJEtYZWusbWzFxMdjmGec"
+     ],
+     "place": 18,
+     "you": {
+      "sol": 0.04018151076204601,
+      "usd": 2.451875786700048,
+      "estimate": false,
+      "modelled": true,
+      "noMoney": false,
+      "unknown": false,
+      "emptyAfter": false
+     },
+     "ahead": {
+      "sol": 3.623521196,
+      "usd": 221.10726337992
+     }
+    },
+    {
+     "key": "first",
+     "label": "You sell first",
+     "aheadCount": 0,
+     "aheadAmount": 0,
+     "aheadAddresses": [],
+     "place": 1,
+     "you": {
+      "sol": 0.053770762,
+      "usd": 3.28109189724,
+      "estimate": false,
+      "modelled": false,
+      "noMoney": false,
+      "unknown": false,
+      "emptyAfter": false
+     },
+     "ahead": null
+    }
+   ],
+   "sentence": "No holder in the top 40 is in profit right now. If you sell first, your bag (3.33 USD at today's price) sells for about 3.28 USD."
+  },
+  "queueHidden": null,
+  "notes": [
+   "We followed 60 of 125 wallets, picked at random so the mix is fair.",
+   "2 bags still held by crowd wallets are valued with a rough pool estimate, likely low."
+  ],
+  "headline": "You and 125 others bought Blep in the same minute (Dec 5, 17:09 UTC, 32 minutes after launch). We followed 60 of them and left out 7 trading bots. Of the 53 people, 49 have sold everything. The median seller was out after 11 minutes and got back 0.77x. You paid 141.44 USD. If you sell now you get about 3.28 USD.",
+  "id": "be68d8f948a2a17b045c",
+  "input": {
+   "wallet": "J3ud5kYvukQw58htvCPr7Mg3Y4jQ3gNUqiLpxDjZP3ZK",
+   "mint": "GBQFgn3aJSmsG78wd1JYhhe5Nu2AdLiJqXQYeZeipump",
+   "buyTx": null,
+   "minute": 1796490540,
+   "window": 60,
+   "cap": 60
+  },
+  "usage": {
+   "cgCalls": 6,
+   "cached": 69,
+   "heliusCalls": 2,
+   "jupiterCalls": 3
+  }
+ }
+}

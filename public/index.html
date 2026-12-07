@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bought With You: see who bought in the same minute as you</title>
+<meta name="description" content="Paste a Solana wallet, pick a token you bought, and see every other wallet that bought in the same minute, what each one did next, and the exit queue ahead of you. Data from CoinGecko.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#fff8ec" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#17142a" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Bought With You">
+<meta property="og:title" content="Bought With You">
+<meta property="og:description" content="See who bought in the same minute as you, and what they did next.">
+<meta property="og:image" content="/img/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Bought With You: a sunflower of wallet dots sorted into sold ahead, sold at a loss, still holding and moved.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Bought With You">
+<meta name="twitter:description" content="See who bought in the same minute as you, and what they did next.">
+<meta name="twitter:image" content="/img/og.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="preload" href="/fonts/bricolage-grotesque-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/atkinson-next-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/styles.css">
+<script src="/theme.js"></script>
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="/" data-nav aria-label="Bought With You, home">
+      <svg class="logo" viewBox="0 0 40 40" aria-hidden="true" focusable="false"><use href="/img/logo.svg#logo"></use></svg>
+      <span class="wordmark">Bought With You</span>
+    </a>
+    <nav class="top-nav" aria-label="Main">
+      <a href="/how" data-nav class="nav-link" aria-label="How it works"><span class="nav-long">How it works</span><span class="nav-short" aria-hidden="true">How</span></a>
+      <button type="button" class="icon-btn theme-btn" id="themeBtn" aria-label="Switch to dark theme">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="i-moon"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="i-sun"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>
+      </button>
+      <div class="wallet-slot" id="walletSlot">
+        <button type="button" class="btn btn-ink btn-sm" id="connectBtn" aria-haspopup="true" aria-expanded="false"><span class="btn-long">Connect wallet</span><span class="btn-short">Connect</span></button>
+        <div class="menu" id="walletMenu" hidden></div>
+      </div>
+    </nav>
+  </div>
+</header>
+<main id="main" tabindex="-1">
+  <noscript><div class="wrap"><p class="notice">Bought With You needs JavaScript to draw the crowd. The JSON API under /api works without it.</p></div></noscript>
+  <div id="app" class="app" aria-live="off"></div>
+</main>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-brand">
+      <svg class="logo" viewBox="0 0 40 40" aria-hidden="true" focusable="false"><use href="/img/logo.svg#logo"></use></svg>
+      <p><strong>Bought With You</strong><br>See who bought in the same minute as you, and what they did next.</p>
+    </div>
+    <ul class="foot-list">
+      <li><a href="https://www.coingecko.com" rel="noopener" target="_blank">Data from CoinGecko</a> (on-chain trades, holders, pools and prices)</li>
+      <li>Sell quotes from Jupiter. Balances read from Solana.</li>
+      <li>Not financial advice. We never move funds: the only transaction is an optional sell you preview and sign in your own wallet.</li>
+      <li><a href="/how" data-nav>How it works</a> · <a href="/top" data-nav>Who bought the top of a token</a></li>
+    </ul>
+  </div>
+</footer>
+<div class="tip" id="tip" role="tooltip" hidden></div>
+<div class="sr-only" id="live" aria-live="polite" aria-atomic="true"></div>
+<dialog class="dlg" id="sellDlg" aria-labelledby="sellTitle"></dialog>
+<dialog class="dlg dlg-wide" id="shareDlg" aria-labelledby="shareTitle"></dialog>
+</body>
+</html>
