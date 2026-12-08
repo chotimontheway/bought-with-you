@@ -6,17 +6,17 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { config, ROOT, dirs, QUOTES } from './config.mjs';
-import { isAddress, isSignature, getUsage, safeMessage, num, cleanText, nowSec } from './util.mjs';
+import { isAddress, isSignature, getUsage, safeMessage, num, cleanText, nowSec, nowTo } from './util.mjs';
 import { walletBalances, walletPnl, getTokensMulti, getToken, getTopHolders, budgetProblem, CgError, sweepCache } from './coingecko.mjs';
 import { findBuys } from './crowd.mjs';
 import { getMint, balances, txStatus, decodeTxKeys, isPubkey, rpcMode } from './solana.mjs';
 import { rawQuote, quoteSummary, quoteTime, swapTx, NoRoute } from './jupiter.mjs';
-import { sellNow } from './value.mjs';
+import { sellNow, estimateWords } from './value.mjs';
 import { buildQueue } from './queue.mjs';
 import { queueSentence } from './headline.mjs';
 import { normalizeInput, AppError, MESSAGES, MAX_AGE } from './analyze.mjs';
 import { loadPoolsPublic } from './pools.mjs';
-import { startAnalysis, getJob, getResult, getExample, loadExamples, exampleFor, storedResult, lineFull, errorBody, BUDGET_MESSAGE, FAILED_MESSAGE } from './jobs.mjs';
+import { startAnalysis, getJob, getResult, getExample, loadExamples, exampleFor, storedResult, lineFull, errorBody, BUDGET_MESSAGE, FAILED_MESSAGE, NOKEY_MESSAGE } from './jobs.mjs';
 import { ACTIONS_CORS_HEADERS, actionsJson, actionGet, actionGetForMint, actionOpen, actionMine, parseRef } from './actions.mjs';
 import { cardSvg, defaultCardSvg } from './card.mjs';
 import { pulseFor } from './pulse.mjs';
@@ -54,7 +54,33 @@ export function clientIpOf(xff, remote, { trust = config.trustProxy, hops = conf
   }
   return remote || '?';
 }
-const clientIp = req => clientIpOf(req.headers['x-forwarded-for'], req.socket.remoteAddress);
+// The key every per visitor limit is counted under. An IPv6 visitor usually has a whole /64 (or more) to pick
+// addresses from, so IPv6 addresses count by their /64 prefix; IPv4 (also written as ::ffff:a.b.c.d) as it is.
+export function rateKeyOf(ip) {
+  let s = String(ip || '?').trim().toLowerCase().replace(/^\[|\]$/g, '').replace(/%.*$/, '');
+  const mapped = s.match(/^(?:0{0,4}:){0,5}(?:0{0,4}:)?ffff:(\d{1,3}(?:\.\d{1,3}){3})$/) || s.match(/^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/);
+  if (mapped) return mapped[1];
+  if (!s.includes(':')) return s;
+  // an IPv4 tail (::1.2.3.4) becomes two groups
+  s = s.replace(/(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/, (_, a, b, c, d) => ((+a << 8) | +b).toString(16) + ':' + ((+c << 8) | +d).toString(16));
+  const [head, tail] = s.split('::');
+  const hs = head ? head.split(':') : [], ts = tail != null && tail !== '' ? tail.split(':') : [];
+  const groups = tail != null ? [...hs, ...Array(Math.max(0, 8 - hs.length - ts.length)).fill('0'), ...ts] : hs;
+  if (groups.length !== 8 || !groups.every(g => /^[0-9a-f]{1,4}$/.test(g))) return s;
+  return groups.slice(0, 4).map(g => parseInt(g, 16).toString(16)).join(':') + '::/64';
+}
+const clientIp = req => rateKeyOf(clientIpOf(req.headers['x-forwarded-for'], req.socket.remoteAddress));
+// a request from this machine itself, with no proxy in front (TRUST_PROXY off)
+export const isLocalAddress = (remote, { trust = config.trustProxy } = {}) => !trust && ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(String(remote || ''));
+// PUBLIC_ORIGIN on this machine (localhost, 127.0.0.1 or ::1): the site is not served to the public
+export function isLocalOrigin(origin) {
+  try { return ['localhost', '127.0.0.1', '[::1]'].includes(new URL(origin).hostname.toLowerCase()); } catch { return false; }
+}
+// the budget counters go to a request from this machine, and by default only while the site is local: behind a
+// proxy on the same host with TRUST_PROXY forgotten, every visitor would look local
+export const healthDetailsFor = (remote, { trust = config.trustProxy, flag = config.healthDetails, origin = config.publicOrigin } = {}) =>
+  isLocalAddress(remote, { trust }) && (flag != null ? flag : isLocalOrigin(origin));
+const isLocalRequest = req => healthDetailsFor(req.socket.remoteAddress);
 
 // A browser on another site must not be able to start analyses or swaps with its visitors' IPs: POST needs a
 // JSON body (which forces a CORS preflight this server never approves outside the actions routes) and, when the
@@ -130,7 +156,8 @@ const LIMITS = {
   quoteAll: new Window(60e3, config.quotesPerMinute),
   swap: new Window(60e3, 10),
   swapAll: new Window(60e3, config.swapsPerMinute),
-  tx: new Window(60e3, 60),
+  // a sale's status is polled every 3 seconds for 90 seconds (30 checks)
+  tx: new Window(60e3, 30),
   txAll: new Window(60e3, config.txChecksPerMinute),
   img: new Window(60e3, 120),
   // image fetches that miss the cache, server wide
@@ -142,6 +169,8 @@ const LIMITS = {
   pulseAll: new Window(3600e3, config.pulsesPerHour),
   // reading results and the examples list (cheap, but not free)
   read: new Window(60e3, 120),
+  // share cards are shown on other sites, so a page with many of them is normal: a generous window
+  card: new Window(60e3, 240),
 };
 setInterval(() => { for (const w of Object.values(LIMITS)) w.sweep(); }, 300e3).unref();
 // a lookup counts against the visitor's 10 minute and daily allowance together
@@ -155,6 +184,15 @@ function takeEach(pairs) {
   }
   return null;
 }
+// One window of the last 30 days ending now, starting on a whole minute (CoinGecko reads up to 30 days at once).
+export const rollingWindow = now => { const to = nowTo(now); return { from: Math.ceil((to - 30 * 86400) / 60) * 60, to }; };
+// The "no buy found" answer names the span really searched (from `from`, unix seconds, to now), at most 180 days,
+// and says so when CoinGecko's profit and loss list for the wallet has no row for the token either.
+export function noBuysMessage(from, now, { pnlListed = true } = {}) {
+  const days = from != null ? Math.max(1, Math.min(180, Math.round((now - from) / 86400))) : 180;
+  return `We could not find a buy of this token from this wallet in the last ${days} days.${pnlListed ? '' : " CoinGecko's profit and loss list for this wallet does not include it either."} If you bought through an exchange account, the trade is not on chain.`;
+}
+export const NO_BUY_ON_RECORD = 'CoinGecko has trades of this token for this wallet, but no buy: it received the tokens or only sold them. If you bought through an exchange account, the trade is not on chain.';
 // buys an analysis accepts: newer than MAX_AGE, with an hour of margin
 export const buysInAge = (buys, now) => buys.filter(b => b.t >= now - MAX_AGE + 3600);
 // how long a visitor whose lookups were refused has to wait, in seconds
@@ -165,6 +203,22 @@ function takeLookup(ip) {
   return true;
 }
 function untakeLookup(ip) { LIMITS.lookup.untake(ip); LIMITS.lookupDay.untake(ip); }
+// Answers of the lookup routes (token list, buy list, peak minute) are kept for 5 minutes, as long as the
+// CoinGecko answers under them are cached. Opening one again is served from here and charged as a cheap read,
+// never as a lookup, so going back and forth in the picker does not run into the lookup limit.
+const LOOKUP_TTL = 300e3, LOOKUP_CACHE_MAX = 1000;
+const lookupCache = new Map();
+export function cachedLookup(key, now = Date.now()) {
+  const e = lookupCache.get(key);
+  if (!e) return null;
+  if (now - e.at >= LOOKUP_TTL) { lookupCache.delete(key); return null; }
+  return e;
+}
+export function keepLookup(key, code, body, now = Date.now()) {
+  lookupCache.delete(key);
+  lookupCache.set(key, { at: now, code, body });
+  while (lookupCache.size > LOOKUP_CACHE_MAX) lookupCache.delete(lookupCache.keys().next().value);
+}
 
 async function readJson(req) {
   let body = '';
@@ -176,7 +230,9 @@ async function readJson(req) {
 }
 
 const budgetGate = res => { if (budgetProblem()) { fail(res, 503, BUDGET_MESSAGE, { code: 'budget' }); return false; } return true; };
-const rawAmount = s => (typeof s === 'string' || typeof s === 'number') && /^\d{1,30}$/.test(String(s)) && BigInt(s) > 0n ? String(s) : null;
+// a raw token amount: a whole number above 0 that fits in a u64 (the largest amount a Solana token account holds)
+export const U64_MAX = 18446744073709551615n;
+export const rawAmount = s => (typeof s === 'string' || typeof s === 'number') && /^\d{1,20}$/.test(String(s)) && BigInt(s) > 0n && BigInt(s) <= U64_MAX ? String(s) : null;
 const slippageOf = v => ([100, 300, 500].includes(+v) ? +v : 300);
 
 // The buys sent to the page: the 50 newest, or the 49 newest plus the largest when the largest is older (the page
@@ -190,28 +246,42 @@ export function buyList(all, largest, max = 50) {
 // Section: token picker
 export async function walletTokens(wallet) {
   const [bal, pnl] = await Promise.all([walletBalances(wallet), walletPnl(wallet)]);
-  const stats = new Map((pnl?.data?.attributes?.token_stats || []).filter(s => s.address && !QUOTES[s.address]).map(s => [s.address, s]));
-  const held = [];
-  for (const b of bal?.data?.attributes?.balances || []) {
-    if (b.token_type !== 'spl' || QUOTES[b.address] || !isAddress(b.address)) continue;
-    if ((num(b.total_reserve_in_usd) || 0) < 1000) continue;
-    const s = stats.get(b.address);
-    const balance = b.balance != null ? num(b.balance) : (num(b.balance_raw) || 0) / 10 ** (b.decimals || 0);
-    held.push({ address: b.address, symbol: cleanText(b.symbol), name: cleanText(b.name), decimals: b.decimals, image: null, balance, priceUsd: num(b.price_usd), valueUsd: num(b.value_usd), buyCount: s ? s.total_buy_count : null, sellCount: s ? s.total_sell_count : null, totalBuyUsd: s ? num(s.total_buy_usd) : null });
-  }
-  held.sort((a, b) => (b.valueUsd || 0) - (a.valueUsd || 0));
-  const heldSet = new Set(held.map(h => h.address));
-  const bought = [...stats.values()].filter(s => !heldSet.has(s.address) && (+s.total_buy_count || 0) > 0)
-    .sort((a, b) => (num(b.total_buy_usd) || 0) - (num(a.total_buy_usd) || 0))
-    .map(s => ({ address: s.address, symbol: cleanText(s.symbol), name: cleanText(s.name), decimals: s.decimals, image: null, buyCount: s.total_buy_count, sellCount: s.total_sell_count, totalBuyUsd: num(s.total_buy_usd), totalSellUsd: num(s.total_sell_usd), realizedPnlUsd: num(s.realized_pnl_usd) }));
-  // token images for the first 30 rows (one call)
-  const first = [...held, ...bought].slice(0, 30).map(t => t.address);
+  const { held, bought } = pickerLists(bal, pnl);
+  // token images for the first 30 rows the picker shows (ranked by the money spent on them), in one call
+  const ranked = [...held, ...bought].filter(t => (t.totalBuyUsd || 0) >= 1).sort((a, b) => (b.totalBuyUsd || 0) - (a.totalBuyUsd || 0));
+  const first = [...new Set([...ranked, ...held, ...bought].map(t => t.address))].slice(0, 30);
   if (first.length) {
     const m = await getTokensMulti(first).catch(() => null);
     const img = new Map((m?.data || []).map(d => [d.attributes?.address, d.attributes?.image_url]));
     for (const t of [...held, ...bought]) { const u = img.get(t.address); if (u && u !== 'missing.png') t.image = u; }
   }
   return { wallet, held, bought };
+}
+// The two lists of the token picker from CoinGecko's balances (A) and profit and loss (B) answers.
+export function pickerLists(bal, pnl) {
+  const stats = new Map((pnl?.data?.attributes?.token_stats || []).filter(s => isAddress(s.address) && !QUOTES[s.address]).map(s => [s.address, s]));
+  const held = [];
+  // every token the wallet still holds, whatever its pools hold: a held token is never listed as "bought before"
+  const heldSet = new Set();
+  for (const b of bal?.data?.attributes?.balances || []) {
+    if (b.token_type !== 'spl' || QUOTES[b.address] || !isAddress(b.address)) continue;
+    const balance = b.balance != null ? num(b.balance) : (num(b.balance_raw) || 0) / 10 ** (b.decimals || 0);
+    if (!(balance > 0)) continue;
+    heldSet.add(b.address);
+    const s = stats.get(b.address);
+    // a token whose pools hold under 1,000 USD shows only when the wallet bought it (a rugged or thin token, the
+    // case this site is for), marked "small pools"; one it never bought there is most likely an airdropped spam
+    // token. total_reserve_in_usd counts both sides of each pool (the token side too), so it is used only for this
+    // filter and that tag, never said as money
+    const thin = (num(b.total_reserve_in_usd) || 0) < 1000;
+    if (thin && !(s && (+s.total_buy_count || 0) > 0)) continue;
+    held.push({ address: b.address, symbol: cleanText(b.symbol), name: cleanText(b.name), decimals: b.decimals, image: null, balance, priceUsd: num(b.price_usd), valueUsd: num(b.value_usd), buyCount: s ? s.total_buy_count : null, sellCount: s ? s.total_sell_count : null, totalBuyUsd: s ? num(s.total_buy_usd) : null, ...(thin ? { thin: true } : {}) });
+  }
+  held.sort((a, b) => (!!a.thin - !!b.thin) || (b.valueUsd || 0) - (a.valueUsd || 0));
+  const bought = [...stats.values()].filter(s => !heldSet.has(s.address) && (+s.total_buy_count || 0) > 0)
+    .sort((a, b) => (num(b.total_buy_usd) || 0) - (num(a.total_buy_usd) || 0))
+    .map(s => ({ address: s.address, symbol: cleanText(s.symbol), name: cleanText(s.name), decimals: s.decimals, image: null, buyCount: s.total_buy_count, sellCount: s.total_sell_count, totalBuyUsd: num(s.total_buy_usd), totalSellUsd: num(s.total_sell_usd), realizedPnlUsd: num(s.realized_pnl_usd) }));
+  return { held, bought };
 }
 
 // Section: handler
@@ -235,6 +305,9 @@ async function handle(req, res) {
   if (p.startsWith('/api/') && !/^\/api\/card\//.test(p) && p !== '/api/health' && !apiCallerOk(req)) return fail(res, 403, 'This API answers this site only.', { code: 'cross_site' });
 
   if (p === '/api/health') {
+    // the budget counters only for a request made on this machine (and never behind a proxy, where every
+    // request comes from the proxy): the public answer must not show how close the shared key is to its caps
+    if (!isLocalRequest(req)) return send(res, 200, { ok: true });
     const u = getUsage();
     return send(res, 200, { ok: true, cgCallsUsed: u.total, cgCallsThisMonth: u.cg, cgCallsToday: u.cgDay, cgDailyCap: config.cgDailyCap, cgBudget: config.cgLifetimeCap, cgBudgetLeft: Math.max(0, config.cgLifetimeCap - u.total), helius: rpcMode() === 'helius', rpc: rpcMode(), cohortCap: config.cohortCap, coingeckoKey: !!config.cgKey });
   }
@@ -247,7 +320,17 @@ async function handle(req, res) {
   if (m) {
     if (req.method !== 'GET') return fail(res, 405, 'Use GET');
     const wallet = m[1];
-    if (!isPubkey(wallet)) return fail(res, 400, 'That is not a Solana wallet address', { code: 'bad_wallet' });
+    if (!isPubkey(wallet)) return fail(res, 400, 'That is not a Solana wallet address.', { code: 'bad_wallet' });
+    const mint = m[2] === 'buys' ? q('mint') : null;
+    if (m[2] === 'buys' && !isPubkey(mint)) return fail(res, 400, 'That is not a Solana token address.', { code: 'bad_mint' });
+    const lkey = m[2] === 'tokens' ? `tokens:${wallet}` : `buys:${wallet}:${mint}`;
+    const hit = cachedLookup(lkey);
+    if (hit) {
+      if (!LIMITS.read.take(ip)) return fail(res, 429, 'Too many requests. Please wait a minute.', { code: 'rate' });
+      return send(res, hit.code, hit.body);
+    }
+    // a finished answer is kept (see cachedLookup); a 4xx about the input or the wallet's trades is kept too
+    const answer = (code, body) => { keepLookup(lkey, code, body); return send(res, code, body); };
     if (!takeLookup(ip)) { const wait = lookupWait(ip); res.setHeader('retry-after', String(wait)); return fail(res, 429, `Too many lookups from your address. Please wait about ${Math.max(1, Math.ceil(wait / 60))} ${Math.ceil(wait / 60) > 1 ? 'minutes' : 'minute'}.`, { code: 'rate', retryAfter: wait }); }
     if (!LIMITS.lookupAll.take('all')) { untakeLookup(ip); return fail(res, 429, 'The site is busy with lookups right now. Please try again later.', { code: 'rate' }); }
     if (!budgetGate(res)) return;
@@ -255,45 +338,53 @@ async function handle(req, res) {
       const out = await walletTokens(wallet);
       // a wallet with nothing on record is a normal answer, not an error (the page shows its empty state)
       if (!out.held.length && !out.bought.length) out.empty = true;
-      return send(res, 200, out);
+      return answer(200, out);
     }
-    const mint = q('mint');
-    if (!isPubkey(mint)) return fail(res, 400, 'That is not a Solana token address', { code: 'bad_mint' });
     const pnl = await walletPnl(wallet).catch(() => null);
     const stats = pnl?.data?.attributes?.token_stats || null;
     const row = (stats || []).find(s => s.address === mint);
     // CoinGecko says this wallet traded the token but never bought it (received it): nothing to walk back for
-    if (row && row.total_buy_count != null && +row.total_buy_count === 0) return fail(res, 404, MESSAGES.no_buys, { code: 'no_buys' });
+    if (row && row.total_buy_count != null && +row.total_buy_count === 0) return answer(404, { error: NO_BUY_ON_RECORD, code: 'no_buys' });
     const expected = row ? +row.total_buy_count || null : null;
-    // no PnL row in a list that is not cut off: the wallet likely never traded it, so read only the newest window
-    const maxWindows = !row && stats && stats.length < 100 ? 1 : null;
+    const nowS = config.fixedNow || nowSec();
+    // no PnL row in a list that is not cut off: the wallet likely never traded it, so read one rolling 30 day
+    // window ending now (one call), and the answer names that span
+    const short = !row && stats && stats.length < 100;
+    const windows = short ? [rollingWindow(nowS)] : null;
     // at most 8 pages of trades per lookup, whatever the wallet's history
-    const fb = await findBuys(wallet, mint, { expected, maxWindows, maxPagesTotal: 8 });
+    const fb = await findBuys(wallet, mint, { expected, windows, maxPagesTotal: 8, now: nowS });
     // one row per transaction (the pool legs of a routed swap are summed), so the largest is the largest swap
-    if (!fb.buys.length) return fail(res, 404, MESSAGES.no_buys, { code: 'no_buys' });
+    if (!fb.buys.length) return answer(404, { error: noBuysMessage(fb.oldest, nowS, { pnlListed: !!row }), code: 'no_buys', searchedFrom: fb.oldest });
     // the search can reach a little past 180 days (its oldest window is whole), but an analysis refuses those
     // buys: they are never listed or picked (an hour of margin for the time it takes to choose)
     const recent = buysInAge(fb.buys, config.fixedNow || nowSec());
-    if (!recent.length) return fail(res, 404, MESSAGES.too_old, { code: 'too_old' });
+    if (!recent.length) return answer(404, { error: MESSAGES.too_old, code: 'too_old' });
     const largest = recent.slice().sort((a, b) => (b.usd || 0) - (a.usd || 0) || b.t - a.t)[0];
     const buys = buyList(recent, largest);
     // the token's name from the PnL row already read (no extra call)
     const token = row ? { symbol: cleanText(row.symbol), name: cleanText(row.name), image: row.image_url && row.image_url !== 'missing.png' ? row.image_url : null } : null;
-    return send(res, 200, { wallet, mint, token, buys, expected, legs: fb.legs, found: recent.length, tooOld: fb.buys.length - recent.length, defaultTx: largest.tx, searchedFrom: fb.oldest });
+    return answer(200, { wallet, mint, token, buys, expected, legs: fb.legs, found: recent.length, tooOld: fb.buys.length - recent.length, defaultTx: largest.tx, searchedFrom: fb.oldest, capped: !!fb.capped });
   }
 
   m = p.match(/^\/api\/token\/([^/]+)\/peak$/);
   if (m) {
     if (req.method !== 'GET') return fail(res, 405, 'Use GET');
     const mint = m[1];
-    if (!isPubkey(mint)) return fail(res, 400, 'That is not a Solana token address', { code: 'bad_mint' });
+    if (!isPubkey(mint)) return fail(res, 400, 'That is not a Solana token address.', { code: 'bad_mint' });
+    const lkey = `peak:${mint}`;
+    const hit = cachedLookup(lkey);
+    if (hit) {
+      if (!LIMITS.read.take(ip)) return fail(res, 429, 'Too many requests. Please wait a minute.', { code: 'rate' });
+      return send(res, hit.code, hit.body);
+    }
+    const answer = (code, body) => { keepLookup(lkey, code, body); return send(res, code, body); };
     if (!takeLookup(ip)) { const wait = lookupWait(ip); res.setHeader('retry-after', String(wait)); return fail(res, 429, `Too many lookups from your address. Please wait about ${Math.max(1, Math.ceil(wait / 60))} ${Math.ceil(wait / 60) > 1 ? 'minutes' : 'minute'}.`, { code: 'rate', retryAfter: wait }); }
     if (!LIMITS.lookupAll.take('all')) { untakeLookup(ip); return fail(res, 429, 'The site is busy with lookups right now. Please try again later.', { code: 'rate' }); }
     if (!budgetGate(res)) return;
     const out = await peakMinute(mint, { now: config.fixedNow || nowSec() });
-    if (out.notTracked) return fail(res, 404, MESSAGES.not_tracked, { code: 'not_tracked' });
-    if (out.none) return fail(res, 404, 'CoinGecko has no traded price candles for this token in the last 180 days, so there is no top to look at.', { code: 'no_candles' });
-    return send(res, 200, out);
+    if (out.notTracked) return answer(404, { error: MESSAGES.not_tracked, code: 'not_tracked' });
+    if (out.none) return answer(404, { error: 'CoinGecko has no traded price candles for this token in the last 180 days, so there is no top to look at.', code: 'no_candles' });
+    return answer(200, out);
   }
 
   if (p === '/api/analyze') {
@@ -302,9 +393,9 @@ async function handle(req, res) {
     if (!sameSite(req)) return fail(res, 403, 'Analyses can only be started from this site');
     const body = await readJson(req);
     const inp = normalizeInput(body);
-    if (inp.wallet && !isPubkey(inp.wallet)) return fail(res, 400, 'That is not a Solana wallet address', { code: 'bad_wallet' });
-    if (!isPubkey(inp.mint)) return fail(res, 400, 'That is not a Solana token address', { code: 'bad_mint' });
-    if (inp.buyTx && !isSignature(inp.buyTx)) return fail(res, 400, 'That is not a Solana transaction signature', { code: 'bad_tx' });
+    if (inp.wallet && !isPubkey(inp.wallet)) return fail(res, 400, 'That is not a Solana wallet address.', { code: 'bad_wallet' });
+    if (!isPubkey(inp.mint)) return fail(res, 400, 'That is not a Solana token address.', { code: 'bad_mint' });
+    if (inp.buyTx && !isSignature(inp.buyTx)) return fail(res, 400, 'That is not a Solana transaction signature.', { code: 'bad_tx' });
     if (!inp.wallet && inp.minute == null) return fail(res, 400, MESSAGES.need_minute, { code: 'need_minute' });
     if (body.window != null && ![60, 300, 900].includes(+body.window)) return fail(res, 400, 'The window must be 60, 300 or 900 seconds', { code: 'bad_window' });
     const nowS = config.fixedNow || nowSec();
@@ -323,6 +414,8 @@ async function handle(req, res) {
     if (inp.minute != null && inp.minute < nowS - MAX_AGE) return fail(res, 400, MESSAGES.too_old, { code: 'too_old' });
     // { peek: true } (a shared link opened cold) never starts a paid analysis: the page asks for a click first
     if (body.peek) return send(res, 200, { id, done: false, needsRun: true });
+    // no CoinGecko key (a fresh clone): refuse at once, before any rate limit slot or queued job
+    if (!config.cgKey && !config.fixtures) return fail(res, 503, NOKEY_MESSAGE, { code: 'nokey' });
     if (!budgetGate(res)) return;
     if (lineFull()) return fail(res, 503, 'Several analyses are already waiting. Please try again in a minute.', { code: 'busy' });
     // the per visitor limit first, so refused requests never use up the server wide slots
@@ -361,6 +454,7 @@ async function handle(req, res) {
     }
     if (streams >= MAX_STREAMS) return fail(res, 503, 'Too many open progress streams');
     if ((streamsByIp.get(ip) || 0) >= config.streamsPerIp) return fail(res, 429, 'Too many open progress streams from this address.', { code: 'rate' });
+    if (!LIMITS.read.take(ip)) return fail(res, 429, 'Too many requests. Please wait a minute.', { code: 'rate' });
     const result = !job ? getResult(id) : null;
     if (!job && !result) return fail(res, 404, 'This analysis is not known.', { code: 'unknown' });
     res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive', 'x-accel-buffering': 'no', ...SECURITY });
@@ -384,8 +478,8 @@ async function handle(req, res) {
 
   if (p === '/api/queue') {
     const mint = q('mint'), wallet = q('wallet') || null, amount = q('amount');
-    if (!isPubkey(mint)) return fail(res, 400, 'That is not a Solana token address', { code: 'bad_mint' });
-    if (wallet && !isPubkey(wallet)) return fail(res, 400, 'That is not a Solana wallet address', { code: 'bad_wallet' });
+    if (!isPubkey(mint)) return fail(res, 400, 'That is not a Solana token address.', { code: 'bad_mint' });
+    if (wallet && !isPubkey(wallet)) return fail(res, 400, 'That is not a Solana wallet address.', { code: 'bad_wallet' });
     if (amount != null && !rawAmount(amount)) return fail(res, 400, 'The amount must be a whole number of the smallest token unit', { code: 'bad_amount' });
     const qr = takeEach([[LIMITS.queue, ip], [LIMITS.queueIpHour, ip], [LIMITS.queueIpDay, ip], [LIMITS.queueAll, 'all']]);
     if (qr) return fail(res, 429, qr === LIMITS.queueAll ? 'The site is busy with queue checks right now. Please try again later.' : 'Too many queue checks. Please wait a few minutes.', { code: 'rate' });
@@ -395,7 +489,7 @@ async function handle(req, res) {
 
   if (p === '/api/quote') {
     const mint = q('mint'), amount = rawAmount(q('amount'));
-    if (!isPubkey(mint)) return fail(res, 400, 'That is not a Solana token address', { code: 'bad_mint' });
+    if (!isPubkey(mint)) return fail(res, 400, 'That is not a Solana token address.', { code: 'bad_mint' });
     if (!amount) return fail(res, 400, 'The amount must be a whole number of the smallest token unit', { code: 'bad_amount' });
     if (!LIMITS.quote.take(ip)) return fail(res, 429, 'Too many quotes. Please wait a minute.', { code: 'rate' });
     if (!LIMITS.quoteAll.take('all')) { LIMITS.quote.untake(ip); return fail(res, 429, 'The site is busy with quotes right now. Please try again in a minute.', { code: 'rate' }); }
@@ -406,6 +500,8 @@ async function handle(req, res) {
       const solUsd = await solPrice();
       return send(res, 200, { outSol: s.outSol, outUsd: solUsd ? s.outSol * solUsd : null, minOutSol: s.minOutSol, minOutUsd: solUsd ? s.minOutSol * solUsd : null, priceImpactPct: s.priceImpactPct, route: s.route, inAmount: s.inAmount, slippageBps: slip, estimate: false, quotedAt: quoteTime(qt), serverTime: Date.now() });
     } catch (e) {
+      // Jupiter could not read the request (an amount it cannot parse): a bad request, never "did not answer"
+      if (e && e.badRequest) return fail(res, 400, 'The amount must be a whole number of the smallest token unit', { code: 'bad_amount' });
       if (!budgetGate(res)) return;
       // the pool estimate costs CoinGecko calls, so it has its own server wide limit
       if (takeEach([[LIMITS.quoteFallbackIp, ip], [LIMITS.quoteFallbackIpDay, ip], [LIMITS.quoteFallback, 'all']])) return fail(res, 503, e instanceof NoRoute ? 'Jupiter found no route for this sale right now, and we cannot estimate it at the moment. Please try again later.' : 'Jupiter did not answer. Please try again in a minute.', { code: 'no_quote' });
@@ -416,7 +512,7 @@ async function handle(req, res) {
       const v = await sellNow(mint, amount, decimals, { pools: P.pools, solUsd: P.solUsd, poolsOk: P.ok, quote: async () => { throw e; } });
       if (v.unknown) return fail(res, 503, e instanceof NoRoute ? 'Jupiter found no route for this sale right now, and we could not estimate it from the pools. Please try again later.' : 'Jupiter did not answer and we could not estimate the sale from the pools. Please try again in a minute.', { code: 'no_quote' });
       if (v.noMoney) return send(res, 200, { outSol: 0, outUsd: 0, minOutSol: 0, priceImpactPct: null, route: [], estimate: true, noMoney: true, message: 'There is no money left in any pool for this token. Right now it cannot be sold for anything.' });
-      return send(res, 200, { outSol: v.sol, outUsd: v.usd, minOutSol: null, priceImpactPct: null, route: [], estimate: true, message: e instanceof NoRoute ? 'Jupiter found no route, so this is a rough estimate from the pool, likely low.' : 'Jupiter did not answer, so this is a rough estimate from the pool, likely low.' });
+      return send(res, 200, { outSol: v.sol, outUsd: v.usd, minOutSol: null, priceImpactPct: null, route: [], estimate: true, ...(v.capped ? { atMost: true } : {}), noRoute: e instanceof NoRoute, message: estimateWords(v) });
     }
   }
 
@@ -428,8 +524,8 @@ async function handle(req, res) {
     if (!LIMITS.swapAll.take('all')) { LIMITS.swap.untake(ip); return fail(res, 429, 'The site is busy building sales right now. Please try again in a minute.', { code: 'rate' }); }
     const body = await readJson(req);
     const mint = String(body.mint || ''), wallet = String(body.wallet || ''), amount = rawAmount(body.amount), slip = slippageOf(body.slippageBps);
-    if (!isPubkey(mint)) return fail(res, 400, 'That is not a Solana token address', { code: 'bad_mint' });
-    if (!isPubkey(wallet)) return fail(res, 400, 'That is not a Solana wallet address', { code: 'bad_wallet' });
+    if (!isPubkey(mint)) return fail(res, 400, 'That is not a Solana token address.', { code: 'bad_mint' });
+    if (!isPubkey(wallet)) return fail(res, 400, 'That is not a Solana wallet address.', { code: 'bad_wallet' });
     if (!amount) return fail(res, 400, 'The amount must be a whole number of the smallest token unit', { code: 'bad_amount' });
     // the amount comes from the chain balance, never from trades
     const mi = await getMint(mint);
@@ -449,7 +545,7 @@ async function handle(req, res) {
 
   m = p.match(/^\/api\/tx\/([^/]+)$/);
   if (m) {
-    if (!isSignature(m[1])) return fail(res, 400, 'That is not a Solana transaction signature', { code: 'bad_tx' });
+    if (!isSignature(m[1])) return fail(res, 400, 'That is not a Solana transaction signature.', { code: 'bad_tx' });
     if (!LIMITS.tx.take(ip)) return fail(res, 429, 'Too many status checks. Please wait a minute.', { code: 'rate' });
     if (!LIMITS.txAll.take('all')) { LIMITS.tx.untake(ip); return fail(res, 429, 'The site is busy with status checks right now. Please try again in a minute.', { code: 'rate' }); }
     return send(res, 200, await txStatus(m[1]));
@@ -457,6 +553,7 @@ async function handle(req, res) {
 
   m = p.match(/^\/api\/card\/([0-9a-f]{20}|default)\.svg$/);
   if (m) {
+    if (!LIMITS.card.take(ip)) return send(res, 429, 'Too many requests. Please wait a minute.', { type: 'text/plain', headers: { 'retry-after': '60' } });
     if (m[1] === 'default') return send(res, 200, defaultCardSvg(), { type: 'image/svg+xml', headers: { 'cache-control': 'public, max-age=3600', 'access-control-allow-origin': '*' } });
     const r = getResult(m[1]);
     if (!r) return send(res, 404, defaultCardSvg(), { type: 'image/svg+xml' });
@@ -468,9 +565,16 @@ async function handle(req, res) {
   if (p.startsWith('/api/')) return fail(res, 404, 'Not found');
   if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Method not allowed', { type: 'text/plain' });
 
-  // static files; any other path without an extension serves the single page app
+  // static files; any other path without an extension serves the single page app: with 200 for the routes it
+  // knows, and with 404 (the page then shows its own "does not exist" view) for any other path
+  if (p === '/' || !path.extname(p)) {
+    let html;
+    try { html = pageHtml(); } catch { return send(res, 500, 'The page could not be read', { type: 'text/plain' }); }
+    res.writeHead(spaRoute(p) ? 200 : 404, { 'content-type': TYPES['.html'], 'cache-control': 'no-cache', ...SECURITY });
+    return res.end(req.method === 'HEAD' ? undefined : html);
+  }
   let rel;
-  try { rel = p === '/' || !path.extname(p) ? 'index.html' : decodeURIComponent(p.slice(1)); } catch { return send(res, 400, 'Bad request', { type: 'text/plain' }); }
+  try { rel = decodeURIComponent(p.slice(1)); } catch { return send(res, 400, 'Bad request', { type: 'text/plain' }); }
   const file = path.normalize(path.join(PUBLIC, rel));
   let st = null;
   try { st = file.startsWith(PUBLIC + path.sep) ? fs.statSync(file) : null; } catch { st = null; }
@@ -478,6 +582,22 @@ async function handle(req, res) {
   res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream', 'cache-control': 'no-cache', ...SECURITY });
   if (req.method === 'HEAD') return res.end();
   fs.createReadStream(file).on('error', () => res.destroy()).pipe(res);
+}
+
+// the paths the page's router knows (public/app.js route())
+export const spaRoute = p => {
+  const x = p.replace(/\/+$/, '') || '/';
+  return x === '/' || x === '/how' || x === '/top' || /^\/r\/[^/]+\/[^/]+\/\d{9,11}$/.test(x);
+};
+// index.html with absolute share image URLs (social crawlers do not resolve relative ones), from PUBLIC_ORIGIN
+let pageCache = null;
+export function pageHtml() {
+  const file = path.join(PUBLIC, 'index.html');
+  const mtime = fs.statSync(file).mtimeMs;
+  if (pageCache && pageCache.mtime === mtime) return pageCache.html;
+  const html = fs.readFileSync(file, 'utf8').replace(/(<meta (?:property|name)="(?:og|twitter):image" content=")\/(?!\/)/g, `$1${config.publicOrigin}/`);
+  pageCache = { mtime, html };
+  return html;
 }
 
 let solCache = null;
@@ -630,9 +750,14 @@ process.on('unhandledRejection', e => console.error('unhandled rejection:', safe
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const server = createServer();
+  server.on('error', e => {
+    console.error(e && e.code === 'EADDRINUSE' ? `Port ${config.port} is already in use. Stop the other program or set PORT to a free port.` : `The server could not start: ${safeMessage(e)}`);
+    process.exit(1);
+  });
   server.listen(config.port, config.host, () => {
     console.log(`Bought With You on http://localhost:${config.port}  (RPC: ${rpcMode()}, crowd cap ${config.cohortCap}${config.fixtures ? ', replaying fixtures' : ''})`);
     if (!config.cgKey && !config.fixtures) console.log('Warning: COINGECKO_API_KEY is not set; only the examples can be shown.');
+    if (!config.trustProxy && !isLocalOrigin(config.publicOrigin)) console.log(`Warning: PUBLIC_ORIGIN is ${config.publicOrigin} but TRUST_PROXY is 0. Behind a reverse proxy every visitor then shares one rate limit bucket (the proxy's address); set TRUST_PROXY=1 when the server is reachable through the proxy alone.`);
   });
   // old CoinGecko answers leave the disk cache (CACHE_MAX_DAYS), at start and twice a day
   const sweep = () => { const n = sweepCache(); if (n) console.log(`cache: removed ${n} old files (cache over ${config.cacheMaxDays} days, results over ${config.resultsMaxDays} days)`); };

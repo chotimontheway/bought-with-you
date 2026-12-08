@@ -103,7 +103,18 @@ export async function sellNow(mint, amountRaw, decimals, ctx) {
   if (!pool) return noPoolAnswer(ctx, jupErr);
   const d = Number(raw) / 10 ** decimals;
   const out = fallbackOut(pool, d);
-  return { ...toSolUsd(pool, out, ctx.solUsd), estimate: true, pool: pool.address, reason: jupErr && jupErr.noRoute ? 'no route' : 'quote failed' };
+  // the estimate hit the cap: it is all the real money the pool could ever pay, an upper bound and never "low"
+  const capped = out > 0 && out >= 0.98 * pool.quoteBalance * (1 - 1e-9);
+  return { ...toSolUsd(pool, out, ctx.solUsd), estimate: true, pool: pool.address, poolQuote: pool.quoteSymbol, ...(capped ? { capped: true } : {}), reason: jupErr && jupErr.noRoute ? 'no route' : 'quote failed' };
+}
+
+// Plain words for a pool estimate. A capped one is the most the pool could pay; with no route from Jupiter the
+// sale may not go through at all; only an uncapped estimate after a timeout or busy answer is "likely low".
+export function estimateWords(v) {
+  const noRoute = v && v.reason === 'no route';
+  if (v && v.capped) return `This is at most all the real ${v.poolQuote || 'SOL'} in the pool. ${noRoute ? 'Jupiter could not route this sale' : 'Jupiter did not answer'}, so the sale may pay much less or not go through.`;
+  if (noRoute) return 'Jupiter found no route for this sale, so this is a rough estimate from the pool, and the sale may not go through.';
+  return 'Jupiter did not answer, so this is a rough estimate from the pool, likely low.';
 }
 
 // A constant product curve out(d) = y d / (x + d) through two sales of the same token (d1 paid o1, d2 paid o2,
@@ -141,23 +152,71 @@ export function afterOnCurve(c, A, U) {
   return { sol: Math.max(0, out(A + U) - oa), aheadSol: oa, left: c.y - oa };
 }
 
+// The rough model over every pool at once: each pool is the constant product of fallbackSequence (in SOL), and a
+// sale goes in small steps, each step to the pool that pays the most for it (how a router splits a sale). The
+// holders ahead sell A tokens first, and keep selling until the model has paid out at least what Jupiter said they
+// take (oaSol): the money left for the bag is then never more than Jupiter's own answer leaves. Then the bag is
+// sold. Returns what the bag gets in SOL, or null when no pool can be modelled.
+export function poolsModelShare(pools, solUsd, a, oaSol, u, fee = FALLBACK_FEE) {
+  const st = [];
+  for (const p of pools || []) {
+    if (!(p.quoteBalance > 0 && p.baseBalance > 0 && p.priceQuote > 0)) continue;
+    const conv = p.quote === WSOL ? 1 : solUsd ? (p.quotePriceUsd || 1) / solUsd : null;
+    if (!conv) continue;
+    let x = p.baseBalance, Y;
+    const yReal = p.quoteBalance;
+    if (VIRTUAL_CURVE_DEXES.has(p.dex)) Y = p.priceQuote * x;
+    else if (p.priceQuote * x < yReal) { Y = yReal; x = yReal / p.priceQuote; }
+    else Y = yReal;
+    st.push({ x, Y: Y * conv, yReal: yReal * conv });
+  }
+  if (!st.length || !(a > 0) || !(u > 0)) return null;
+  const step = d => {
+    const dd = d * (1 - fee);
+    let best = null, bestOut = 0;
+    for (const s of st) {
+      const o = Math.min(s.Y * dd / (s.x + dd), 0.98 * s.yReal);
+      if (o > bestOut) { bestOut = o; best = s; }
+    }
+    if (!best) return 0;
+    best.x += dd; best.Y = Math.max(0, best.Y - bestOut); best.yReal -= bestOut;
+    return bestOut;
+  };
+  const STEPS = 400;
+  let taken = 0;
+  for (let i = 0; i < STEPS; i++) taken += step(a / STEPS);
+  // the model pays less for A than Jupiter does: keep selling (up to 10 times A more) until it has paid as much
+  for (let i = 0; taken < oaSol && i < 10 * STEPS; i++) {
+    const o = step(a / STEPS);
+    if (!(o > 0)) break;
+    taken += o;
+  }
+  let got = 0;
+  for (let i = 0; i < 100; i++) got += step(u / 100);
+  return got;
+}
+
 // What the user gets after `aheadRaw` tokens are sold first. Two independent Jupiter quotes, quote(A + U) minus
 // quote(A), are not used when U is small next to A: Jupiter splits big sales over pools in whole percent steps,
-// so the two are not monotonic and their difference is mostly noise. Instead one constant product curve is
-// fitted to two live quotes past the holders ahead: A, and B = A + max(U, A / 2), and U is sold on it after A.
-// On one pool that curve is exact (checked against Jupiter at several sizes); over several pools it follows
-// what selling more after A really adds, where a curve through the user's small bag and A would not (it held
-// far more money than the pools on Pois). When the two quotes fit no curve, the straight line between them is
-// used. When B pays no more than A (Jupiter's routes are drained past A, review case Pois: 3,427.9993 SOL for A
-// and 3,424.6404 SOL for 1.5 A) or the quote of B fails, the curve goes through the bag's own quote (or the spot
-// price) and A, and the answer is a rough estimate.
-// Once Jupiter has quoted A, its quote is always what the holders ahead take: the pool model below is never
-// mixed in for that leg. Whatever the curve says, the user never gets more than the real money left in the pools
-// after A, and "the pool is empty for you" is said when the holders ahead leave under 2 percent of that real
-// money. When no curve fits at all, the user's share is unknown (never a made up number).
+// so the two are not monotonic and their difference is mostly noise. Instead four live quotes around the
+// holders ahead are read: 0.9 A, A, 1.1 A and B = A + max(U, A / 2). Only when they pay more for every bigger
+// size and less per token past each step (the shape every pool curve has) is one constant product curve fitted
+// through A and B, and U sold on it after A. On one pool that curve is exact (checked against Jupiter at several
+// sizes). Even then the bag never gets more per token than the last tenth of A paid, (quote(A) minus
+// quote(0.9 A)) / 0.1 A; when that bound decides, the answer is "at most" that much.
+// When the quotes do not have that shape (review cases Pois: 3,781.11 SOL for 0.9 A against 3,780.03 SOL for A;
+// 1.1 A paying less than A + U), they are noise at this depth, bigger than the share itself, and no curve or
+// bound is taken from them. The share then comes from the rough model over every pool's real composition
+// (poolsModelShare) and is always a rough estimate; with no pool to model it is unknown (never a made up 0).
+// Any share at drained depth (the holders ahead take half the pools' real money or more) is a rough estimate
+// too: there single quotes move by several SOL between reads.
+// Once Jupiter has quoted A, its quote is always what the holders ahead take. The user never gets more than the
+// real money left in the pools after A, and "the pool is empty for you" is said only from the real money: when
+// the holders ahead leave under 2 percent of it. A share of 0 never says "empty" on its own.
 // When Jupiter cannot quote A, both legs come from the fallback model, applied in order (A first, then the user).
-// ctx as in sellNow, plus spotSol (SOL per whole token, optional).
+// ctx as in sellNow.
 export const EMPTY_SHARE = 0.02;
+export const DRAINED_SHARE = 0.5;
 export async function sellAfter(mint, aheadRaw, userRaw, decimals, ctx, alone = null) {
   const A = BigInt(aheadRaw || 0), U = BigInt(userRaw || 0);
   if (U <= 0n) return { sol: 0, usd: 0, estimate: false, nothing: true };
@@ -165,10 +224,12 @@ export async function sellAfter(mint, aheadRaw, userRaw, decimals, ctx, alone = 
   const quote = ctx.quote || rawQuote;
   const a = Number(A) / 10 ** decimals, u = Number(U) / 10 ** decimals;
   const usdOf = sol => (ctx.solUsd ? sol * ctx.solUsd : null);
-  let own, oa;
+  const real = realMoneySol(ctx.pools, ctx.solUsd);
+  // "empty for you" only from the real money the holders ahead leave in the pools
+  const emptyFrom = takenSol => real > 0 && takenSol != null && Math.max(0, real - takenSol) < EMPTY_SHARE * real;
+  let oa;
   try {
     if (ctx.estimateOnly) throw new Error('estimate only');
-    own = alone || await sellNow(mint, U, decimals, ctx);
     const qa = await quote(mint, String(A), { slippageBps: 300 });
     oa = +qa.outAmount / 1e9;
     if (!(oa >= 0) || !isFinite(oa)) throw new Error('no quote for the holders ahead');
@@ -177,37 +238,47 @@ export async function sellAfter(mint, aheadRaw, userRaw, decimals, ctx, alone = 
     if (!pool) return noPoolAnswer(ctx, e);
     const [fa, fu] = fallbackSequence(pool, [a, u]);
     const ra = toSolUsd(pool, fa, ctx.solUsd), ru = toSolUsd(pool, fu, ctx.solUsd);
-    return { ...ru, aheadSol: ra.sol, aheadUsd: ra.usd, estimate: true, pool: pool.address, emptyAfter: fu <= 0 || ru.sol < 1e-9 };
+    // the bag's leg hit the cap: it is all the real money left after A, an upper bound
+    const capped = fu > 0 && fu >= 0.98 * (pool.quoteBalance - fa) * (1 - 1e-9);
+    return { ...ru, aheadSol: ra.sol, aheadUsd: ra.usd, estimate: true, pool: pool.address, emptyAfter: emptyFrom(ra.sol), ...(capped ? { capped: true } : {}) };
   }
-  const B = A + (U > A / 2n ? U : A / 2n);
-  const b = Number(B) / 10 ** decimals;
-  let ob = null;
-  try { ob = +(await quote(mint, String(B), { slippageBps: 300 })).outAmount / 1e9; } catch { ob = null; }
-  if (!(ob >= 0) || !isFinite(ob)) ob = null;
-  // a curve through the bag's own live quote (or the spot price) and A
-  const ownCurve = () => (own && !own.estimate && own.sol > 0 ? fitCurve(u, own.sol, a, oa) : null) || fitCurveSpot(a, oa, ctx.spotSol);
-  let sol = null, curve = null, rough = false;
-  if (ob != null) curve = fitCurve(a, oa, b, ob);
-  if (curve) sol = afterOnCurve(curve, a, u).sol;
-  // the two quotes fit no curve (Jupiter's split): the straight line between them
-  else if (ob != null && ob > oa) sol = Math.min(ob - oa, (ob - oa) / (b - a) * u);
-  else {
-    // B pays no more than A, or B has no quote: what selling more after A adds is not in Jupiter's answers
-    curve = ownCurve();
-    if (curve) { sol = afterOnCurve(curve, a, u).sol; rough = ob != null; }
+  const tryQuote = async raw => {
+    try { const o = +(await quote(mint, String(raw), { slippageBps: 300 })).outAmount / 1e9; return o >= 0 && isFinite(o) ? o : null; } catch { return null; }
+  };
+  const B = A + (U > A / 2n ? U : A / 2n), A9 = A - A / 10n, A11 = A + A / 10n;
+  const b = Number(B) / 10 ** decimals, a9 = Number(A9) / 10 ** decimals, a11 = Number(A11) / 10 ** decimals;
+  const ob = await tryQuote(B);
+  const o9 = await tryQuote(A9);
+  const o11 = await tryQuote(A11);
+  // the shape check: every bigger size pays more, and each step pays less per token than the one before (a
+  // tenth of a percent of slack in the rates, so rounding in the quotes never fails an exact curve)
+  const pts = [[a9, o9], [a, oa], [a11, o11], [b, ob]];
+  let shaped = pts.every(p => p[1] != null) && a > a9 && a11 > a && b > a11;
+  if (shaped) {
+    const rates = [];
+    for (let i = 1; i < pts.length; i++) {
+      const dO = pts[i][1] - pts[i - 1][1];
+      if (!(dO > 0)) { shaped = false; break; }
+      rates.push(dO / (pts[i][0] - pts[i - 1][0]));
+    }
+    if (shaped) for (let i = 1; i < rates.length; i++) if (rates[i] > rates[i - 1] * 1.001) shaped = false;
   }
+  const drained = real > 0 && oa >= DRAINED_SHARE * real;
   const aheadUsd = usdOf(oa);
-  if (sol == null) return { sol: null, usd: null, aheadSol: oa, aheadUsd, estimate: true, unknown: true, reason: 'no curve fits the quotes' };
-  const real = realMoneySol(ctx.pools, ctx.solUsd);
-  let emptyAfter = sol < 1e-9 || (curve ? afterOnCurve(curve, a, u).left <= 0.001 * curve.y : false);
-  if (real > 0) {
-    const leftReal = Math.max(0, real - oa);
-    sol = Math.min(sol, 0.98 * leftReal);
-    // the holders ahead leave under 2 percent of the real money: the pool is empty for you
-    if (leftReal < EMPTY_SHARE * real) emptyAfter = true;
+  let sol = null, rough = drained, atMost = false, fromPools = false;
+  if (shaped) {
+    const curve = fitCurve(a, oa, b, ob);
+    sol = curve ? afterOnCurve(curve, a, u).sol : Math.min(ob - oa, (ob - oa) / (b - a) * u);
+    const rate = (oa - o9) / (a - a9);
+    if (rate * u < sol * 0.999) { sol = rate * u; atMost = true; rough = true; }
+  } else {
+    sol = poolsModelShare(ctx.pools, ctx.solUsd, a, oa, u);
+    rough = true; fromPools = sol != null;
   }
+  if (sol == null || !isFinite(sol)) return { sol: null, usd: null, aheadSol: oa, aheadUsd, estimate: true, unknown: true, reason: 'the quotes are too noisy and no pool can be modelled' };
+  if (real > 0) sol = Math.min(sol, 0.98 * Math.max(0, real - oa));
   sol = Math.max(0, sol);
-  return { sol, usd: usdOf(sol), aheadSol: oa, aheadUsd, estimate: rough, modelled: true, emptyAfter };
+  return { sol, usd: usdOf(sol), aheadSol: oa, aheadUsd, estimate: rough, modelled: true, emptyAfter: emptyFrom(oa), ...(atMost ? { atMost: true } : {}), ...(fromPools ? { fromPools: true } : {}) };
 }
 
 export { toRaw };

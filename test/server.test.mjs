@@ -50,6 +50,10 @@ async function startServer(extra = {}) {
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   c.stdout.resume(); c.stderr.resume();
+  // a run filtered by --test-name-pattern can skip test.after: the servers must never keep this process alive
+  // or outlive it
+  c.unref(); c.stdout.unref?.(); c.stderr.unref?.();
+  process.once('exit', () => c.kill());
   const until = Date.now() + 20000;
   for (;;) {
     try { const r = await fetch(`${o}/api/health`); if (r.ok) break; } catch { /* not up yet */ }
@@ -86,12 +90,17 @@ async function call(p, init = {}) {
 }
 const post = (p, body, headers = {}) => call(p, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) });
 
-test('health reports the budget and never a key', async () => {
+test('health answers ok and never a key; the budget counters only to this machine without a proxy', async () => {
   const { status, json, h } = await call('/api/health');
   assert.equal(status, 200);
   assert.equal(json.ok, true);
-  assert.equal(json.cgBudget, 15000);
-  assert.equal(typeof json.cgCallsUsed, 'number');
+  // this test server runs behind TRUST_PROXY, so every request may be a visitor: no counters
+  assert.deepEqual(json, { ok: true });
+  const { isLocalAddress } = await import('../src/server.mjs');
+  assert.equal(isLocalAddress('127.0.0.1', { trust: false }), true);
+  assert.equal(isLocalAddress('::1', { trust: false }), true);
+  assert.equal(isLocalAddress('127.0.0.1', { trust: true }), false);
+  assert.equal(isLocalAddress('203.0.113.9', { trust: false }), false);
   assert.match(h('content-security-policy'), /default-src 'self'/);
   assert.match(h('content-security-policy'), /connect-src 'self'/);
   assert.equal(h('x-content-type-options'), 'nosniff');
@@ -109,12 +118,22 @@ test('examples list the installed snapshot cards', async () => {
 });
 
 test('static files and the single page fallback, with no path escape', async () => {
-  for (const p of ['/', '/r/x/y/1', '/how']) {
+  for (const p of ['/', '/r/x/y/1796659320', '/how', '/top', '/how/']) {
     const r = await call(p);
     assert.equal(r.status, 200, p);
     assert.match(r.h('content-type'), /text\/html/);
     assert.ok(r.h('content-security-policy'));
   }
+  // a path the page does not know gets the page (it shows "This page does not exist") with a real 404
+  for (const p of ['/nope', '/r/x/y/1', '/how/more']) {
+    const r = await call(p);
+    assert.equal(r.status, 404, p);
+    assert.match(r.h('content-type'), /text\/html/);
+  }
+  // share images are absolute URLs on PUBLIC_ORIGIN (crawlers do not resolve relative ones)
+  const page = (await call('/')).text;
+  assert.ok(page.includes(`<meta property="og:image" content="${origin}/img/og.png">`), 'og:image absolute');
+  assert.ok(page.includes(`<meta name="twitter:image" content="${origin}/img/og.png">`), 'twitter:image absolute');
   assert.equal((await call('/..%2f..%2fpackage.json')).status, 404);
   // the URL parser folds /%2e%2e/.env into /.env, a path without an extension: it gets the page, never the file
   for (const p of ['/%2e%2e/.env', '/.env']) { const r = await call(p); assert.ok(!/COINGECKO|HELIUS/.test(r.text), p); }
@@ -184,6 +203,16 @@ test('an analysis runs and streams step, crowd, dot, price and done over SSE', a
   // a finished analysis still streams its result
   const late = await (await fetch(`${base}/api/analyze/${blepId}/events`)).text();
   assert.match(late, /^event: done/m);
+});
+
+test('the share card has a generous per visitor limit, and a stored id is not read from disk without one', async () => {
+  const ip = { 'x-forwarded-for': '10.0.7.7' };
+  let last = 200, n = 0;
+  for (; n < 260 && last === 200; n++) last = (await fetch(`${base}/api/card/${blepId}.svg`, { headers: ip })).status;
+  assert.equal(last, 429);
+  assert.equal(n, 241, 'the 241st card in a minute is refused');
+  // another visitor is not affected
+  assert.equal((await fetch(`${base}/api/card/${blepId}.svg`, { headers: { 'x-forwarded-for': '10.0.7.8' } })).status, 200);
 });
 
 test('share card and Solana Action for the result', async () => {
@@ -379,6 +408,18 @@ test('examples open from their snapshot whatever COHORT_CAP the server runs with
   assert.deepEqual([j.id, j.done, j.example], [pmc.id, true, true]);
   const a = await (await fetch(`${s.origin}/api/actions/crowd?ref=${encodeURIComponent(`/r/${pmc.input.wallet}/${pmc.input.mint}/${pmc.input.minute}?w=60`)}`)).json();
   assert.equal(a.title, `Bought With You: ${pmc.token.symbol}`);
+});
+
+test('with no CoinGecko key a new analysis is refused at once (503 nokey), and fields of the wrong type are a 400', async () => {
+  const s = await startServer({ BWY_FIXTURES: '', COINGECKO_API_KEY: '', BWY_NO_DOTENV: '1' });
+  extraServers.push(s);
+  const post2 = body => fetch(`${s.origin}/api/analyze`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  const r = await post2({ wallet: W1, mint: BLEP, minute: meta.now - 7200, window: 300 });
+  assert.equal(r.status, 503);
+  assert.equal((await r.json()).code, 'nokey');
+  const bad = await post2({ mint: { toString: 1 } });
+  assert.equal(bad.status, 400);
+  assert.equal((await bad.json()).code, 'bad_input');
 });
 
 test('a foreign Host header is refused (DNS rebinding), the actions routes stay open', async () => {

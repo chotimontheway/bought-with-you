@@ -8,7 +8,7 @@ import { Crowd, GROUPS, groupOf, fateWords, walletLine, miniCrowd, botWords, pai
 import { drawTimeline } from './timeline.js';
 import { renderQueue, defaultScenario } from './queue.js';
 import * as wallet from './wallet.js';
-import { openShare } from './share.js';
+import { openShare, twoSellersWords } from './share.js';
 import { openSell } from './sell.js';
 import { mountReplay } from './replay.js';
 import { exitAt } from './replay-model.js';
@@ -85,7 +85,9 @@ function route() {
   else if (p === '/top') renderTop((u.searchParams.get('mint') || '').trim() || null);
   else if ((m = p.match(/^\/r\/([^/]+)\/([^/]+)\/(\d{9,11})$/))) {
     const w = [60, 300, 900].includes(+u.searchParams.get('w')) ? +u.searchParams.get('w') : 60;
-    renderResult({ wallet: m[1] === 'token' ? null : m[1], mint: m[2], minute: +m[3], w, run: !!(history.state && history.state.run) });
+    // ?tx= picks one buy when the wallet bought more than once in that minute
+    const tx = /^[1-9A-HJ-NP-Za-km-z]{64,90}$/.test(u.searchParams.get('tx') || '') ? u.searchParams.get('tx') : null;
+    renderResult({ wallet: m[1] === 'token' ? null : m[1], mint: m[2], minute: +m[3], w, tx, run: !!(history.state && history.state.run) });
   } else if (p === '/' && u.searchParams.get('wallet')) renderPicker(u.searchParams.get('wallet').trim(), (u.searchParams.get('mint') || '').trim() || null);
   else if (p === '/') renderHome();
   else renderNotFound();
@@ -94,7 +96,7 @@ function route() {
 }
 
 // Section: shared bits
-const resultPath = (wal, mint, minute, w = 60) => `/r/${wal || 'token'}/${mint}/${Math.floor(minute / 60) * 60}?w=${w}`;
+const resultPath = (wal, mint, minute, w = 60, tx = null) => `/r/${wal || 'token'}/${mint}/${Math.floor(minute / 60) * 60}?w=${w}${wal && tx ? `&tx=${tx}` : ''}`;
 function stateCard({ title, body, kind = 'info', actions = [] }) {
   return h('div', { class: `card state ${kind === 'err' ? 'err' : ''} rise` },
     h('span', { class: 'ico', 'aria-hidden': 'true' }, icon(kind === 'err' ? 'alert' : kind === 'empty' ? 'search' : 'clock')),
@@ -113,7 +115,7 @@ function rateCard(e, retry, main) {
     const t = setTimeout(() => { btn.disabled = false; btn.textContent = 'Try again'; }, wait * 1000);
     btn.addEventListener('click', () => clearTimeout(t));
   }
-  return stateCard({ title: 'Please wait a little', body: wait ? `This site limits how many wallet lookups one address can make, so the free data lasts for everyone. You can look again in about ${plural(mins, 'minute', 'minutes')}.` : (e.message || 'Too many lookups. Please wait a few minutes.'), kind: 'info', actions: [main, btn].filter(Boolean) });
+  return stateCard({ title: 'Please wait a little', body: wait ? `This site limits how many lookups one address can make, so the free data lasts for everyone. You can look again in about ${plural(mins, 'minute', 'minutes')}.` : (e.message || 'Too many lookups. Please wait a few minutes.'), kind: 'info', actions: [main, btn].filter(Boolean) });
 }
 
 // Section: wallet button and menu
@@ -132,7 +134,7 @@ function openMenu() {
     menu.append(h('h3', {}, 'Connect a wallet'), h('p', {}, 'No Solana wallet found in this browser. You can still paste an address.'),
       h('p', {}, 'Phantom, Solflare and Backpack work here once installed.'));
   } else {
-    menu.append(h('h3', {}, 'Connect a wallet'), h('p', {}, 'We only read your address. Nothing is signed.'));
+    menu.append(h('h3', {}, 'Connect a wallet'), h('p', {}, 'We only read your address. Nothing is signed unless you choose to sell, and your wallet asks you first.'));
     for (const w of st.wallets) {
       menu.append(h('button', { type: 'button', class: 'wallet-opt', onclick: () => doConnect(w) }, w.icon ? h('img', { src: w.icon, alt: '' }) : null, w.name));
     }
@@ -208,7 +210,7 @@ async function renderHome() {
         h('h1', {}, 'See who bought in ', h('span', { class: 'mark' }, 'the same minute'), ' as you, and what they did next.'),
         h('p', { class: 'lede' }, 'Paste your wallet and pick a token. We find your buy, every other wallet that bought in that minute, who sold, who held, and the line of big holders ahead of you.'),
         walletForm(),
-        h('p', { class: 'or-connect' }, 'or ', h('button', { type: 'button', class: 'linkish', onclick: e => { e.stopPropagation(); openMenu(); } }, 'connect Phantom, Solflare or Backpack'), ' (we only read your address)'),
+        h('p', { class: 'or-connect' }, 'or ', h('button', { type: 'button', class: 'linkish', onclick: e => { e.stopPropagation(); openMenu(); } }, 'connect Phantom, Solflare or Backpack'), ' (read only: nothing is signed unless you sell)'),
         h('p', { class: 'or-top' }, icon('search'), 'No wallet? ', h('a', { href: '/top', 'data-nav': true }, 'See who bought the top of any token'))),
       h('div', { class: 'hero-viz' }, fig))),
     yourCrowdsSection(),
@@ -227,9 +229,9 @@ async function renderHome() {
     if (!alive(v)) return;
     // the error card takes the whole width of the grid
     exGrid.replaceChildren(h('div', { class: 'ex-wide' }, stateCard({ title: 'The examples could not load', body: e.status === 429 ? e.message : 'The saved examples did not load just now. You can still paste a wallet above, or try again in a moment.', kind: 'err', actions: [h('button', { type: 'button', class: 'btn btn-line', onclick: () => renderHome() }, 'Try again')] })));
-    // no live crowd to draw: the hero figure goes away and the text takes the whole width
-    fig.hidden = true;
-    app.querySelector('.hero-grid')?.classList.add('solo');
+    // no live crowd to draw: the placeholder clusters stay still in the hero, with one line and a retry inside
+    placeholder.classList.add('still');
+    cap.replaceChildren(h('span', {}, 'The example crowd did not load. '), h('button', { type: 'button', class: 'linkish', onclick: () => renderHome() }, 'Try again'));
     return;
   }
   if (!alive(v)) return;
@@ -316,34 +318,89 @@ async function renderPicker(wal, mint) {
     return;
   }
   if (!alive(v)) return;
-  const sections = [];
-  if (data.held.length) sections.push(listBlock('You hold', data.held, wal, true));
-  if (data.bought.length) sections.push(listBlock('You bought before', data.bought, wal, false));
-  main.replaceWith(h('div', {}, ...sections, h('div', { class: 'attr' }, h('span', {}, 'Holdings and trade totals from CoinGecko. Tokens held need a pool with at least 1,000 USD to show here.'), cgLink())));
+  main.replaceWith(h('div', {}, pickerList(data, wal), h('div', { class: 'attr' }, h('span', {}, 'Holdings and trade totals from CoinGecko. A token you hold whose pools have under 1,000 USD shows only if you bought it.'), cgLink())));
   $('#pickMain').removeAttribute('aria-busy');
 }
 // stablecoins and wrapped majors: a "crowd" means little for them, so they sit at the end, quieter
 const QUIET_SYMBOLS = new Set(['USDC', 'USDT', 'USD1', 'PYUSD', 'USDS', 'USDE', 'USDG', 'FDUSD', 'DAI', 'EURC', 'CBBTC', 'WBTC', 'BTC', 'WETH', 'ETH', 'JITOSOL', 'MSOL', 'BSOL', 'JUPSOL', 'INF', 'XBTC', 'ZBTC']);
 const isQuiet = t => QUIET_SYMBOLS.has(String(t.symbol || '').toUpperCase());
-function listBlock(title, rows, wal, held) {
-  rows = [...rows.filter(t => !isQuiet(t)), ...rows.filter(isQuiet)];
-  const noBuys = t => held && (t.buyCount == null || +t.buyCount === 0);
-  return h('section', { 'aria-label': title },
-    h('div', { class: 'list-h' }, h('h2', {}, title), h('span', { class: 'count' }, String(rows.length))),
-    h('ul', { class: 'tok-list' }, ...rows.map(t => h('li', { class: 'tok-row' + (isQuiet(t) || noBuys(t) ? ' quiet' : '') },
+const noBuys = t => t.held && (t.buyCount == null || +t.buyCount === 0);
+const spentOf = t => t.totalBuyUsd || 0;
+// a token the wallet never bought, a stablecoin, or one where both the spend and today's value are under 1 USD
+const isMinor = t => isQuiet(t) || noBuys(t) || (spentOf(t) < 1 && !((t.valueUsd || 0) >= 1));
+const PICK_FIRST = 12;
+// One list of the wallet's tokens, ranked by the money spent on them (what the user most likely wants to check),
+// whether still held or not. Dust, stablecoins and tokens never bought sit in a folded group; a filter box finds
+// any token by symbol, name or address. Only the first rows render until "Show all".
+function pickerRows(data) {
+  const all = [...(data.held || []).map(t => ({ ...t, held: true })), ...(data.bought || []).map(t => ({ ...t, held: false }))];
+  const byMoney = (a, b) => spentOf(b) - spentOf(a) || (b.valueUsd || 0) - (a.valueUsd || 0);
+  return { main: all.filter(t => !isMinor(t)).sort(byMoney), rest: all.filter(isMinor).sort((a, b) => (b.valueUsd || 0) + spentOf(b) - (a.valueUsd || 0) - spentOf(a)) };
+}
+function pickerList(data, wal) {
+  const { main, rest } = pickerRows(data);
+  const total = main.length + rest.length;
+  const rowsList = (rows, cap) => {
+    const ul = h('ul', { class: 'tok-list' });
+    let shown = 0;
+    const more = h('button', { type: 'button', class: 'btn btn-line btn-sm pick-more' });
+    const fill = n => {
+      ul.append(...rows.slice(shown, n).map(t => tokRow(t, wal)));
+      shown = Math.min(n, rows.length);
+      more.hidden = shown >= rows.length;
+      more.textContent = `Show all ${rows.length}`;
+    };
+    more.addEventListener('click', () => { const at = shown; fill(rows.length); ul.children[at]?.querySelector('a')?.focus(); });
+    fill(cap);
+    return h('div', {}, ul, more);
+  };
+  const box = h('div', { class: 'pick-lists' });
+  const input = h('input', { type: 'search', autocomplete: 'off', spellcheck: 'false', autocapitalize: 'off', placeholder: 'Filter by symbol, name or address', 'aria-label': 'Filter your tokens by symbol, name or address' });
+  const status = h('p', { class: 'small muted', role: 'status' });
+  const restBlock = () => {
+    if (!rest.length) return null;
+    const d = h('details', { class: 'tbl-details pick-rest' }, h('summary', {}, h('span', {}, h('b', {}, `Other tokens (${rest.length})`), h('span', { class: 'small muted' }, ' Never bought from this wallet, stablecoins, or under 1 USD')), h('span', { class: 'chev', 'aria-hidden': 'true' }, icon('down'))));
+    // rendered on first open: these rows are rarely wanted
+    d.addEventListener('toggle', () => { if (d.open && d.children.length === 1) d.append(rowsList(rest, PICK_FIRST)); });
+    return d;
+  };
+  const render = () => {
+    const qy = input.value.trim().toLowerCase();
+    if (!qy) {
+      status.textContent = main.length ? `${plural(main.length, 'token', 'tokens')} you bought, most money spent first.` : 'No token here has a buy of 1 USD or more on record.';
+      box.replaceChildren(main.length ? rowsList(main, PICK_FIRST) : null, restBlock());
+      return;
+    }
+    const hits = [...main, ...rest].filter(t => [t.symbol, t.name, t.address].some(x => x && String(x).toLowerCase().includes(qy)));
+    status.textContent = hits.length ? `${plural(hits.length, 'token matches', 'tokens match')} "${input.value.trim()}".` : `No token matches "${input.value.trim()}". You can paste its address in the box ${window.matchMedia('(max-width: 900px)').matches ? 'above' : 'on the right'}.`;
+    box.replaceChildren(hits.length ? rowsList(hits, PICK_FIRST) : null);
+  };
+  input.addEventListener('input', render);
+  render();
+  return h('section', { 'aria-label': 'Your tokens' },
+    h('div', { class: 'list-h' }, h('h2', {}, 'Your tokens'), h('span', { class: 'count' }, String(total))),
+    total > PICK_FIRST ? h('div', { class: 'field pick-filter' }, input) : null,
+    status, box);
+}
+function tokRow(t, wal) {
+  const held = t.held;
+  return h('li', { class: 'tok-row' + (isQuiet(t) || noBuys(t) ? ' quiet' : '') },
       tokImg(t.image, t.symbol),
       h('div', { class: 'main' },
         h('div', {}, h('span', { class: 'sym' }, t.symbol || 'Unknown'), ' ', h('span', { class: 'nm' }, t.name && t.name !== t.symbol ? t.name : '')),
         h('div', { class: 'facts' },
           t.buyCount != null && +t.buyCount > 0 ? h('span', {}, 'Bought ', h('b', {}, plural(+t.buyCount, 'time', 'times'))) : h('span', {}, t.buyCount != null && +t.buyCount === 0 ? 'Received, never bought' : 'No buy on record'),
           isQuiet(t) ? h('span', {}, 'Stablecoin or wrapped coin') : null,
-          held && t.valueUsd != null ? h('span', {}, 'Worth ', h('b', {}, fmtUsd(t.valueUsd)), ' now') : null,
-          !held && t.totalBuyUsd != null ? h('span', {}, 'Spent ', h('b', {}, fmtUsd(t.totalBuyUsd))) : null,
+          held ? h('span', {}, 'You still hold it') : h('span', {}, 'No longer held'),
+          // the list is ranked by the money spent, so every row says it
+          t.totalBuyUsd != null && (+t.buyCount || 0) > 0 ? h('span', {}, 'Spent ', h('b', {}, fmtUsd(t.totalBuyUsd))) : null,
+          held && t.valueUsd != null ? h('span', {}, h('b', {}, fmtUsd(t.valueUsd)), " at today's price, before price impact") : null,
+          held && t.thin ? h('span', { class: 'thin-tag', title: 'Its pools hold under 1,000 USD in all, counting both sides' }, 'Small pools') : null,
           !held && t.totalSellUsd ? h('span', {}, 'Sold for ', h('b', {}, fmtUsd(t.totalSellUsd))) : null)),
       noBuys(t)
         ? h('a', { class: 'btn btn-ghost btn-sm go', href: `/?wallet=${wal}&mint=${t.address}`, 'data-nav': true, 'aria-label': `Check ${t.symbol || t.address} anyway`, title: 'CoinGecko has no buy of this token from this wallet; we can still search its trades.' }, 'Check anyway')
         : h('a', { class: 'btn btn-line btn-sm go', href: `/?wallet=${wal}&mint=${t.address}`, 'data-nav': true, 'aria-label': `Find my crowd for ${t.symbol || t.address}` }, 'Find my crowd', icon('arrow')),
-      h('div', { class: 'mint' }, addrEl(t.address, { kind: 'token', label: `${t.symbol || 'token'} address` }))))));
+      h('div', { class: 'mint' }, addrEl(t.address, { kind: 'token', label: `${t.symbol || 'token'} address` })));
 }
 function pasteMintCard(wal) {
   const input = h('input', { type: 'text', autocomplete: 'off', spellcheck: 'false', autocapitalize: 'off', placeholder: 'Token address', 'aria-label': 'Token address', 'aria-describedby': 'mintErr' });
@@ -383,6 +440,8 @@ async function renderBuys(v, head, wal, mint) {
   const opts = h('ul', { class: 'buys', role: 'radiogroup', 'aria-label': `Your buys of ${sym || 'this token'}` });
   let chosen = data.buys.find(b => b.tx === data.defaultTx) || data.buys[0];
   const ordered = [chosen, ...data.buys.filter(b => b !== chosen)];
+  // another buy in the same minute: the link names the transaction, so the analysis takes this exact buy
+  const sameMinute = b => data.buys.some(o => o !== b && Math.floor(o.t / 60) === Math.floor(b.t / 60));
   const pools = b => (b.legs > 1 && b.dexes && b.dexes.length > 1 ? ` through ${b.dexes.map(dexName).join(' and ')}` : b.dex ? ` on ${dexName(b.dex)}` : '');
   ordered.forEach(b => {
     const inp = h('input', { type: 'radio', name: 'buy', value: b.tx, checked: b === chosen });
@@ -390,15 +449,16 @@ async function renderBuys(v, head, wal, mint) {
     opts.append(h('li', {}, h('label', { class: 'buy-opt' }, inp, h('span', { class: 'box' },
       h('span', { class: 'radio', 'aria-hidden': 'true' }),
       h('span', {}, h('span', { class: 't' }, timeEl(b.t)), b === ordered[0] && b.tx === data.defaultTx ? h('span', { class: 'badge', style: { 'margin-left': '8px' } }, 'Largest') : null,
+        h('span', { class: 'sub', style: { display: 'block' } }, fmtUtc(b.t)),
         h('span', { class: 'sub', style: { display: 'block' } }, `${fmtTokens(b.tokens)} ${sym || 'tokens'}${pools(b)}`)),
       h('span', { class: 'usd' }, fmtUsd(b.usd))))));
   });
   // the button sits above the list (the largest buy is already picked) and again below it
-  const goBtn = () => { const b = h('button', { type: 'button', class: 'btn btn-sun' }, 'Find my crowd', icon('arrow')); b.addEventListener('click', () => go(resultPath(wal, mint, chosen.t), { run: true })); return b; };
-  const legsNote = data.legs > data.found ? ` (${fmtInt(data.legs)} trade rows: a swap routed through two pools is one buy)` : '';
+  const goBtn = () => { const b = h('button', { type: 'button', class: 'btn btn-sun' }, 'Find my crowd', icon('arrow')); b.addEventListener('click', () => go(resultPath(wal, mint, chosen.t, 60, sameMinute(chosen) ? chosen.tx : null), { run: true })); return b; };
+  const legsNote = data.legs > data.found ? ` (from ${fmtInt(data.legs)} trades: a swap that went through two pools shows up as two trades, and we count it as one buy)` : '';
   const cgNote = data.expected && data.expected > (data.legs || data.found) ? `; CoinGecko counts ${plural(data.expected, 'buy trade', 'buy trades')} in all` : '';
   body.replaceChildren(
-    h('p', { class: 'muted' }, `We found ${plural(data.found, 'buy', 'buys')}${legsNote}${cgNote}${data.found > data.buys.length ? `; here are ${data.buys.length}` : ''}. The largest is first and picked; the rest are newest first. Times are your local time; hover for UTC.`),
+    h('p', { class: 'muted' }, `We found ${plural(data.found, 'buy', 'buys')}${legsNote}${cgNote}${data.found > data.buys.length ? `; here are ${data.buys.length}` : ''}. The largest is first and picked; the rest are newest first. Times are your local time, with UTC below each one.${data.capped ? ' This wallet trades this token a lot, so we read only part of its trades: some buys may be missing from this list.' : ''}`),
     h('p', { class: 'small muted' }, sym ? `${sym} token ` : 'Token ', addrEl(mint, { kind: 'token', label: 'token address' })),
     h('div', { class: 'actions', style: { margin: '4px 0 16px' } }, goBtn(), linkBtn(`/?wallet=${wal}`, 'Pick another token', 'btn btn-ghost')),
     opts, data.buys.length > 3 ? h('div', { class: 'actions' }, goBtn()) : null,
@@ -420,6 +480,7 @@ async function renderResult(params) {
   app.replaceChildren(shell.el);
   const body = { mint, minute, window: w };
   if (wal) body.wallet = wal;
+  if (wal && params.tx) body.buyTx = params.tx;
   // a link opened cold only opens what is stored; a new analysis needs a click (it spends live data calls)
   if (!params.run) body.peek = true;
   let res;
@@ -491,7 +552,7 @@ function windowChips(params, disabled = false) {
   for (const [sec, t] of [[60, '1 min'], [300, '5 min'], [900, '15 min']]) {
     const inp = h('input', { type: 'radio', name: 'win', value: String(sec), checked: sec === params.w, disabled });
     // another window opens what is stored, or asks before a live run (it spends live data calls)
-    inp.addEventListener('change', () => go(resultPath(params.wallet, params.mint, params.minute, sec)));
+    inp.addEventListener('change', () => go(resultPath(params.wallet, params.mint, params.minute, sec, params.tx)));
     chips.append(h('label', { class: 'chip' }, inp, h('span', {}, t)));
   }
   box.append(chips);
@@ -503,6 +564,7 @@ function errorState(e, p) {
   const picker = p.wallet ? linkBtn(`/?wallet=${p.wallet}`, 'Pick another token', 'btn btn-sun') : linkBtn('/', 'Back to the start', 'btn btn-sun');
   const examples = linkBtn('/', 'See the examples');
   const retry = h('button', { type: 'button', class: 'btn btn-line', onclick: () => route() }, 'Try again');
+  if (code === 'bad_mint' || code === 'bad_wallet' || code === 'bad_tx') return stateCard({ title: 'This link is not valid', body: code === 'bad_tx' ? 'The transaction in it is not a Solana transaction signature.' : 'The wallet or token address in it is not a Solana address. Check that the link was copied in full.', kind: 'err', actions: [linkBtn('/', 'Back to the start', 'btn btn-sun')] });
   if (code === 'no_buys' || code === 'buy_not_found') return stateCard({ title: 'No buy found', body: e.message, kind: 'empty', actions: [picker, examples] });
   if (code === 'not_tracked') return stateCard({ title: 'Token not tracked', body: e.message, kind: 'empty', actions: [picker, examples] });
   if (code === 'too_old') return stateCard({ title: 'That buy is too old', body: e.message, kind: 'empty', actions: [picker] });
@@ -592,6 +654,15 @@ function markNumbers(text, unitsOnly = false) {
 }
 // "made 12.00 USD already cashed out", "lost 137.95 USD on paper for what it still holds"
 const pnlWords = (x, what) => (x == null || !isFinite(x) ? `unknown ${what}` : `${x < 0 ? 'lost' : 'made'} ${fmtUsd(Math.abs(x))} ${what}`);
+// the realized part, then the paper part only for a wallet that still holds some (or whose balance is unknown);
+// an unknown figure is said plainly, never "unknown on paper"
+function unrealWords(y) {
+  const p = y.pnl;
+  const real = p.realizedUsd == null || !isFinite(p.realizedUsd) ? 'the amount already cashed out is unknown' : pnlWords(p.realizedUsd, 'already cashed out');
+  if (y.balance === 0) return `${real}, and it holds none now`;
+  if (p.unrealizedUsd == null || !isFinite(p.unrealizedUsd)) return `${real}; the result on paper for what it still holds is unknown`;
+  return `${real}, and ${pnlWords(p.unrealizedUsd, 'on paper for what it still holds')}`;
+}
 const canSell = r => { const st = wallet.state(); return !!(st.address && r.wallet && st.address === r.wallet && r.you && r.you.balanceRaw && BigInt(r.you.balanceRaw) > 0n); };
 
 function showResult(v, r, params, { example = false, intro = true } = {}) {
@@ -607,9 +678,11 @@ function showResult(v, r, params, { example = false, intro = true } = {}) {
     const q = new URLSearchParams({ w: String(params.w) });
     if (st.showBots) q.set('bots', '1');
     if (st.scenario !== scDefault) q.set('queue', st.scenario);
+    // the buy picked among several in the same minute stays in the link, or a reload opens another analysis
+    if (r.wallet && params.tx) q.set('tx', params.tx);
     history.replaceState(null, '', `${location.pathname}?${q}`);
   };
-  const url = () => location.origin + resultPath(r.wallet, r.mint, r.buy.minute, r.window.seconds);
+  const url = () => location.origin + resultPath(r.wallet, r.mint, r.buy.minute, r.window.seconds, params.tx);
   const dlgShare = $('#shareDlg'), dlgSell = $('#sellDlg');
   const share = () => openShare(dlgShare, r, { url: url() });
   const sell = () => openSell(dlgSell, r, { onDone: () => {} });
@@ -631,7 +704,7 @@ function showResult(v, r, params, { example = false, intro = true } = {}) {
   const drawTl = () => {
     tlSec.replaceChildren(
       h('div', { class: 'sec-head' }, h('div', {}, h('p', { class: 'kicker' }, 'Exit timeline'), h('h2', { id: 'tlH' }, 'When they sold, and for how much'),
-        h('p', {}, `The line is the price since ${r.wallet ? 'your buy' : 'that minute'}, as a multiple of ${r.wallet ? 'what you paid per token' : 'the price then'}. Each dot is a person who sold everything: how long they waited, and the average price they sold at on the same scale. Hover a dot for what they got back.`))),
+        h('p', {}, `The line is the price since ${r.wallet ? 'your buy' : 'that minute'}, as a multiple of ${r.wallet ? 'what you paid per token' : 'the price then'}. Each dot is a person who sold everything: how long they waited, and the average price they sold at on the same scale. Hover or tap a dot for what they got back.`))),
       h('div', { class: 'legend', style: { 'margin-bottom': '10px' } },
         h('span', { class: 'lg' }, h('i', { class: 'sw line' }), r.wallet ? 'Price, times your buy price' : 'Price, times the price that minute'),
         h('span', { class: 'lg' }, h('i', { class: 'sw ahead' }), 'Sold, came out ahead'),
@@ -661,7 +734,7 @@ function showResult(v, r, params, { example = false, intro = true } = {}) {
   const pulse = pulseCard(r, { example, auto: autoCheck });
   const returning = autoCheck || (!example && Date.now() / 1000 - (r.asOf || 0) > 3600);
   const layout = h('div', { class: 'layout' }, ...(returning ? [pulse, crowdSec.el, tlSec, qSec] : [crowdSec.el, tlSec, qSec, pulse]), tradeSection(r), tableSec, methodSection(r, example));
-  if (!example) saveCrowd(r, resultPath(r.wallet, r.mint, r.buy.minute, r.window.seconds));
+  if (!example) saveCrowd(r, resultPath(r.wallet, r.mint, r.buy.minute, r.window.seconds, params.tx));
   const sticky = h('div', { class: 'sticky on', role: 'region', 'aria-label': 'Quick actions' },
     h('button', { type: 'button', class: 'btn btn-line', onclick: share }, icon('share'), 'Share'));
   const sellSticky = h('button', { type: 'button', class: 'btn btn-sun', onclick: sell, hidden: !canSell(r) }, 'Sell now');
@@ -683,6 +756,7 @@ function showResult(v, r, params, { example = false, intro = true } = {}) {
 async function refreshExample(v, params) {
   const body = { mint: params.mint, minute: params.minute, window: params.w, refresh: true };
   if (params.wallet) body.wallet = params.wallet;
+  if (params.wallet && params.tx) body.buyTx = params.tx;
   const nv = newView();
   const shell = resultShell(params);
   app.replaceChildren(shell.el);
@@ -709,6 +783,9 @@ function answerCard(r, { example, canRefresh = example, share, sell, refresh }) 
   const crowdTile = (cls = '') => {
     if (c.medianExitMultiple == null) return tile("The crowd's median result", 'None sold', '', c.people ? 'Nobody we followed has sold everything yet.' : 'No people to compare with, only bots or nobody.', cls);
     const n = c.medianSellers ?? c.soldAll;
+    // two sellers: a median would describe neither, so each one's own result
+    const two = n === 2 ? twoSellersWords(c.sellerResults) : '';
+    if (two) return tile('What the 2 sellers got back', c.sellerResults.map(x => fmtMultiple(x.multiple)).join(' and '), '', `${two[0].toUpperCase() + two.slice(1)}. Two sellers are too few for a median.`, cls + ' tile-two');
     const ctx = [n < c.soldAll ? `Median of the ${plural(n, 'seller', 'sellers')} whose whole exit we saw; half were out ${durWith(c.medianMinutesToExit, 'within')}.` : `Half the sellers were out ${durWith(c.medianMinutesToExit, 'within')}.`];
     if (y && y.ifYouSoldWithThem && y.ifYouSoldWithThem.usd != null) ctx.push(` At that result your ${fmtUsd(y.usdIn)} would have come back as about ${fmtUsd(y.ifYouSoldWithThem.usd)}.`);
     return tile("The crowd's median result", fmtMultiple(c.medianExitMultiple), 'back', ctx.join(''), cls);
@@ -717,8 +794,8 @@ function answerCard(r, { example, canRefresh = example, share, sell, refresh }) 
     const paid = tile('You paid', usd(y.usdIn || r.buy.usd), 'USD', y.tokIn ? `for ${fmtTokens(y.tokIn)} ${sym}${r.window.seconds === 60 ? ' in this minute' : ' in this window'}` : null);
     if (y.fate === 'sold_all') {
       tiles.push(paid,
-        tile('You sold for', usd(y.usdOut), 'USD', `${y.minutesToExit != null ? durWith(y.minutesToExit, 'after') : ''}${y.timing === 'before' ? ', before most of the crowd' : y.timing === 'after' ? ', after most of the crowd' : y.timing === 'with' ? ', with the crowd' : ''}`),
-        y.ifYouHeld ? tile('Held to now', usd(y.ifYouHeld.usd), 'USD', `What that bag would sell for today: ${fmtSol(y.ifYouHeld.sol)}${y.ifYouHeld.estimate ? ' (rough estimate)' : ''}.`, 'hl') : tile('Held to now', 'unknown', '', 'We could not price that bag today.', 'hl'),
+        tile('You sold for', usd(y.usdOut), 'USD', `${y.minutesToExit != null ? durWith(y.minutesToExit, 'after') : ''}${y.timing === 'before' ? ', before most of the crowd' : y.timing === 'after' ? ', after most of the crowd' : y.timing === 'with' ? ', with the crowd' : ''}${y.mixedSales ? `${y.minutesToExit != null || y.timing ? '. ' : ''}One sale also included tokens from another buy, so this figure is our estimate` : ''}`),
+        y.ifYouHeld ? tile(y.ifYouHeld.capped ? 'Held to now, at most' : 'Held to now', usd(y.ifYouHeld.usd), 'USD', `What that bag would sell for today: ${fmtSol(y.ifYouHeld.sol)}${y.ifYouHeld.capped ? ', all the real money in the pool (Jupiter could not quote it)' : y.ifYouHeld.estimate ? ' (rough estimate)' : ''}.`, 'hl') : tile('Held to now', 'unknown', '', 'We could not price that bag today.', 'hl'),
         crowdTile());
     } else if (y.fate === 'holding' || y.fate === 'sold_part') {
       const sn = y.sellNow;
@@ -728,7 +805,14 @@ function answerCard(r, { example, canRefresh = example, share, sell, refresh }) 
       else if (sn && sn.usd != null) {
         const ch = y.usdIn ? (sn.usd / y.usdIn - 1) * 100 : null;
         const chWords = ch == null ? '' : ` ${ch < 0 ? 'Down' : 'Up'} ${fmtPct(Math.abs(ch), { sign: false })} from what you paid.`;
-        t2 = tile(y.fate === 'sold_part' ? 'The rest, if you sell now' : 'Worth if you sell now', usd(sn.usd), 'USD', `${fmtSol(sn.sol)}${sn.estimate ? ', rough estimate from the pool, likely low' : example ? ' (Jupiter quote at snapshot time)' : canRefresh ? ' (Jupiter quote when this was saved)' : ' (live quote)'}.${chWords}${!sn.estimate && sn.route && sn.route.length ? ` The sale goes through ${routeNames(sn.route)}.` : ''}`, 'hl');
+        // one short line in the tile; where the number comes from sits behind a single "?"
+        const when = example ? 'when this example was saved' : canRefresh ? 'when this was saved' : 'just now';
+        const via = sn.route && sn.route.length ? ` The sale goes through ${routeNames(sn.route)}.` : '';
+        const src = sn.estimate
+          ? (sn.capped ? term(`${fmtSol(sn.sol)}, all the pool has`, null, ['At most', `${fmtSol(sn.sol)} is all the real ${sn.poolQuote || 'SOL'} in the pool, the most it could ever pay. ${sn.reason === 'no route' ? 'Jupiter could not route this sale' : 'Jupiter did not answer'}, so the sale may pay much less or not go through.`])
+            : term(`${fmtSol(sn.sol)}, rough estimate`, null, ['Rough estimate', sn.reason === 'no route' ? `${fmtSol(sn.sol)} is a rough estimate from the pool. Jupiter found no route for this sale, so it may not go through.` : `${fmtSol(sn.sol)} is a rough estimate from the pool, likely low. Jupiter did not answer.`]))
+          : term(`${fmtSol(sn.sol)} from Jupiter`, null, ['Jupiter sell quote', `${fmtSol(sn.sol)} is what Jupiter, the trading service most Solana wallets use, quoted for this bag ${when}.${via}`]);
+        t2 = tile(`${y.fate === 'sold_part' ? 'The rest, if you sell now' : 'Worth if you sell now'}${sn.capped ? ', at most' : ''}`, usd(sn.usd), 'USD', [chWords.trim(), chWords ? ' ' : '', src], 'hl');
       }
       else t2 = tile('Worth if you sell now', 'unknown', '', 'We could not get a quote right now.', 'hl');
       tiles.push(paid, t2, crowdTile('wide'));
@@ -813,10 +897,12 @@ function crowdSection(v, r, st, writeUrl, intro) {
     const H = list.filter(i => i.group === 'holding').map(i => i.w);
     const val = H.reduce((a, w) => a + (w.sellNowUsd || 0), 0);
     const estN = H.filter(w => w.sellNowEstimate).length;
-    subs.holding = H.length ? `worth about ${fmtUsd(val)} now${estN ? (estN === H.length ? ' (estimated)' : ' (partly estimated)') : ''}` : '';
+    // with You in this cluster the sum is the others' bags only, and says so (your own bag is in the answer card)
+    const est = estN ? (estN === H.length ? ' (estimated)' : ' (partly estimated)') : '';
+    subs.holding = H.length ? (youGroup === 'holding' ? `the other ${fmtInt(H.length)} hold about ${fmtUsd(val)}${est}` : `worth about ${fmtUsd(val)} now${est}`) : '';
     const N = list.filter(i => i.group === 'neutral').map(i => i.w);
     const moved = N.filter(w => w.fate === 'moved').length, partSeen = N.filter(w => w.fate === 'sold_all' && w.exitSeenPartly).length;
-    subs.neutral = N.length ? [moved ? `${moved} moved` : '', partSeen ? `${partSeen} sold, partly seen` : '', N.length - moved - partSeen ? `${N.length - moved - partSeen} unclear` : ''].filter(Boolean).join(', ') : '';
+    subs.neutral = N.length ? [moved ? `${moved} moved` : '', partSeen ? `${partSeen} sold, but we saw only part of it` : '', N.length - moved - partSeen ? `${N.length - moved - partSeen} unclear` : ''].filter(Boolean).join(', ') : '';
     return subs;
   };
   const drawLegend = list => {
@@ -892,7 +978,7 @@ function tradeSection(r) {
   const nowLine = y.balance != null ? `This wallet holds ${fmtTokens(y.balance)} ${sym} on chain right now.` : 'We could not read the balance on Solana.';
   list.append(h('li', { class: 'now' }, h('span', { class: 'h' }, 'Now'), h('span', { class: 'meta' }, nowLine),
     y.activeTrader ? h('span', { class: 'meta' }, `This wallet trades ${sym} a lot (${plural(y.trades, 'trade', 'trades')}), so we call it an active trader.`) : null,
-    y.pnl ? h('span', { class: 'meta' }, `CoinGecko profit and loss over all its ${sym} trades (${plural(y.pnl.buyCount || 0, 'buy', 'buys')} and ${plural(y.pnl.sellCount || 0, 'sell', 'sells')}): ${pnlWords(y.pnl.realizedUsd, 'already cashed out')}, and ${pnlWords(y.pnl.unrealizedUsd, 'on paper for what it still holds')}.`) : null));
+    y.pnl ? h('span', { class: 'meta' }, `CoinGecko profit and loss over all its ${sym} trades (${plural(y.pnl.buyCount || 0, 'buy', 'buys')} and ${plural(y.pnl.sellCount || 0, 'sell', 'sells')}): ${unrealWords(y)}.`) : null));
   sec.append(list, h('div', { class: 'attr' }, h('span', {}, 'Trades and profit and loss from CoinGecko.'), cgLink()));
   return sec;
   function sellRow(s) { return h('li', {}, h('span', { class: 'meta' }, timeEl(s.t), `: ${fmtTokens(s.tokens)} ${sym} for ${fmtUsd(s.usd)}`), addrEl(s.tx, { kind: 'tx', label: 'sell transaction' })); }
@@ -901,19 +987,21 @@ function tradeSection(r) {
 function methodSection(r, example) {
   const c = r.crowd;
   const dl = h('dl', {},
-    // your local time first (as in the answer card), UTC in brackets
-    h('dt', {}, 'Window'), h('dd', {}, `${fmtLocal(r.window.from, { seconds: true, year: true })} to ${fmtLocal(r.window.to, { seconds: true }).replace(/^.*?, /, '')} ${zoneName(r.window.from)} (${fmtUtc(r.window.from, { seconds: true })} to ${fmtUtc(r.window.to, { seconds: true }).replace(/^.*?, \d{4}, /, '')}), ${r.window.seconds} seconds`),
+    // your local time first (as in the answer card), UTC in brackets unless the local time already is UTC
+    h('dt', {}, 'Window'), h('dd', {}, new Date(r.window.from * 1000).getTimezoneOffset() === 0 && new Date(r.window.to * 1000).getTimezoneOffset() === 0
+      ? `${fmtUtc(r.window.from, { seconds: true })} to ${fmtUtc(r.window.to, { seconds: true }).replace(/^.*?, \d{4}, /, '')}, ${r.window.seconds} seconds`
+      : `${fmtLocal(r.window.from, { seconds: true, year: true })} to ${fmtLocal(r.window.to, { seconds: true }).replace(/^.*?, /, '')} ${zoneName(r.window.from)} (${fmtUtc(r.window.from, { seconds: true })} to ${fmtUtc(r.window.to, { seconds: true }).replace(/^.*?, \d{4}, /, '')}), ${r.window.seconds} seconds`),
     h('dt', {}, 'Crowd'), h('dd', {}, `${plural(c.size, 'wallet', 'wallets')} bought besides ${r.wallet ? 'you' : 'nobody else'}`.replace(' besides nobody else', '') + `. Followed ${fmtInt(c.followed)}${c.sampled ? ', a fixed random sample' : ''}: ${plural(c.people, 'person', 'people')} and ${plural(c.bots, 'bot-like wallet', 'bot-like wallets')}${c.routers ? ` (${c.routers} of them only passed the token through within seconds)` : ''}.`),
     h('dt', {}, 'Data as of'), h('dd', {}, timeEl(r.asOf), example ? ' (saved snapshot)' : ''),
     r.queue?.lastUpdatedAt ? h('dt', {}, 'Holder list') : null, r.queue?.lastUpdatedAt ? h('dd', {}, 'updated ', timeEl(Date.parse(r.queue.lastUpdatedAt) / 1000)) : null,
     r.usage ? h('dt', {}, 'This run used') : null, r.usage ? h('dd', {}, `${fmtInt(r.usage.cgCalls)} new CoinGecko calls (${fmtInt(r.usage.cached)} answered from cache), ${fmtInt(r.usage.heliusCalls)} Solana reads, ${fmtInt(r.usage.jupiterCalls || 0)} Jupiter quotes`) : null,
     h('dt', {}, 'Pools'), h('dd', {}, r.pools.length ? r.pools.filter(p => (p.quote === 'SOL' ? p.quoteBalance >= 0.00005 : p.quoteBalance >= 0.005)).map(p => `${p.name || p.dex}: ${p.quote === 'SOL' ? fmtSol(p.quoteBalance) : fmtUsd(p.quoteBalance)}`).join('; ') || 'no money left in its pools' : 'no SOL, USDC or USDT pool'));
   const rules = h('ul', {},
-    h('li', {}, 'The bag is what a wallet bought in this window. It "sold everything" when its sales took at least 98% of that bag; a later buy counts as a new bag and is ignored.'),
+    h('li', {}, 'The bag is what a wallet bought in this window. It "sold everything" when its sales took at least 98% of that bag; a later buy counts as a new bag and is ignored. Every sale after the buy is credited to this bag first, before any tokens the wallet held from older buys or bought again later, so when a sale mixes them the figures are our count, not the only possible one.'),
     h('li', {}, '"Out after" runs from the wallet\'s own first buy in this window to the sale that closed its bag. Medians leave out sellers whose sales we saw only in part.'),
     h('li', {}, '"Came out ahead" means what it got back, plus what it still holds at a live sell quote (or, for the smaller bags beyond the 12 largest, an estimate marked as one), is more than it paid. A seller whose sales we saw only in part is put with "moved or unclear".'),
     h('li', {}, 'Bot-like wallets are counted apart from people: 60 or more trades in this token, more than 20 in their first 10 minutes, a sale of the token in the window before their first buy there (tokens held from before, traded both ways at once), or two or more buys and two or more sales inside the window or its first 2 minutes. So are wallets that only passed the token through: they bought and sold it in the same transaction (an arbitrage between two pools, or a swap routed through this token), or within seconds through a pool of another token, so their "paid" would count the same tokens twice.'),
-    h('li', {}, 'Sell values come from Jupiter quotes: only real SOL and USDC in the pools can come out. Never from market cap. In the exit queue, what your bag gets after others sell is modelled on one pool curve fitted to two live quotes past the holders ahead, and never more than the real money left in the pools after them.'),
+    h('li', {}, 'Sell values come from Jupiter quotes: only real SOL and USDC in the pools can come out. Never from market cap. In the exit queue, what your bag gets after others sell is modelled on one pool curve fitted to live quotes past the holders ahead. When those quotes are too noisy to fit (selling more pays less), it comes from a rough model of the money in each pool and is marked as a rough estimate. It is never more than the real money left in the pools after them, and the pools are called empty for you only when they keep under 2 percent of that money.'),
     h('li', {}, 'Tokens held outside a wallet\'s main token account read as zero, so some "moved or unclear" wallets may still hold.'),
     ...(r.notes || []).map(n => h('li', {}, n)));
   return h('section', { class: 'card method', 'aria-labelledby': 'methodH' },
@@ -934,6 +1022,7 @@ function crowdTable(r) {
     ['trades', 'Trades', w => w.trades ?? 0, true],
   ];
   const sort = { key: 'fate', dir: 1 };
+  const PAGE = 10;
   const tbody = h('tbody');
   const ths = COLS.map(([k, t, , num]) => {
     const b = h('button', { type: 'button' }, t, h('span', { class: 'ar', 'aria-hidden': 'true' }));
@@ -954,7 +1043,8 @@ function crowdTable(r) {
       if (k === sort.key) { th.setAttribute('aria-sort', sort.dir > 0 ? 'ascending' : 'descending'); th.querySelector('.ar').textContent = sort.dir > 0 ? '↑' : '↓'; }
       else { th.removeAttribute('aria-sort'); th.querySelector('.ar').textContent = ''; }
     });
-    tbody.replaceChildren(...rows.map(w => h('tr', {},
+    // on a phone the cards past the first 10 wait behind "Show all" (styles.css .ct.paged)
+    tbody.replaceChildren(...rows.map((w, i) => h('tr', { class: i >= PAGE ? 'more' : null },
       h('td', { class: 'w', 'data-label': 'Wallet' }, addrEl(w.address, { label: 'wallet address' })),
       h('td', { 'data-label': 'What they did' }, h('span', { class: 'fate-cell' }, h('i', { class: `sw ${groupOf(w)}${w.botLike ? ' sq' : ''}` }), short(w))),
       h('td', { class: 'num', 'data-label': 'Paid' }, paidGot(w)[0]),
@@ -967,11 +1057,14 @@ function crowdTable(r) {
   sel.value = sort.key;
   sel.addEventListener('change', () => { const col = COLS.find(cc => cc[0] === sel.value); sort.key = sel.value; sort.dir = col[3] ? -1 : 1; draw(); });
   draw();
+  const table = h('table', { class: 'ct' + (rows.length > PAGE ? ' paged' : ''), 'aria-labelledby': 'tblH' }, h('caption', { class: 'sr-only' }, 'Every followed wallet. Column headers sort the table.'), h('thead', {}, h('tr', {}, ...ths)), tbody);
+  const showAll = h('button', { type: 'button', class: 'btn btn-line show-all', onclick: () => { table.classList.remove('paged'); showAll.remove(); } }, `Show all ${rows.length}`);
   const details = h('details', { class: 'tbl-details' },
     h('summary', {}, h('div', {}, h('p', { class: 'kicker' }, 'Every wallet'), h('h2', { id: 'tblH' }, `The crowd as a table (${rows.length})`)), h('span', { class: 'chev', 'aria-hidden': 'true' }, icon('down'))),
     h('div', { class: 'tbl-wrap' },
       h('div', { class: 'mobile-sort' }, h('span', {}, 'Sort by'), sel),
-      h('table', { class: 'ct', 'aria-labelledby': 'tblH' }, h('caption', { class: 'sr-only' }, 'Every followed wallet. Column headers sort the table.'), h('thead', {}, h('tr', {}, ...ths)), tbody),
+      table,
+      rows.length > PAGE ? showAll : null,
       h('div', { class: 'attr' }, h('span', {}, `Wallets not followed (${r.crowd.notFollowed.length}) are left out of this table. Values in USD.`), cgLink())));
   return h('section', { class: 'card', 'aria-labelledby': 'tblH' }, details);
 }
@@ -999,13 +1092,25 @@ async function renderTop(mint) {
       h('p', { class: 'lede' }, 'Paste a Solana token. We find the minute it traded at its highest price, then show everyone who bought in that minute and what each one did next.')),
     h('div', { class: 'top-form' }, form, err),
     body));
-  if (!mint) return;
+  if (!mint) {
+    // one click to try it: the tokens of the examples on the home page
+    let list = [];
+    try { ({ data: list } = await api('/api/examples')); } catch { list = []; }
+    if (!alive(v)) return;
+    const seen = new Set();
+    const toks = (list || []).filter(e => e.mint && !seen.has(e.mint) && seen.add(e.mint));
+    if (toks.length) body.replaceChildren(h('div', { class: 'top-try' }, h('p', { class: 'muted' }, 'Or try one of the tokens from the examples:'),
+      h('div', { class: 'top-try-list' }, ...toks.map(e => h('a', { class: 'btn btn-line', href: `/top?mint=${e.mint}`, 'data-nav': true }, tokImg(e.image, e.symbol, 'tok-img sm'), `Who bought the top of ${e.symbol || 'this token'}`)))));
+    return;
+  }
   if (!isAddr(mint)) { body.replaceChildren(stateCard({ title: 'That is not a token address', body: 'A Solana token address is 32 to 44 letters and numbers.', kind: 'err' })); return; }
   body.replaceChildren(h('p', { class: 'load-note', role: 'status' }, h('span', { class: 'spin', 'aria-hidden': 'true' }), 'Reading its price candles from CoinGecko...'), h('div', { class: 'sk', style: { height: '220px', 'border-radius': '20px' } }));
   let d;
   try { ({ data: d } = await api(`/api/token/${mint}/peak`)); } catch (e) {
     if (!alive(v)) return;
-    body.replaceChildren(stateCard({ title: e.code === 'not_tracked' ? 'Token not tracked' : e.code === 'no_candles' ? 'No price history' : e.status === 429 ? 'Please wait a little' : 'We could not find the top', body: e.message, kind: e.code === 'not_tracked' || e.code === 'no_candles' ? 'empty' : 'err', actions: [linkBtn('/', 'See the examples')] }));
+    // a refused lookup gets the same clock card and timed "Try again" as the picker
+    if (e.status === 429 || e.code === 'rate') { body.replaceChildren(rateCard(e, () => renderTop(mint), linkBtn('/', 'See the examples', 'btn btn-sun'))); return; }
+    body.replaceChildren(stateCard({ title: e.code === 'not_tracked' ? 'Token not tracked' : e.code === 'no_candles' ? 'No price history' : 'We could not find the top', body: e.message, kind: e.code === 'not_tracked' || e.code === 'no_candles' ? 'empty' : 'err', actions: [linkBtn('/', 'See the examples')] }));
     return;
   }
   if (!alive(v)) return;
@@ -1013,7 +1118,9 @@ async function renderTop(mint) {
   setTitle(`Who bought the top of ${sym}`);
   const pk = d.peak;
   const open = (w, cls, text) => { const b = h('button', { type: 'button', class: cls }, text, icon('arrow')); b.addEventListener('click', () => go(resultPath(null, mint, pk.minute, w), { run: true })); return b; };
-  const tile = (label, val, ctx, cls = '') => h('div', { class: 'tile ' + cls }, h('span', { class: 'lbl' }, label), h('span', { class: 'val' }, val), ctx ? h('span', { class: 'ctx' }, ctx) : null);
+  // a price is its number with the unit beside it, never wrapped onto a line of its own
+  const priceVal = x => { const t = fmtPrice(x); return t.endsWith(' USD') ? [h('span', { class: 'num' }, t.slice(0, -4)), h('small', {}, 'USD')] : [t]; };
+  const tile = (label, val, ctx, cls = '') => h('div', { class: 'tile ' + cls }, h('span', { class: 'lbl' }, label), h('span', { class: 'val' }, ...val), ctx ? h('span', { class: 'ctx' }, ctx) : null);
   const drop = pk.multipleNow != null ? (1 - pk.multipleNow) * 100 : null;
   body.replaceChildren(h('section', { class: 'card answer top-card rise', 'aria-labelledby': 'topH' },
     h('div', { class: 'answer-grid' },
@@ -1021,10 +1128,10 @@ async function renderTop(mint) {
         h('div', { class: 'r-tok' }, tokImg(d.token.image, sym), h('div', { style: { 'min-width': '0' } }, h('h2', { id: 'topH' }, sym), h('div', { class: 'nm' }, d.token.name && d.token.name !== sym ? d.token.name : 'Solana token'))),
         h('p', { class: 'lead top-lead' }, `${sym} traded at its highest price in the minute of `, timeEl(pk.minute), '.', pk.multipleNow != null ? ` A 100 USD buy at that minute's close is worth about ${fmtUsd(100 * pk.multipleNow)} at today's price.` : ''),
         h('div', { class: 'actions' }, open(60, 'btn btn-sun', 'See who bought the top'), open(300, 'btn btn-line', 'Use the 5 minutes around it')),
-        h('p', { class: 'small muted' }, 'Running it reads live trades from CoinGecko and balances from Solana, and takes about a minute.')),
+        h('p', { class: 'small muted top-help' }, 'Running it reads live trades from CoinGecko and balances from Solana, and takes about a minute.')),
       h('div', { class: 'tiles price-tiles' },
-        tile('Highest price', fmtPrice(pk.high), `Close of that minute: ${fmtPrice(pk.close)}.`),
-        tile('Price today', fmtPrice(d.token.priceUsd), pk.multipleNow != null ? `${fmtMultiple(pk.multipleNow)} of that close${drop != null && drop > 0 ? `, down ${fmtPct(drop, { sign: false })}` : ''}.` : null, 'hl'))),
+        tile('Highest price', priceVal(pk.high), `Close of that minute: ${fmtPrice(pk.close)}.`),
+        tile('Price today', priceVal(d.token.priceUsd), pk.multipleNow != null ? `${fmtMultiple(pk.multipleNow)} of that close${drop != null && drop > 0 ? `, down ${fmtPct(drop, { sign: false })}` : ''}.` : null, 'hl'))),
     h('div', { class: 'attr' }, h('span', {}, 'Candles of its most traded pool, searched back to ', timeEl(d.firstTradeHour), ' (up to 180 days), then the minutes of the highest hour. Address: '), addrEl(mint, { kind: 'token', label: 'token address' }), cgLink())));
 }
 
@@ -1069,7 +1176,8 @@ function renderHow() {
       h('li', {}, 'Big crowds are sampled at random with a fixed seed; the page always says how many we followed.'),
       h('li', {}, 'The holder list is CoinGecko beta data, top 40 only, updated about every 30 minutes.'),
       h('li', {}, 'Buys older than 180 days are not supported yet.'),
-      h('li', {}, 'The bot rule is a simple count of trades; a busy human can look like a bot.'),
+      h('li', {}, 'Sales are credited to the bag from your minute before any older tokens of the same wallet, so a sale that mixes them is split by our count.'),
+      h('li', {}, 'The bot rule is a heuristic based on how often and how fast a wallet trades; a busy human can look like a bot.'),
       h('li', {}, 'Trades are credited to the wallet that signed them. Aggregators and smart wallets can make a bag look "moved".')),
     h('p', { class: 'attr' }, h('span', {}, 'Not financial advice.'), cgLink())));
 }

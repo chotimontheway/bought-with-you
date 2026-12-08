@@ -1,22 +1,24 @@
 // Exit timeline: one axis. X is time since the buy minute (log), Y is the price as a multiple of the buy
-// price (log2) with 1x drawn stronger. Each person who sold everything is a dot at (time held, the average price
+// price (log2) with 1x drawn stronger. Each person who sold everything is a dot at (when the bag closed, the average price
 // they sold at as a multiple of the same buy price), so dots and line share one scale; what they got back for
 // what they paid is in the tooltip. Direct labels pick, from a few spots, the one that covers the fewest dots
 // and the least of the price line, and carry a paper coloured halo.
-import { s, h, showTip, hideTip, fmtMultiple, fmtDuration, durWith, fmtLocal, fmtUsd, plural, announce } from './ui.js';
+import { s, h, showTip, hideTip, fmtMultiple, fmtDuration, durWith, fmtLocal, fmtUsd, plural, announce, TIME_TICKS } from './ui.js';
 import { groupOf, fateWords, walletLine } from './crowd.js';
 
-const X_TICKS = [[60, '1 min'], [300, '5 min'], [900, '15 min'], [3600, '1 hour'], [21600, '6 hours'], [86400, '1 day'], [604800, '7 days'], [2592000, '30 days'], [7776000, '90 days']];
-const Y_TICKS = [0.001, 0.01, 0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10, 20, 50, 100, 1000];
+const X_TICKS = TIME_TICKS;
+const Y_TICKS = [0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10, 20, 50, 100, 1000];
 // the time axis starts here (seconds after the buy minute): the buy marker and the first candle sit at it
 const TL_START = 15;
-const fmtTick = v => `${+v.toFixed(v >= 10 ? 0 : 2)}x`;
+// small ticks keep their digits (0.005x, never 0x)
+export const fmtTick = v => `${+v.toFixed(v >= 10 ? 0 : v >= 0.01 ? 2 : 3)}x`;
 // a price line gap longer than this (seconds) is left open rather than drawn as a straight stretch
 const GAP = 3 * 3600;
 const textW = t => t.length * 7.6;
 // y ticks: the round values in range; when fewer than 3, ticks evenly spaced on the log scale; then any tick
-// closer than 14 px to one already kept (1x first) is dropped
-export function yTicks(yLo, yHi, Y) {
+// closer than 14 px to one already kept (1x first) is dropped. When the data (dataMin) runs below the lowest
+// tick kept, the round tick at or under it is added, so the low values can be read off the axis.
+export function yTicks(yLo, yHi, Y, dataMin = null) {
   const inRange = v => Math.log2(v) >= yLo && Math.log2(v) <= yHi;
   let yt = Y_TICKS.filter(inRange);
   if (yt.length > 6) yt = yt.filter((v, i) => v === 1 || i % 2 === 0);
@@ -29,7 +31,23 @@ export function yTicks(yLo, yHi, Y) {
   }
   const kept = [];
   for (const v of [...yt].sort((a, b) => (a === 1 ? -1 : b === 1 ? 1 : 0))) if (kept.every(k => Math.abs(Y(k) - Y(v)) >= 14)) kept.push(v);
+  if (dataMin > 0 && kept.length && Math.min(...kept) > dataMin) {
+    const low = [...Y_TICKS].reverse().find(v => v <= dataMin && inRange(v));
+    if (low != null) {
+      // it wins over a tick too close above it (never over 1x)
+      for (let i = kept.length - 1; i >= 0; i--) if (kept[i] !== 1 && Math.abs(Y(kept[i]) - Y(low)) < 14) kept.splice(i, 1);
+      if (kept.every(k => Math.abs(Y(k) - Y(low)) >= 14)) kept.push(low);
+    }
+  }
   return kept.sort((a, b) => a - b);
+}
+// The low end of the y axis: a little under the data, and down to the round tick just under the data minimum
+// when that costs at most about half a step (so that tick can be drawn).
+export function yLowOf(dataMin) {
+  let yLo = Math.log2(dataMin * 0.85);
+  const low = [...Y_TICKS].reverse().find(v => v <= dataMin);
+  if (low != null && Math.log2(low) < yLo && Math.log2(low) > yLo - 1.2) yLo = Math.log2(low) - 0.08;
+  return yLo;
 }
 // the price series split where candles are missing for longer than GAP
 export function segmentsOf(series) {
@@ -43,16 +61,24 @@ export function segmentsOf(series) {
   return out;
 }
 
+// When a wallet's bag closed, in seconds after the buy minute: the same clock as the price line. A wallet's own
+// time held counts from its own first buy, which can be up to a window away from the buy minute, so the dot is
+// placed by the time of the sale (time held stays in the tooltip). Old results without the sale time fall back
+// to the time held.
+export const sellAt = (w, minute) => (w.endT != null ? w.endT - minute : w.minutesToExit * 60);
+
 export function drawTimeline(host, r, { showBots = false } = {}) {
   const minute = r.buy.minute;
+  const at = w => sellAt(w, minute);
   const nowSec = Math.max(60, r.asOf - minute);
   const series = (r.price?.series || []).filter(p => p[0] >= minute && p[1] > 0).map(p => [Math.max(TL_START, p[0] - minute), p[1], p[0]]);
   // the average sale price per token, as a multiple of the buy price the line uses; their own return if unknown
   const base = r.price?.buyPriceUsd;
   const yOf = w => (base > 0 && w.tokOut > 0 && w.usdOut > 0 ? (w.usdOut / w.tokOut) / base : w.exitMultiple);
-  const sellers = r.crowd.wallets.filter(w => (showBots || !w.botLike) && w.fate === 'sold_all' && w.minutesToExit != null && w.exitMultiple > 0 && yOf(w) > 0);
+  const sellers = r.crowd.wallets.filter(w => (showBots || !w.botLike) && w.fate === 'sold_all' && w.minutesToExit != null && isFinite(at(w)) && w.exitMultiple > 0 && yOf(w) > 0);
   const you = r.you && r.you.fate === 'sold_all' && r.you.minutesToExit != null && r.you.exitMultiple > 0 && yOf(r.you) > 0 ? r.you : null;
-  const med = r.crowd.medianMinutesToExit;
+  // the median exit line needs 3 or more sellers: the median of two describes neither (each dot says it then)
+  const med = (r.crowd.medianSellers ?? r.crowd.soldAll ?? 0) >= 3 ? r.crowd.medianMinutesToExit : null;
 
   const wrap = h('div', { class: 'tl-stage' });
   host.append(wrap);
@@ -73,10 +99,12 @@ export function drawTimeline(host, r, { showBots = false } = {}) {
     const H = W < 640 ? 220 : 280;
     // the right margin fits the "Now" label, which sits right of the line's end point
     const nowText = r.price?.now > 0 ? `Now ${fmtMultiple(r.price.now)}` : '';
-    const m = { t: 34, r: Math.max(W < 640 ? 44 : 70, nowText ? textW(nowText) + 22 : 0), b: 30, l: 48 };
+    // on phones the "Now" label goes above or below its point instead, so the plot keeps the full width
+    const narrowPlot = W < 640;
+    const m = { t: 34, r: narrowPlot ? 18 : Math.max(70, nowText ? textW(nowText) + 22 : 0), b: 30, l: 48 };
     const pw = W - m.l - m.r, ph = H - m.t - m.b;
-    const xs = [nowSec, ...sellers.map(w => Math.max(30, w.minutesToExit * 60)), ...series.map(p => p[0])];
-    if (you) xs.push(you.minutesToExit * 60);
+    const xs = [nowSec, ...sellers.map(w => Math.max(30, at(w))), ...series.map(p => p[0])];
+    if (you) xs.push(Math.max(30, at(you)));
     const xMax = Math.max(...xs) * 1.04;
     // the axis starts at 15 s, the buy marker sits there, and exits under 30 s are drawn at 30 s: so the
     // marker never hides the fastest sellers
@@ -84,14 +112,15 @@ export function drawTimeline(host, r, { showBots = false } = {}) {
     const ys = [1, ...series.map(p => p[1]), ...sellers.map(yOf)];
     if (r.price?.now > 0) ys.push(r.price.now);
     if (you) ys.push(yOf(you));
-    const yLo = Math.log2(Math.min(...ys) * 0.85), yHi = Math.log2(Math.max(...ys) * 1.18);
+    const yMin = Math.min(...ys);
+    const yLo = yLowOf(yMin), yHi = Math.log2(Math.max(...ys) * 1.18);
     const X = v => m.l + (Math.log10(Math.max(xMin, v)) - Math.log10(xMin)) / (Math.log10(xMax) - Math.log10(xMin)) * pw;
     const Y = v => m.t + (1 - (Math.log2(v) - yLo) / (yHi - yLo)) * ph;
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
     svg.replaceChildren();
 
     // grid + y ticks
-    const yt = yTicks(yLo, yHi, Y);
+    const yt = yTicks(yLo, yHi, Y, yMin);
     const g = s('g', { 'aria-hidden': 'true' });
     for (const v of yt) {
       g.append(s('line', { x1: m.l, x2: m.l + pw, y1: Y(v), y2: Y(v), class: v === 1 ? 'base-line' : 'grid-line' }));
@@ -117,14 +146,14 @@ export function drawTimeline(host, r, { showBots = false } = {}) {
     }
 
     // where each seller dot lands, so the labels can stay off them. Exits under 30 s share one x, so they are
-    // spread a few pixels apart around it (they are all "within 30 s") and get a small label
-    const fast = sellers.filter(w => w.minutesToExit * 60 <= 30);
+    // spread a few pixels apart around it (they were all out by 30 s, some even before the buy minute) and get a small label
+    const fast = sellers.filter(w => at(w) <= 30);
     const fastIdx = new Map(fast.map((w, i) => [w, i]));
     // the spread starts clear of the "You bought" marker (halo 7 px, dot 4.5 px), so the dots can be seen
     const fastFrom = Math.max(X(30) - (fast.length - 1) * 3.5, X(xMin) + 16);
-    const dotX = w => fastIdx.has(w) ? fastFrom + fastIdx.get(w) * 7 : X(w.minutesToExit * 60);
+    const dotX = w => fastIdx.has(w) ? fastFrom + fastIdx.get(w) * 7 : X(at(w));
     const dotPts = sellers.map(w => [dotX(w), Y(yOf(w))]);
-    if (you) dotPts.push([X(you.minutesToExit * 60), Y(yOf(you))]);
+    if (you) dotPts.push([X(Math.max(30, at(you))), Y(yOf(you))]);
     const taken = [];
     // the price line as points every few pixels (hour candles are far apart, so the vertices alone miss segments)
     const linePts = [];
@@ -147,8 +176,11 @@ export function drawTimeline(host, r, { showBots = false } = {}) {
       const near = ([px, py], r) => px > x0 - r && px < x1 + r && py > y0 - r && py < y1 + r;
       const clash = taken.filter(b => x0 < b[2] + 4 && x1 > b[0] - 4 && y0 < b[3] + 2 && y1 > b[1] - 2).length;
       // a label on another label is never wanted; a label on a dot or on the line is worse than one a little further away
-      return clash * 1000 + dotPts.filter(p => near(p, 7)).length * 30 + linePts.filter(p => near(p, 3)).length * 8 + Math.abs(y - (spotBase ?? y)) / 40;
+      // a label across the median rule is hard to read: the rule runs through the words
+      const onRule = medX != null && x0 - 3 < medX && x1 + 3 > medX ? 1 : 0;
+      return clash * 1000 + onRule * 60 + dotPts.filter(p => near(p, 7)).length * 30 + linePts.filter(p => near(p, 3)).length * 8 + Math.abs(y - (spotBase ?? y)) / 40;
     };
+    const medX = med != null ? X(Math.max(30, med * 60)) : null;
     let spotBase = null;
     const place = (x, y, t, spots) => {
       let best = null;
@@ -172,7 +204,11 @@ export function drawTimeline(host, r, { showBots = false } = {}) {
     // "You bought" at the start, on the 1x row: its label stays next to the marker (right of it, just above or
     // just below), and the marker is drawn after the seller dots so they never cover it
     const bx = X(xMin), by = Y(1);
-    const bt = r.wallet ? 'You bought' : 'The minute';
+    let bt = r.wallet ? 'You bought' : 'The minute';
+    // on a narrow plot the median rule can run through the label at every spot (they all start 12 px right of
+    // the marker): then the short "You", which the legend names too, sits clear of it
+    const crosses = t => medX != null && bx + 12 - 3 < medX && bx + 12 + textW(t) + 3 > medX;
+    if (r.wallet && crosses(bt) && !crosses('You')) bt = 'You';
     const bp = place(bx, by, bt, [[12, -10], [12, 18], [12, -24], [12, 32], [12, -40], [12, 48]]);
 
     // seller dots
@@ -188,9 +224,9 @@ export function drawTimeline(host, r, { showBots = false } = {}) {
     svg.append(dg);
     const narrow = W < 640;
     fastNote.hidden = !(narrow && fast.length >= 2);
-    if (narrow && fast.length >= 2) fastNote.textContent = `${fast.length} sellers were out within 30 seconds. Their dots sit side by side just right of the ${r.wallet ? '"You bought"' : '"The minute"'} marker.`;
+    if (narrow && fast.length >= 2) fastNote.textContent = `${fast.length} sellers were out by 30 seconds after the buy minute. Their dots sit side by side just right of the ${r.wallet ? '"You bought"' : '"The minute"'} marker.`;
     if (fast.length >= 2 && !narrow) {
-      const ft = `${fast.length} sold within 30 s`;
+      const ft = `${fast.length} sold by 30 s`;
       const fy = Math.min(...fast.map(w => Y(yOf(w)))), fyMax = Math.max(...fast.map(w => Y(yOf(w))));
       // centred on the spread of dots it names (not on the 30 s mark, which can sit left of them)
       const fx = fastFrom + (fast.length - 1) * 3.5;
@@ -217,12 +253,14 @@ export function drawTimeline(host, r, { showBots = false } = {}) {
       const prev = corners.length > 1 ? corners[Math.max(0, corners.length - 4)] : null;
       const fromAbove = prev ? prev[1] < ny : false;
       // right of the end point first (the plot keeps a margin for it), then around it
-      const side = fromAbove ? [[10, 4], [10, 20], [10, -12], [-10, 22, 'end'], [-10, -12, 'end'], [-10, 38, 'end'], [-10, -28, 'end']] : [[10, 4], [10, -12], [10, 20], [-10, -12, 'end'], [-10, 22, 'end'], [-10, -28, 'end'], [-10, 38, 'end'], [-10, -44, 'end']];
+      const side = narrowPlot
+        ? (fromAbove ? [[4, 22, 'end'], [4, -12, 'end'], [-8, 38, 'end'], [-8, -28, 'end'], [-10, 4, 'end']] : [[4, -12, 'end'], [4, 22, 'end'], [-8, -28, 'end'], [-8, 38, 'end'], [-10, 4, 'end']])
+        : fromAbove ? [[10, 4], [10, 20], [10, -12], [-10, 22, 'end'], [-10, -12, 'end'], [-10, 38, 'end'], [-10, -28, 'end']] : [[10, 4], [10, -12], [10, 20], [-10, -12, 'end'], [-10, 22, 'end'], [-10, -28, 'end'], [-10, 38, 'end'], [-10, -44, 'end']];
       const np = place(nx, ny, nt, side);
       svg.append(s('text', { x: np.x, y: np.y, class: 'dir-label', 'text-anchor': np.anchor, 'aria-hidden': 'true' }, nt));
     }
     if (you) {
-      const ux = X(you.minutesToExit * 60), uy = Y(yOf(you));
+      const ux = X(Math.max(30, at(you))), uy = Y(yOf(you));
       svg.append(s('circle', { cx: ux, cy: uy, r: 9, class: 'you-halo', 'aria-hidden': 'true' }), s('circle', { cx: ux, cy: uy, r: 5, class: 'you-dot', 'aria-hidden': 'true' }));
       const sp = place(ux, uy, 'You sold', [[12, 18], [12, -12], [-12, 18, 'end'], [-12, -12, 'end'], [0, 26, 'middle'], [0, -16, 'middle'], [12, 34], [12, -28], [-12, 34, 'end'], [-12, -28, 'end']]);
       svg.append(s('text', { x: sp.x, y: sp.y, class: 'dir-label', 'text-anchor': sp.anchor, 'aria-hidden': 'true' }, 'You sold'));
@@ -283,7 +321,7 @@ export function drawTimeline(host, r, { showBots = false } = {}) {
       setHot(best.el);
       const content = best.you
         ? [h('strong', {}, 'You sold'), h('span', { class: 'row' }, `${(s0 => s0[0].toUpperCase() + s0.slice(1))(durWith(r.you.minutesToExit, 'after'))}, getting back ${fmtMultiple(r.you.exitMultiple)} (${fmtUsd(r.you.usdOut)} for ${fmtUsd(r.you.usdIn)}), average sell price ${fmtMultiple(yOf(r.you))} your buy price.`)]
-        : [h('strong', {}, `${fmtMultiple(best.w.exitMultiple)} back`), h('span', { class: 'row' }, fateWords(best.w)), h('code', {}, best.w.address), h('span', { class: 'row' }, walletLine(best.w)), h('span', { class: 'row' }, `Average sell price: ${fmtMultiple(yOf(best.w))} ${r.wallet ? 'your buy price' : 'the price that minute'}.`)];
+        : [h('strong', {}, `${fmtMultiple(best.w.exitMultiple)} back`), h('span', { class: 'row' }, fateWords(best.w)), h('span', { class: 'row' }, at(best.w) < 0 ? `The bag closed ${fmtDuration(-at(best.w) / 60)} before the buy minute.` : `The bag closed ${fmtDuration(at(best.w) / 60)} after the buy minute.`), h('code', {}, best.w.address), h('span', { class: 'row' }, walletLine(best.w)), h('span', { class: 'row' }, `Average sell price: ${fmtMultiple(yOf(best.w))} ${r.wallet ? 'your buy price' : 'the price that minute'}.`)];
       showTip(content, e.clientX, e.clientY, { owner: svg });
       return;
     }

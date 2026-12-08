@@ -131,9 +131,10 @@ async function run(job) {
   running++;
   job.status = 'running'; job.started = Date.now();
   let lastBusy = 0;
-  const onBusy = () => { if (Date.now() - lastBusy > 10e3) { lastBusy = Date.now(); push(job, 'step', { key: 'busy', label: 'CoinGecko is busy, waiting' }); } };
-  cgEvents.on('busy', onBusy);
   const usage = { cg: 0, cached: 0, rpc: 0, jup: 0 };
+  // only a 429 met by this analysis's own request (its usage scope) says "CoinGecko is busy" in its progress
+  const onBusy = who => { if (who !== usage) return; if (Date.now() - lastBusy > 10e3) { lastBusy = Date.now(); push(job, 'step', { key: 'busy', label: 'CoinGecko is busy, waiting' }); } };
+  cgEvents.on('busy', onBusy);
   const emit = (type, data) => {
     if (type === 'dot') { job.dots.push(data); if (!job.dotTimer) job.dotTimer = setTimeout(() => flushDots(job), 250); return; }
     push(job, type, data);
@@ -151,7 +152,7 @@ async function run(job) {
     flushDots(job);
     job.status = 'error';
     job.error = errorBody(e);
-    if (!(e instanceof AppError) && !(e instanceof CgError && e.code === 'budget')) console.error(`[analysis ${job.id}] failed:`, safeMessage(e && e.stack || e));
+    if (!(e instanceof AppError) && !(e instanceof CgError && (e.code === 'budget' || e.code === 'nokey'))) console.error(`[analysis ${job.id}] failed:`, safeMessage(e && e.stack || e));
     push(job, 'error', job.error);
   } finally {
     cgEvents.off('busy', onBusy);

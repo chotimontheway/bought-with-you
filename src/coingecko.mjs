@@ -123,7 +123,8 @@ async function fetchLive(p, ttl) {
       record('cg', p, res.body);
       return res.body;
     }
-    if (res.status === 429) { limiter.throttled(); cgEvents.emit('busy'); await sleep(2000 * (i + 1)); continue; }
+    // the busy step goes to the analysis that is waiting (its usage scope), not to every running one
+    if (res.status === 429) { limiter.throttled(); cgEvents.emit('busy', scope()); await sleep(2000 * (i + 1)); continue; }
     if (res.status === 0 || res.status >= 500) { await sleep(1000 * (i + 1)); continue; }
     const msg = res.body?.error || res.body?.errors?.[0]?.title || res.body?.status?.error_message || JSON.stringify(res.body).slice(0, 200);
     const text = `CoinGecko ${res.status}: ${typeof msg === 'string' ? msg : JSON.stringify(msg)}`;

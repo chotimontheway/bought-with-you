@@ -35,6 +35,9 @@ export const config = {
   analysesPerIpPerDay: num(env.ANALYSES_PER_IP_PER_DAY, 12),
   // a bigger crowd cap costs more calls per analysis, so the default hourly limit goes down with it
   analysesPerHour: num(env.ANALYSES_PER_HOUR, num(env.COHORT_CAP, 60) > 100 ? 10 : 20),
+  // live CoinGecko calls one analysis may spend; past it, crowd wallets are no longer followed further (an old
+  // buy can need several 30 day windows per wallet) and the result says how many were cut short
+  callsPerAnalysis: Math.max(20, num(env.CALLS_PER_ANALYSIS, 250)),
   // wallet lookups (token list, buy list) and exit queue checks per hour, server wide
   lookupsPerHour: num(env.LOOKUPS_PER_HOUR, 120),
   // wallet lookups per visitor in 10 minutes (a small share of the hourly server wide number)
@@ -48,7 +51,7 @@ export const config = {
   quotesPerMinute: num(env.QUOTES_PER_MINUTE, 60),
   // swap builds and transaction status checks per minute, server wide
   swapsPerMinute: num(env.SWAPS_PER_MINUTE, 30),
-  txChecksPerMinute: num(env.TX_CHECKS_PER_MINUTE, 300),
+  txChecksPerMinute: num(env.TX_CHECKS_PER_MINUTE, 60),
   // token image fetches per minute that miss the disk cache, server wide
   imgFetchesPerMinute: num(env.IMG_FETCHES_PER_MINUTE, 120),
   // open progress streams per visitor
@@ -71,6 +74,9 @@ export const config = {
   trustProxy: env.TRUST_PROXY === '1',
   // reverse proxies in a row in front of the server (the client address is this many entries from the right)
   trustProxyHops: Math.max(1, num(env.TRUST_PROXY_HOPS, 1)),
+  // the budget counters in /api/health: 1 shows them to requests from this machine, 0 never; unset shows them
+  // only while PUBLIC_ORIGIN is a local address (a public site behind a proxy never shows them by accident)
+  healthDetails: env.HEALTH_DETAILS === '1' ? true : env.HEALTH_DETAILS === '0' ? false : null,
   // days a CoinGecko answer stays in the disk cache before the server deletes it
   cacheMaxDays: num(env.CACHE_MAX_DAYS, 14),
   // days a stored analysis result (data/results) is kept before the server deletes it; 0 keeps them for good

@@ -6,6 +6,12 @@ import { groupOf, GROUPS, botWords } from './crowd.js';
 const C = { paper: '#fff8ec', card: '#fffdf8', ink: '#1d1a2e', ink2: '#5f5a6e', line: '#eadfcb', base: '#cfc3ad', sun: '#ffcf3f', ahead: '#0f9d76', loss: '#e8553f', holding: '#5b4bdb', neutral: '#8d8678' };
 const GA = 137.508 * Math.PI / 180;
 
+// "one sold after 20 minutes at 1.16x, the other after 6 hours at 0.0031x" (soonest first)
+export function twoSellersWords(list) {
+  if (!list || list.length !== 2) return '';
+  const one = x => `${x.minutes != null ? durWith(x.minutes, 'after') : 'at a time we could not see'} at ${fmtMultiple(x.multiple)}`;
+  return `one sold ${one(list[0])}, the other ${one(list[1])}`;
+}
 // The median covers only the sellers whose whole exit we saw; when that is fewer than all sellers, say so.
 export function medianWords(c) {
   if (c.medianMinutesToExit == null || !c.soldAll) return '';
@@ -13,6 +19,9 @@ export function medianWords(c) {
   const when = durWith(c.medianMinutesToExit, 'within');
   // the median time and the median result come from two different orderings of the sellers: two facts
   const got = c.medianExitMultiple != null ? ` The median seller got back ${fmtMultiple(c.medianExitMultiple)}.` : '';
+  // two sellers: their own results, not a median that describes neither
+  const two = n === 2 ? twoSellersWords(c.sellerResults) : '';
+  if (two) return n < c.soldAll ? `Of the 2 sellers whose whole exit we saw, ${two}.` : `Of the 2 sellers, ${two}.`;
   if (n < c.soldAll) return n === 1 ? `The one seller whose whole exit we saw was out ${when} and got back ${fmtMultiple(c.medianExitMultiple)}.` : `Of the ${n.toLocaleString('en-US')} sellers whose whole exit we saw, half were out ${when}.${got}`;
   return `Half were out ${when}.${got}`;
 }
@@ -161,12 +170,14 @@ export function openShare(dlg, r, { url }) {
   const canvas = h('canvas', { class: 'share-canvas', width: 1200, height: 630, role: 'img', 'aria-label': 'Preview of the share card' });
   const hide = h('input', { type: 'checkbox' });
   const status = h('p', { class: 'small muted', 'aria-live': 'polite' });
-  const blinkBtn = h('button', { type: 'button', class: 'btn btn-line' }, 'Copy Blink link');
+  // a Blink only unfolds from a public HTTPS site: on a local run the button is shown but off, with the reason
+  const blinkNote = h('p', { class: 'small muted', id: 'blinkNote' }, local ? 'Copy Blink link works once the site runs on a public HTTPS address: X and Solana apps can unfold a Blink only from there.' : 'A Blink is a link that X and Solana apps can show as a card with buttons. Ours only opens pages here; it never asks to sign anything.');
+  const blinkBtn = h('button', { type: 'button', class: 'btn btn-line', disabled: local, 'aria-describedby': 'blinkNote' }, 'Copy Blink link');
   const siteUrl = () => (hide.checked ? location.origin + '/' : url);
   const redraw = () => drawCard(canvas, r, { hideAddress: hide.checked, url: siteUrl() });
   hide.addEventListener('change', () => {
     redraw();
-    blinkBtn.disabled = hide.checked;
+    blinkBtn.disabled = local || hide.checked;
     status.textContent = hide.checked ? 'The card and the copied text now leave out your address and the link to this result (the link contains the address).' : '';
   });
   const dl = h('button', { type: 'button', class: 'btn btn-sun' }, icon('download'), 'Download PNG');
@@ -189,9 +200,7 @@ export function openShare(dlg, r, { url }) {
       canvas,
       h('div', { class: 'share-actions' },
         r.wallet ? h('label', { class: 'switch' }, hide, h('span', { class: 'tr' }), 'Hide my address') : null,
-        // a Blink only unfolds from a public HTTPS site, so a local run does not offer one
-        dl, cp, local ? null : blinkBtn,
-        local ? null : h('p', { class: 'small muted' }, 'A Blink is a link that X and Solana apps can show as a card with buttons. Ours only opens pages here; it never asks to sign anything.'),
+        dl, cp, blinkBtn, blinkNote,
         status))));
   dlg.showModal();
   redraw();

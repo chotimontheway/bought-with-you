@@ -13,7 +13,19 @@ export function fmtSol(x) {
   const s = a < 1 ? a.toFixed(4) : a.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   return s + ' SOL';
 }
-export const fmtMultiple = x => (x == null || !isFinite(x) ? 'unknown' : (x >= 10 ? x.toFixed(1) : x.toFixed(2)) + 'x');
+// small multiples keep their digits (0.0031x, never 0.00x for a seller who got 0.3 percent back)
+export const fmtMultiple = x => {
+  if (x == null || !isFinite(x)) return 'unknown';
+  if (x >= 10) return x.toFixed(1) + 'x';
+  if (x >= 0.01 || x <= 0) return x.toFixed(2) + 'x';
+  return x >= 0.0001 ? x.toFixed(4) + 'x' : 'under 0.0001x';
+};
+// two sellers: "one sold after 20 minutes at 1.16x, the other after 6 hours at 0.0031x" (soonest first)
+export function twoSellersWords(list, { verb = true } = {}) {
+  if (!list || list.length !== 2) return '';
+  const one = s => `${s.minutes != null ? durWith(s.minutes, 'after') : 'at a time we could not see'} at ${fmtMultiple(s.multiple)}`;
+  return `one${verb ? ' sold' : ''} ${one(list[0])}, the other ${one(list[1])}`;
+}
 export const plural = (n, one, many) => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
 
 export function fmtDuration(minutes) {
@@ -62,19 +74,28 @@ export function headline(r) {
       ? `You and ${atLeast}${plural(c.size, 'other', 'others')} bought ${sym} ${ww} (${when.join(', ')}).`
       : `${c.capped ? 'At least ' : ''}${plural(c.size, 'wallet', 'wallets')} bought ${sym} ${ww} (${when.join(', ')}).`);
     const followed = c.followed === 1 && c.size === 1 ? 'We followed it' : c.followed === c.size ? `We followed all ${c.followed.toLocaleString('en-US')}` : `We followed ${c.followed.toLocaleString('en-US')} of them`;
-    if (c.bots) parts.push(`${followed} and left out ${botWords(c, sym)}.`);
+    // the headline keeps one plain count; the crowd section and the method box say which kinds of bots they were
+    if (c.bots) parts.push(`${followed} and left out ${c.routers ? plural(c.bots, 'bot-like wallet', 'bot-like wallets') : botWords(c, sym)}.`);
     if (c.people) {
       const lead = c.bots ? `Of the ${plural(c.people, 'person', 'people')}, ` : `${followed}: `;
       const n = c.soldAll === c.people && c.people === 2 ? 'both' : c.soldAll === c.people && c.people > 1 ? `all ${c.soldAll.toLocaleString('en-US')}` : c.soldAll.toLocaleString('en-US');
       const partly = c.partlySeenSellers || 0;
-      const more = partly ? `, and ${plural(partly, 'more holds', 'more hold')} nothing now but we saw only part of ${partly === 1 ? 'its' : 'their'} sales` : '';
+      // (the method box says why they are told apart: we saw only part of their sales)
+      const more = partly ? ` and ${plural(partly, 'more has', 'more have')} nothing left` : '';
       // one person: "it has sold everything" or "it has not sold everything", never "0 have"
-      if (c.people === 1 && !partly) parts.push(c.bots ? `The one person ${c.soldAll ? 'has' : 'has not'} sold everything.` : `${followed}: it ${c.soldAll ? 'has' : 'has not'} sold everything.`);
+      // two people who both sold, each seen whole: one sentence names both, instead of "both have sold
+      // everything. Of the 2 sellers, ..."
+      const bothSeen = c.people === 2 && c.soldAll === 2 && !partly && (c.medianSellers ?? c.soldAll) === 2 && c.medianMinutesToExit != null;
+      const bothWords = bothSeen ? twoSellersWords(c.sellerResults, { verb: false }) : '';
+      if (bothWords) parts.push(`${c.bots ? 'Both people' : `${followed}. Both`} sold everything: ${bothWords}.`);
+      else if (c.people === 1 && !partly) parts.push(c.bots ? `The one person ${c.soldAll ? 'has' : 'has not'} sold everything.` : `${followed}: it ${c.soldAll ? 'has' : 'has not'} sold everything.`);
       else parts.push(`${lead}${c.soldAll ? n : 'none'} ${c.soldAll === 1 ? 'has' : 'have'} sold everything${more}.`);
-      if (c.medianMinutesToExit != null && c.soldAll) {
+      if (c.medianMinutesToExit != null && c.soldAll && !bothWords) {
         // sellers whose sales we saw only in part are left out of the medians; say so when that changes the base
         const n = c.medianSellers ?? c.soldAll;
-        if (n < c.soldAll) parts.push(n === 1
+        const two = n === 2 ? twoSellersWords(c.sellerResults) : '';
+        if (two) parts.push(n < c.soldAll ? `Of the 2 sellers whose whole exit we saw, ${two}.` : `Of the 2 sellers, ${two}.`);
+        else if (n < c.soldAll) parts.push(n === 1
           ? `The one seller whose whole exit we saw was out ${durWith(c.medianMinutesToExit, 'after')} and got back ${fmtMultiple(c.medianExitMultiple)}.`
           : `Of the ${n.toLocaleString('en-US')} sellers whose whole exit we saw, the median was out ${durWith(c.medianMinutesToExit, 'after')} and got back ${fmtMultiple(c.medianExitMultiple)}.`);
         else parts.push(c.soldAll === 1
@@ -89,11 +110,14 @@ export function headline(r) {
   const y = r.you;
   if (y) {
     if (y.fate === 'sold_all') {
-      parts.push(`You paid ${fmtUsd(y.usdIn)} and already sold this bag for ${fmtUsd(y.usdOut)}${y.minutesToExit != null ? `, ${durWith(y.minutesToExit, 'after')}` : ''}.`);
+      // a sale that also took older tokens (or a buy again before the bag closed): the split is our count
+      parts.push(y.mixedSales
+        ? `You paid ${fmtUsd(y.usdIn)} and, by our count, already sold this bag for about ${fmtUsd(y.usdOut)}${y.minutesToExit != null ? `, ${durWith(y.minutesToExit, 'after')}` : ''}.`
+        : `You paid ${fmtUsd(y.usdIn)} and already sold this bag for ${fmtUsd(y.usdOut)}${y.minutesToExit != null ? `, ${durWith(y.minutesToExit, 'after')}` : ''}.`);
       if (y.timing === 'before') parts.push('You were out before most of the crowd.');
       else if (y.timing === 'after') parts.push('You held on longer than most of the crowd.');
       else if (y.timing === 'with') parts.push('You sold around the same time as the crowd.');
-      if (y.ifYouHeld && y.ifYouHeld.usd != null) parts.push(`If you had held it, selling now would get you about ${fmtUsd(y.ifYouHeld.usd)}.`);
+      if (y.ifYouHeld && y.ifYouHeld.usd != null) parts.push(`If you had held it, selling now would get you ${y.ifYouHeld.capped ? 'at most' : 'about'} ${fmtUsd(y.ifYouHeld.usd)}${y.ifYouHeld.capped ? ', all the real money in the pool' : ''}.`);
     } else if (y.fate === 'moved') {
       parts.push(`You paid ${fmtUsd(y.usdIn)}. The tokens from that buy left this wallet without a sale we can see.`);
     } else if (y.fate === 'unknown' && y.passedThrough) {
@@ -103,11 +127,11 @@ export function headline(r) {
     } else if (y.fate === 'unknown') {
       parts.push(`You paid ${fmtUsd(r.buy.usd)}. We could not follow what happened to this bag.`);
     } else {
-      const sp = y.fate === 'sold_part' ? ` You sold part of it for ${fmtUsd(y.usdOut)}.` : '';
+      const sp = y.fate === 'sold_part' ? ` You sold part of it for ${y.mixedSales ? 'about ' : ''}${fmtUsd(y.usdOut)}${y.mixedSales ? ' by our count' : ''}.` : '';
       parts.push(`You paid ${fmtUsd(y.usdIn)}.${sp}`.trim());
       if (y.sellNow && y.sellNow.noMoney) parts.push('Right now it cannot be sold for anything: there is no money left in its pools.');
       else if (y.sellNow && y.sellNow.unknown) parts.push('We could not get a sell quote for it right now.');
-      else if (y.sellNow && y.sellNow.usd != null) parts.push(`If you sell ${y.fate === 'sold_part' ? 'the rest ' : ''}now you get about ${fmtUsd(y.sellNow.usd)}${y.sellNow.estimate ? ' (rough estimate)' : ''}.`);
+      else if (y.sellNow && y.sellNow.usd != null) parts.push(`If you sell ${y.fate === 'sold_part' ? 'the rest ' : ''}now you get ${y.sellNow.capped ? 'at most' : 'about'} ${fmtUsd(y.sellNow.usd)}${y.sellNow.capped ? ', all the real money in the pool' : y.sellNow.estimate ? ' (rough estimate)' : ''}.`);
     }
   } else if (r.tokenOnly && r.tokenOnly.multipleNow != null) {
     parts.push(`A 100 USD buy from that minute is worth about ${fmtUsd(100 * r.tokenOnly.multipleNow)} at today's price.`);
@@ -123,7 +147,7 @@ const fmtAmount = x => (x == null || !isFinite(x) ? 'unknown' : x >= 1 ? Math.ro
 export function otherBuysWords(q, symbol) {
   if (!q || !q.you || !q.you.otherBuys) return '';
   const held = `${fmtAmount(q.you.amount)} ${symbol || 'tokens'}`;
-  return q.you.bagFate === 'sold_all' ? `You sold the bag from that minute, but this wallet still holds ${held} from other buys. ` : `This wallet holds ${held} now. `;
+  return q.you.bagFate === 'sold_all' ? `You sold the bag from that minute, but this wallet still holds ${held} from other buys. ` : q.you.bagFate === 'holding' || q.you.bagFate === 'sold_part' ? `This wallet holds ${held} now, more than the bag from that minute (it bought more later), and the line uses all of it. ` : `This wallet holds ${held} now. `;
 }
 export function queueSentence(q, symbol) {
   if (!q || !q.you || !q.scenarios.length) return null;
@@ -136,15 +160,19 @@ export function queueSentence(q, symbol) {
   // same as today's price", never as a sale paying more than the bag is worth
   const above = usd => usd != null && q.you.valueUsd > 0 && usd >= q.you.valueUsd;
   const aboveWords = `, about the same as its value at today's price (${fmtUsd(q.you.valueUsd)}; the price moved a little between that read and the live quote)`;
-  const sells = (b, verb, usd) => (above(usd) ? `${b} ${verb} for about ${fmtUsd(usd)}${aboveWords}` : `${b} (${spot}) ${verb} for about ${fmtUsd(usd)}`);
+  // "at most about" when the share after the holders ahead is only an upper bound (Jupiter's routes drained)
+  const ab = s && s.you.atMost ? 'at most about' : 'about';
+  // a share from noisy quotes or the rough pool model says so where the number is
+  const re = s && s.aheadCount && s.you.estimate ? ' (rough estimate)' : '';
+  const sells = (b, verb, usd, a = 'about') => (above(usd) ? `${b} ${verb} for ${a} ${fmtUsd(usd)}${aboveWords}` : `${b} (${spot}) ${verb} for ${a} ${fmtUsd(usd)}`);
   if (q.you.hypothetical) {
     if (!s || !s.aheadCount) return `You sold this bag. Had you kept it (${spot}), no holder in the top 40 would be ahead of you in profit.`;
-    if (s.you.emptyAfter) return `You sold this bag. Had you kept it (${spot}) and the ${plural(s.aheadCount, 'holder', 'holders')} in profit sold first, the pools would be ${s.you.usd > 0.005 ? `almost empty for you: it would sell for about ${fmtUsd(s.you.usd)}` : 'empty for you'}.`;
+    if (s.you.emptyAfter) return `You sold this bag. Had you kept it (${spot}) and the ${plural(s.aheadCount, 'holder', 'holders')} in profit sold first, the pools would be ${s.you.usd > 0.005 ? `almost empty for you: it would sell for ${ab} ${fmtUsd(s.you.usd)}${re}` : 'empty for you'}.`;
     return above(s.you.usd)
-      ? `You sold this bag. Had you kept it and the ${plural(s.aheadCount, 'holder', 'holders')} in profit sold first, it would sell for about ${fmtUsd(s.you.usd)}${aboveWords}.`
-      : `You sold this bag. Had you kept it (${spot}) and the ${plural(s.aheadCount, 'holder', 'holders')} in profit sold first, it would sell for about ${fmtUsd(s.you.usd)}.`;
+      ? `You sold this bag. Had you kept it and the ${plural(s.aheadCount, 'holder', 'holders')} in profit sold first, it would sell for ${ab} ${fmtUsd(s.you.usd)}${re}${aboveWords}.`
+      : `You sold this bag. Had you kept it (${spot}) and the ${plural(s.aheadCount, 'holder', 'holders')} in profit sold first, it would sell for ${ab} ${fmtUsd(s.you.usd)}${re}.`;
   }
   if (!s || !s.aheadCount) return `${pre}No holder in the top 40 is in profit right now. If you sell first, ${sells(bag || 'your bag', bag ? 'sell' : 'sells', q.you.sellAlone?.usd)}.`;
-  if (s.you.emptyAfter) return `${pre}If the ${plural(s.aheadCount, 'holder', 'holders')} in profit sell first, the pools are ${s.you.usd > 0.005 ? `almost empty for you: ${bag || 'your bag'} (${spot}) ${bag ? 'sell' : 'sells'} for about ${fmtUsd(s.you.usd)}` : 'empty for you'}.`;
-  return `${pre}If the ${s.aheadCount === 1 ? 'holder' : plural(s.aheadCount, 'holder', 'holders')} in profit ${s.aheadCount === 1 ? 'sells' : 'sell'} first, ${sells(bag || `your bag of ${symbol}`, bag ? 'sell' : 'sells', s.you.usd)}.`;
+  if (s.you.emptyAfter) return `${pre}If the ${plural(s.aheadCount, 'holder', 'holders')} in profit sell first, the pools are ${s.you.usd > 0.005 ? `almost empty for you: ${bag || 'your bag'} (${spot}) ${bag ? 'sell' : 'sells'} for ${ab} ${fmtUsd(s.you.usd)}${re}` : 'empty for you'}.`;
+  return `${pre}If the ${s.aheadCount === 1 ? 'holder' : plural(s.aheadCount, 'holder', 'holders')} in profit ${s.aheadCount === 1 ? 'sells' : 'sell'} first, ${sells(bag || `your bag of ${symbol}`, bag ? 'sell' : 'sells', s.you.usd, ab)}${re}.`;
 }

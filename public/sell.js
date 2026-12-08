@@ -61,13 +61,14 @@ export function openSell(dlg, r, { onDone } = {}) {
     const q = st.quote;
     if (q.noMoney) { quoteBox.replaceChildren(h('p', {}, q.message)); return; }
     if (q.estimate) {
-      quoteBox.replaceChildren(h('div', { class: 'big' }, `about ${fmtSol(q.outSol)}`), h('p', {}, q.message || 'Rough estimate from the pool.'), h('p', {}, 'Selling from here needs a Jupiter route, so the button stays off for now.'));
+      quoteBox.replaceChildren(h('div', { class: 'big' }, `${q.atMost ? 'at most' : 'about'} ${fmtSol(q.outSol)}`), h('p', {}, q.message || 'Rough estimate from the pool.'), h('p', {}, 'Selling from here needs a Jupiter route, so the button stays off for now.'));
       return;
     }
     quoteBox.replaceChildren(
       h('div', { class: 'big' }, `at least ${fmtSol(q.minOutSol)}`),
       h('p', {}, `You send ${fmtTokens(ui(amountRaw()))} ${sym}. You get at least ${fmtSol(q.minOutSol)}${q.minOutUsd != null ? ` (about ${fmtUsd(q.minOutUsd)})` : ''}, expected ${fmtSol(q.outSol)}.`),
-      h('p', {}, term('Price impact', 'impact'), ` ${q.priceImpactPct != null ? fmtPct(q.priceImpactPct, { sign: false }) : 'unknown'}. `, term('Route', 'route'), `: ${q.route && q.route.length ? routeNames(q.route) : 'unknown'}. `, term('Slippage', 'slippage'), ` limit ${st.slip / 100}%.`));
+      h('p', {}, term('Price impact', 'impact'), ` ${q.priceImpactPct != null ? fmtPct(q.priceImpactPct, { sign: false }) : 'unknown'}. `, term('Route', 'route'), `: ${q.route && q.route.length ? routeNames(q.route) : 'unknown'}. `, term('Slippage', 'slippage'), ` limit ${st.slip / 100}%.`),
+      h('p', {}, 'Network fee: up to about 0.0002 SOL on top, shown exactly in your wallet.'));
   }
 
   async function review() {
@@ -129,7 +130,8 @@ export function openSell(dlg, r, { onDone } = {}) {
     const link = h('a', { href: solscan('tx', sig), target: '_blank', rel: 'noopener' }, 'See it on Solscan');
     const t0 = Date.now();
     while (Date.now() - t0 < 90e3) {
-      await new Promise(res => setTimeout(res, 2000));
+      // every 3 seconds: 30 checks over the 90 seconds, inside the server's limit of 30 a minute per visitor
+      await new Promise(res => setTimeout(res, 3000));
       if (!dlg.open) break;
       let s;
       try { ({ data: s } = await api('/api/tx/' + sig)); } catch { continue; }
@@ -142,7 +144,7 @@ export function openSell(dlg, r, { onDone } = {}) {
   go.addEventListener('click', review);
 
   dlg.replaceChildren(h('div', { class: 'dlg-in' },
-    h('div', { class: 'dlg-h' }, h('div', {}, h('h2', { id: 'sellTitle' }, `Sell ${sym}`), h('p', { class: 'muted small' }, 'You see the exact numbers first, and your wallet asks you again. From this wallet:'), addrEl(r.wallet, { label: 'wallet address' })), close),
+    h('div', { class: 'dlg-h' }, h('div', {}, h('h2', { id: 'sellTitle' }, `Sell ${sym}`), h('p', { class: 'muted small' }, 'You see the exact numbers first, and your wallet asks you again. From this wallet:'), addrEl(r.wallet, { label: 'wallet address' }), h('p', { class: 'muted small' }, `The token you sell (${sym}):`), addrEl(r.mint, { kind: 'token', label: 'token address' })), close),
     h('p', { class: 'small', style: { 'font-weight': '700', margin: '4px 0 8px' } }, 'Sell how much?'),
     pctChips,
     quoteBox,

@@ -280,7 +280,9 @@ export class Crowd {
         s('circle', { r: 9, class: 'you-dot' }));
     }
     if (w.kind === 'nf') return s('g', { class: 'dot' }, s('circle', { r: Math.max(1.5, r - 0.75), class: 'd nf' }));
-    if (w.kind === 'bot') return s('g', { class: 'dot' }, s('rect', { x: -r, y: -r, width: size, height: size, rx: 1.5, class: `d ring ${cls}` }));
+    // a bot square fits inside the round slot of the sunflower layout: its diagonal (side times 1.41) stays within
+    // the dot's diameter, so squares keep the same gap to their neighbours as the round dots
+    if (w.kind === 'bot') { const q = size * 0.7; return s('g', { class: 'dot' }, s('rect', { x: -q / 2, y: -q / 2, width: q, height: q, rx: 1.5, class: `d ring ${cls}` })); }
     return s('g', { class: 'dot' }, s('circle', { r: cls === 'neutral' ? r - 2 : r, class: `d ring ${cls}` }));
   }
   recolor(dot, group) {
@@ -343,13 +345,17 @@ export class Crowd {
       this.gBack.append(grp);
       this.clusterEls.set(g.key, grp);
       const top = cl.labelY;
+      // the counts leave the user out: the group with the You dot says "+ you", so "0" next to You never reads
+      // as a counting error
+      const youHere = !!(this.data.you && this.data.you.group === g.key);
+      const plus = youHere ? s('tspan', { class: 'svg-plus' }, ' + you') : null;
       if (this.hero) {
         this.gLabels.append(
-          s('text', { x: cx, y: top + 26, 'text-anchor': 'middle', class: 'svg-count' }, String(n)),
+          s('text', { x: cx, y: top + 26, 'text-anchor': 'middle', class: 'svg-count' }, String(n), plus),
           s('text', { x: cx, y: top + 46, 'text-anchor': 'middle', class: 'svg-label' }, g.name));
       } else {
         this.gLabels.append(
-          s('text', { x: cx, y: top + 28, 'text-anchor': 'middle', class: 'svg-count' }, String(n)),
+          s('text', { x: cx, y: top + 28, 'text-anchor': 'middle', class: 'svg-count' }, String(n), plus),
           s('text', { x: cx, y: top + 47, 'text-anchor': 'middle', class: 'svg-label' }, g.name),
           subText(cx, top + 64, this.data.subs?.[g.key] || '', cl.cellW - 12));
       }

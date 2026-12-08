@@ -41,35 +41,103 @@ const POIS = 'CM65K38bqGePYkNQBjGRRDYMhyxgh9xTQg2HPQTFpump';
 const bundle = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(root, 'test/fixtures/replay/e2e.json.gz'))).toString('utf8'));
 const keyOf = (...p) => crypto.createHash('sha1').update(JSON.stringify(p)).digest('hex');
 
-test('exit queue, Pois (review case): Jupiter pays less for 1.5 A than for A; the holders ahead keep Jupiter\'s quote and the bag is priced on a curve through the real quotes', async () => {
-  // the two Jupiter answers recorded with the snapshot of 2026-12-07
-  const A = 506893418364590n, U = 223882240491n;
-  const qa = bundle.jup[keyOf('quote', POIS, String(A), 300, WSOL)];
-  const qb = bundle.jup[keyOf('quote', POIS, String(760340127546885n), 300, WSOL)];
-  assert.equal((+qa.outAmount / 1e9).toFixed(4), '3427.9993');
-  assert.equal((+qb.outAmount / 1e9).toFixed(4), '3424.6404');
-  const quote = async (m, amt) => { const v = bundle.jup[keyOf('quote', m, String(amt), 300, WSOL)]; if (!v) throw new Error('not recorded ' + amt); return v; };
-  const multi = bundle.cg[Object.keys(bundle.cg).find(k => k.startsWith('/onchain/networks/solana/pools/multi/') && k.includes('Ds9jNx'))];
+test('exit queue, Pois (review case): Jupiter pays less for 1.5 A than for A; the holders ahead keep the Jupiter quote and the bag is never priced on a curve through its own small quote', async () => {
+  // the Jupiter answers recorded with the snapshot of 2026-12-07 14:19 UTC (no quote of 0.9 A was taken then)
+  const fx = JSON.parse(fs.readFileSync(path.join(root, 'test/fixtures/pois-drained.json'), 'utf8'));
+  const A = BigInt(fx.A), U = 223882240491n;
+  assert.equal((+fx.quoteA.outAmount / 1e9).toFixed(4), '3427.9993');
+  assert.equal((+fx.quoteB.outAmount / 1e9).toFixed(4), '3424.6404');
   const solUsd = 61.02;
-  const pools = qualifyingPools(multi, POIS).map(p => (p.quote === WSOL ? { ...p, quoteUsd: p.quoteBalance * solUsd } : p)).sort((x, y) => y.quoteUsd - x.quoteUsd);
+  const pools = qualifyingPools(fx.poolsMulti, POIS).map(p => (p.quote === WSOL ? { ...p, quoteUsd: p.quoteBalance * solUsd } : p)).sort((x, y) => y.quoteUsd - x.quoteUsd);
   const alone = { sol: 7.506659527, usd: 458.05636433754, estimate: false };
-  const r = await sellAfter(POIS, A, U, 6, { pools, solUsd, poolsOk: true, quote, spotSol: 0.002036846206 / solUsd }, alone);
-  // before the fix: 222.21 SOL ahead and 0.0013 SOL for the bag, both from the thin single pool model
+  const answers = { [fx.A]: fx.quoteA, [fx.B]: fx.quoteB };
+  const quote = async (m, amt) => { const v = answers[String(amt)]; if (!v) throw new Error('not recorded ' + amt); return v; };
+  const ctx = { pools, solUsd, poolsOk: true, quote, spotSol: 0.002036846206 / solUsd };
+  const r = await sellAfter(POIS, A, U, 6, ctx, alone);
   close(r.aheadSol, 3427.999331275, 1e-6);
-  assert.equal(r.estimate, true, 'a rough estimate: Jupiter says nothing about selling more after A');
-  assert.equal(r.modelled, true);
-  const left = realMoneySol(pools, solUsd) - r.aheadSol;
-  assert.ok(r.sol > 0.01 && r.sol <= 0.98 * left, String(r.sol));
-  assert.ok(r.sol < alone.sol, 'after them pays less than selling alone');
-  // the bag's share and what stays in the pools now come from the same quote of A
-  assert.ok(r.aheadUsd + r.usd < realMoneySol(pools, solUsd) * solUsd);
+  // the old answer was 0.3047 SOL (18.60 USD) from a curve through the bag's own quote and A. The quotes here do
+  // not have a pool curve's shape (B pays less than A), so the share comes from the rough model over every
+  // pool's composition: a rough estimate, never 0, never "empty" while 480 SOL of real money stays in the pools
+  const real = realMoneySol(pools, solUsd);
+  assert.equal(r.fromPools, true); assert.equal(r.estimate, true); assert.equal(r.emptyAfter, false);
+  assert.ok(r.sol > 0.01 && r.sol < 0.3047385166341883 / 2, String(r.sol));
+  assert.ok(r.sol <= 0.98 * (real - r.aheadSol));
+  // a quote of 0.9 A does not make noisy quotes usable: still the pool model
+  answers[String(A - A / 10n)] = { outAmount: String(3400e9) };
+  const b = await sellAfter(POIS, A, U, 6, ctx, alone);
+  close(b.sol, r.sol, 1e-12); assert.equal(b.fromPools, true); assert.equal(b.atMost, undefined);
 });
 
-test('sellAfter: when no curve fits Jupiter\'s answers the bag is unknown, the holders ahead keep Jupiter\'s quote', async () => {
+test('exit queue, Pois (recorded snapshot): the bigger group never pays the bag more, nor takes less, than the group inside it', () => {
+  const d = (bundle.meta.demos || []).find(x => x.slug === 'pois');
+  const sc = d.expected.queue.scenarios;
+  const profit = sc.find(s => s.key === 'profit'), bigger = sc.find(s => s.key === 'bigger');
+  assert.ok(profit.aheadAddresses.every(a => bigger.aheadAddresses.includes(a)), 'the bigger group holds the group in profit');
+  assert.ok(bigger.you.sol <= profit.you.sol + 1e-12);
+  assert.ok(bigger.ahead.sol >= profit.ahead.sol - 1e-9);
+  // the share after them is a small fraction of selling alone; the quotes this deep were noise, so it comes
+  // from the pool model and is marked as a rough estimate, and the pools are not "empty" with money left
+  const first = sc.find(s => s.key === 'first');
+  assert.ok(profit.you.usd < 0.05 * first.you.usd, String(profit.you.usd));
+  assert.equal(profit.you.estimate, true); assert.equal(profit.you.emptyAfter, false);
+});
+
+test('sellAfter: quotes without the shape of a pool curve are noise: the pool model gives a rough share, or it is unknown; never 0 and "empty" from a flat quote', async () => {
   const pools = [{ address: 'p', dex: 'meteora', quote: WSOL, quoteSymbol: 'SOL', quoteBalance: 100, baseBalance: 1e6, priceQuote: 1e-4, quotePriceUsd: 100 }];
-  const r = await sellAfter(POIS, 3000000000000n, 1000000n, 6, { pools, solUsd: 100, quote: async () => ({ outAmount: '5000000000' }) }, { sol: 0.5, estimate: true });
-  assert.equal(r.unknown, true); assert.equal(r.sol, null);
-  close(r.aheadSol, 5, 1e-9);
+  // every size pays the same 5 SOL: the old code read the last tenth of A as paying nothing and said "empty for
+  // you" with 95 SOL still in the pool
+  const flat = await sellAfter(POIS, 3000000000000n, 1000000n, 6, { pools, solUsd: 100, quote: async () => ({ outAmount: '5000000000' }) }, { sol: 0.5, estimate: true });
+  assert.ok(flat.sol > 0, String(flat.sol)); assert.equal(flat.emptyAfter, false); assert.equal(flat.estimate, true); assert.equal(flat.fromPools, true);
+  assert.equal(flat.atMost, undefined);
+  close(flat.aheadSol, 5, 1e-9);
+  // review case Pois: 0.9 A pays more than A (3,781.1065 against 3,780.0276 SOL) and 1.5 A pays 3,795.4214 SOL
+  const A = 516318445864422n, U = 223882240491n;
+  const pays = { [String(A - A / 10n)]: 3781.1065, [String(A)]: 3780.0276, [String(A + A / 10n)]: 3788.2, [String(A + A / 2n)]: 3795.4214 };
+  const quote = async (m, amt) => { if (!(String(amt) in pays)) throw new Error('not quoted ' + amt); return { outAmount: String(Math.round(pays[String(amt)] * 1e9)) }; };
+  // about 4,330 SOL of real money: the holders ahead leave about 12.7 percent of it
+  const pois = [
+    { address: 'm', dex: 'meteora', quote: WSOL, quoteSymbol: 'SOL', quoteBalance: 2944.22, baseBalance: 2789101, priceQuote: 3.6368e-5, quotePriceUsd: 61.3 },
+    { address: 'ps', dex: 'pumpswap', quote: WSOL, quoteSymbol: 'SOL', quoteBalance: 1101.68, baseBalance: 30008714, priceQuote: 3.6368e-5, quotePriceUsd: 61.3 },
+    { address: 'u', dex: 'meteora', quote: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v', quoteSymbol: 'USDC', quoteBalance: 17000, baseBalance: 203906, priceQuote: 2.21e-3, quotePriceUsd: 1 },
+  ];
+  const real = realMoneySol(pois, 61.3);
+  assert.ok((real - 3780.0276) / real > 0.1);
+  const r = await sellAfter(POIS, A, U, 6, { pools: pois, solUsd: 61.3, quote }, { sol: 8.479, estimate: false });
+  assert.equal(r.emptyAfter, false); assert.ok(r.sol > 0, String(r.sol));
+  assert.equal(r.estimate, true); assert.equal(r.fromPools, true); assert.equal(r.modelled, true);
+  // review case top holder: 1.1 A pays more per token than the last tenth of A did (a curve never does): noise too
+  const pays2 = { [String(A - A / 10n)]: 3754.84, [String(A)]: 3763.06, [String(A + A / 10n)]: 3778.07, [String(A + A / 2n)]: 3790 };
+  const r2 = await sellAfter(POIS, A, U, 6, { pools: pois, solUsd: 61.3, quote: async (m, amt) => ({ outAmount: String(Math.round(pays2[String(amt)] * 1e9)) }) }, { sol: 8.479, estimate: false });
+  assert.equal(r2.fromPools, true); assert.equal(r2.estimate, true);
+  // with no pool to model, noisy quotes leave the share unknown
+  const u = await sellAfter(POIS, A, U, 6, { pools: [], solUsd: 61.3, quote }, { sol: 8.479, estimate: false });
+  assert.equal(u.unknown, true); assert.equal(u.sol, null);
+  // a missing quote is no shape either
+  delete pays[String(A + A / 10n)];
+  const m = await sellAfter(POIS, A, U, 6, { pools: pois, solUsd: 61.3, quote }, { sol: 8.479, estimate: false });
+  assert.equal(m.fromPools, true);
+});
+
+test('sellAfter: "empty for you" comes only from the real money the holders ahead leave (under 2 percent)', async () => {
+  const pools = [{ address: 'p', dex: 'pumpswap', quote: WSOL, quoteSymbol: 'SOL', quoteBalance: 100, baseBalance: 1e6, priceQuote: 1e-4, quotePriceUsd: 100 }];
+  const at = take => async (m, amt) => ({ outAmount: String(Math.round(take * (Number(amt) / 3e12) ** 0.3 * 1e9)) });
+  // quotes with a curve's shape at drained depth: a rough estimate, and not empty with 3 percent left
+  const r = await sellAfter(POIS, 3000000000000n, 1000000000n, 6, { pools, solUsd: 100, quote: at(97) }, { sol: 0.5, estimate: false });
+  assert.equal(r.emptyAfter, false); assert.equal(r.estimate, true); assert.equal(r.fromPools, undefined);
+  const e = await sellAfter(POIS, 3000000000000n, 1000000000n, 6, { pools, solUsd: 100, quote: at(98.5) }, { sol: 0.5, estimate: false });
+  assert.equal(e.emptyAfter, true);
+  assert.ok(e.sol <= 0.98 * 1.5 + 1e-9);
+});
+
+test('the bigger group ahead takes at least what the smaller group inside it takes', () => {
+  const sc = [
+    { key: 'profit', aheadCount: 2, aheadAddresses: ['a', 'b'], you: { sol: 0.05, usd: 3, atMost: true }, ahead: { sol: 3428, usd: 209177 } },
+    { key: 'bigger', aheadCount: 3, aheadAddresses: ['a', 'b', 'c'], you: { sol: 0.0143, usd: 0.87 }, ahead: { sol: 3408, usd: 207954 } },
+  ];
+  clampSupersets(sc);
+  assert.equal(sc[1].ahead.sol, 3428); assert.equal(sc[1].ahead.clamped, true);
+  assert.equal(sc[0].ahead.sol, 3428); assert.equal(sc[0].ahead.clamped, undefined);
+  assert.equal(sc[1].you.sol, 0.0143);
 });
 
 test('a scenario with every holder of another one ahead (and more) never pays the user more', () => {

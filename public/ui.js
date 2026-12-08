@@ -55,7 +55,8 @@ const ICONS = {
   swipe: 'M5 12h14M15 8l4 4-4 4',
   down: 'M6 9l6 6 6-6',
   download: 'M12 4v11M7 10l5 5 5-5M5 20h14',
-  sell: 'M12 3v14M6 11l6 6 6-6M5 21h14',
+  // two opposite arrows: a swap of the token for SOL (an arrow into a tray read as a download)
+  sell: 'M4 8h14l-4-4M20 16H6l4 4',
   play: 'M8 5.5v13l10.5-6.5Z',
   pause: 'M8 5v14M16 5v14',
   replay: 'M4 12a8 8 0 1 0 2.3-5.7M4 4v5h5',
@@ -78,7 +79,7 @@ export function fmtSol(x, { bare = false } = {}) {
   const v = a < 1 ? a.toFixed(4) : a.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   return v + (bare ? '' : ' SOL');
 }
-export const fmtMultiple = x => (!isNum(x) ? 'unknown' : (x >= 10 ? x.toFixed(1) : x >= 0.01 ? x.toFixed(2) : x.toFixed(4)) + 'x');
+export const fmtMultiple = x => (!isNum(x) ? 'unknown' : x > 0 && x < 0.0001 ? 'under 0.0001x' : (x >= 10 ? x.toFixed(1) : x >= 0.01 || x <= 0 ? x.toFixed(2) : x.toFixed(4)) + 'x');
 export function fmtTokens(x) {
   if (!isNum(x)) return 'unknown';
   if (Math.abs(x) >= 1) return x.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -110,10 +111,15 @@ export function fmtShortDur(sec) {
   const d = Math.round(m / 1440);
   return `${d} ${d === 1 ? 'day' : 'days'}`;
 }
+// time axis ticks, one wording for every chart on the page (seconds after the buy, label)
+export const TIME_TICKS = [[60, '1 min'], [300, '5 min'], [900, '15 min'], [3600, '1 hour'], [21600, '6 hours'], [86400, '1 day'], [604800, '7 days'], [2592000, '30 days'], [7776000, '90 days']];
 export function fmtPct(x, { sign = true } = {}) {
   if (!isNum(x)) return 'unknown';
   const a = Math.abs(x);
-  const v = a >= 100 ? Math.round(a).toLocaleString('en-US') : a >= 10 ? a.toFixed(0) : a >= 1 ? a.toFixed(1) : a.toFixed(2);
+  // just under 100 keeps a decimal and never rounds up to 100: a bag that still sells for something is not
+  // "down 100%" (99.7%, 99.97%)
+  let v = a >= 100 ? Math.round(a).toLocaleString('en-US') : a >= 99 ? a.toFixed(1) : a >= 10 ? a.toFixed(0) : a >= 1 ? a.toFixed(1) : a.toFixed(2);
+  if (a < 100 && Number(v.replace(/,/g, '')) >= 100) v = a.toFixed(2) === '100.00' ? '99.99' : a.toFixed(2);
   return (x < 0 ? '-' : sign ? '+' : '') + v + '%';
 }
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -202,7 +208,7 @@ export function tokImg(src, symbol, cls = 'tok-img') {
 export const ROUTE_NAMES = { 'Pump.fun Amm': 'the PumpSwap pool', 'Pump.fun': 'the Pump.fun bonding curve', Whirlpool: 'an Orca pool', 'Raydium CLMM': 'a Raydium pool', 'Raydium CP': 'a Raydium pool', Raydium: 'a Raydium pool', 'Meteora DLMM': 'a Meteora pool', Meteora: 'a Meteora pool' };
 export const routeNames = list => [...new Set((list || []).map(l => ROUTE_NAMES[l] || l))].join(', then ');
 
-export const cgLink = (text = 'Data from CoinGecko') => h('a', { href: 'https://www.coingecko.com', target: '_blank', rel: 'noopener' }, text);
+export const cgLink = (text = 'Data from CoinGecko') => h('a', { class: 'cg-link', href: 'https://www.coingecko.com', target: '_blank', rel: 'noopener' }, text);
 
 // Section: tooltips (one floating element for terms and chart marks)
 const tipEl = () => document.getElementById('tip');
@@ -249,11 +255,13 @@ export const GLOSSARY = {
   multiple: ['Got back', 'What a seller got back for each dollar they put in. 0.50x means half, 2.00x means double.'],
   queue: ['Exit queue', 'The biggest holders, lined up as if they sold before you. Each sale drains the same pools, so whoever sells first gets the best price.'],
   window: ['Window', 'The stretch of time we treat as "the same minute". Wider windows find a bigger crowd.'],
+  jupiter: ['Jupiter', 'The trading service most Solana wallets use to swap tokens. It looks at every pool and tells you how much SOL a sale would pay right now; we ask it for that price.'],
+  pumpswap: ['PumpSwap', 'The public trading pool a Pump.fun token moves to once enough of it is bought on the launchpad. Most of its trading happens there.'],
 };
 let termSeq = 0;
 // a word with a dotted underline and a "?" button; the tooltip opens on hover, focus and tap
-export function term(text, key) {
-  const [title, body] = GLOSSARY[key] || [text, ''];
+export function term(text, key, own) {
+  const [title, body] = own || GLOSSARY[key] || [text, ''];
   const id = 'term-' + (++termSeq);
   const btn = h('button', { type: 'button', class: 'q', 'aria-label': `What is "${title}"?`, 'aria-expanded': 'false', 'aria-describedby': id }, '?');
   const hidden = h('span', { id, class: 'sr-only' }, body);
@@ -273,18 +281,29 @@ export function term(text, key) {
     close();
   });
   btn.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
-  return h('span', { class: 'term-wrap' }, h('span', { class: 'term' }, text), btn, hidden);
+  // the words may wrap in a narrow tile, but the "?" stays on the line of the last word
+  const cut = typeof text === 'string' ? text.search(/\S+\s*$/) : -1;
+  const head = cut > 0 ? text.slice(0, cut) : '';
+  const tail = cut > 0 ? text.slice(cut) : text;
+  return h('span', { class: 'term-wrap' }, head ? h('span', { class: 'term' }, head) : null, h('span', { class: 'term-end' }, h('span', { class: 'term' }, tail), btn), hidden);
 }
 
 // API wrapper: JSON in, JSON out, errors as { status, error, code }
 export class ApiError extends Error {
-  constructor(status, body) { super(body?.error || `Request failed (${status})`); this.status = status; this.code = body?.code || null; this.body = body; }
+  // an answer with no message of ours (a proxy error page, a crash) gets plain words, never a status code
+  constructor(status, body) { super(body?.error || (status >= 500 || !status ? 'Our server had a problem. Please try again in a minute.' : status === 404 ? 'We could not find that. Check the link and try again.' : 'That request did not go through. Please try again.')); this.status = status; this.code = body?.code || null; this.body = body; }
 }
-export async function api(path, { method = 'GET', body, signal } = {}) {
+// A lookup (GET) gives up after GET_TIMEOUT, so a slow upstream never leaves a spinner with no way out: the page
+// then shows its usual error card with "Try again". Analyses run as jobs and are not cut.
+export const GET_TIMEOUT = 120e3;
+export async function api(path, { method = 'GET', body, signal, timeout = method === 'GET' ? GET_TIMEOUT : 0 } = {}) {
   let res;
+  const limit = timeout ? AbortSignal.timeout(timeout) : null;
+  const sig = limit && signal && AbortSignal.any ? AbortSignal.any([signal, limit]) : limit || signal;
   try {
-    res = await fetch(path, { method, signal, headers: body ? { 'content-type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined });
+    res = await fetch(path, { method, signal: sig, headers: body ? { 'content-type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined });
   } catch (e) {
+    if (limit && limit.aborted && !(signal && signal.aborted)) throw new ApiError(0, { error: 'This is taking much longer than usual, so we stopped waiting. Please try again in a minute.', code: 'timeout' });
     if (e.name === 'AbortError') throw e;
     throw new ApiError(0, { error: 'We could not reach the server. Check your connection and try again.', code: 'offline' });
   }

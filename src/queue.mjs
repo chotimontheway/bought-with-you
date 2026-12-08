@@ -36,18 +36,28 @@ export function holderRows(body, { priceUsd, decimals, exclude = new Set() }) {
 
 // A scenario whose holders ahead include every holder ahead in another scenario (and more) can never pay the
 // user more than that one: more is sold first from the same pools. Two models (or two Jupiter quotes read a
-// moment apart) can still disagree, so the bigger line is held to the smaller line's payout and marked.
+// moment apart) can still disagree, so the bigger line is held to the smaller line's payout and marked. In the
+// same way the bigger group ahead takes at least what the smaller group inside it takes (Jupiter can quote a
+// bigger sale for less when its routes are drained; the bigger group could always sell just the smaller part).
+const isSuperset = (t, s) => s !== t && s.aheadCount < t.aheadCount && s.aheadAddresses.every(a => t.aheadAddresses.includes(a));
 export function clampSupersets(scenarios) {
   const known = scenarios.filter(s => s.you && s.you.sol != null && !s.you.unknown).sort((a, b) => a.aheadCount - b.aheadCount);
   for (const t of known) {
-    const tSet = new Set(t.aheadAddresses);
     for (const s of known) {
-      if (s === t || s.aheadCount >= t.aheadCount || !s.aheadAddresses.every(a => tSet.has(a))) continue;
+      if (!isSuperset(t, s)) continue;
       if (t.you.sol > s.you.sol) {
         t.you.sol = s.you.sol; t.you.usd = s.you.usd;
         t.you.estimate = t.you.estimate || s.you.estimate;
+        if (s.you.atMost) t.you.atMost = true;
+        if (s.you.fromPools) t.you.fromPools = true;
         t.you.clamped = true;
       }
+    }
+  }
+  const withAhead = scenarios.filter(s => s.ahead && s.ahead.sol != null).sort((a, b) => a.aheadCount - b.aheadCount);
+  for (const t of withAhead) {
+    for (const s of withAhead) {
+      if (isSuperset(t, s) && t.ahead.sol < s.ahead.sol) t.ahead = { sol: s.ahead.sol, usd: s.ahead.usd, clamped: true };
     }
   }
   return scenarios;
@@ -64,9 +74,7 @@ export async function buildQueue(body, ctx) {
   const inProfit = line.filter(r => r.inProfit);
   const userRaw = BigInt(ctx.userRaw || 0);
   const userAmount = Number(userRaw) / 10 ** ctx.decimals;
-  // spot price in SOL per token, for the exit model when the bag's own quote is only an estimate
-  const spotSol = ctx.solUsd && ctx.priceUsd ? ctx.priceUsd / ctx.solUsd : null;
-  const vctx = { pools: ctx.pools, solUsd: ctx.solUsd, poolsOk: ctx.poolsOk, quote: ctx.quote, spotSol };
+  const vctx = { pools: ctx.pools, solUsd: ctx.solUsd, poolsOk: ctx.poolsOk, quote: ctx.quote };
   const poolMoney = (ctx.pools || []).reduce((acc, p) => {
     if (p.quoteSymbol === 'SOL') acc.sol += p.quoteBalance || 0; else acc.usdStable += p.quoteBalance || 0;
     return acc;
@@ -96,7 +104,7 @@ export async function buildQueue(body, ctx) {
       aheadCount: ahead.length, aheadAmount: Number(aheadRaw) / 10 ** ctx.decimals,
       aheadAddresses: ahead.map(r => r.address),
       place: ahead.length + 1,
-      you: { sol: res.sol, usd: res.usd, estimate: !!res.estimate, modelled: !!res.modelled, noMoney: !!res.noMoney, unknown: !!res.unknown, emptyAfter: !res.unknown && !!res.emptyAfter },
+      you: { sol: res.sol, usd: res.usd, estimate: !!res.estimate, modelled: !!res.modelled, noMoney: !!res.noMoney, unknown: !!res.unknown, emptyAfter: !res.unknown && !!res.emptyAfter, ...(res.atMost || res.capped ? { atMost: true } : {}), ...(res.fromPools ? { fromPools: true } : {}) },
       ahead: ahead.length ? { sol: res.aheadSol ?? null, usd: res.aheadUsd ?? null } : null,
     });
   }

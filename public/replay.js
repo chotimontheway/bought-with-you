@@ -3,10 +3,10 @@
 // the moment its bag closed, while the strip shows the price line and where the playhead is. At the end of the
 // strip the crowd is exactly the finished result again. All of it comes from the result already on the page: no
 // new data is read.
-import { s, h, icon, fmtDuration, fmtMultiple, fmtUsd, fmtTokens, plural, announce, reducedMotion } from './ui.js';
+import { s, h, icon, fmtDuration, fmtMultiple, fmtUsd, fmtTokens, plural, announce, reducedMotion, TIME_TICKS } from './ui.js';
 import { REPLAY_START, timeAt, posOf, multipleAt, snapshotAt, exitMoments, groupAt, youGroupAt, youExitAt, timelessCount } from './replay-model.js';
 
-const X_TICKS = [[60, '1 min'], [300, '5 min'], [900, '15 min'], [3600, '1 hr'], [21600, '6 hr'], [86400, '1 day'], [604800, '7 days'], [2592000, '30 days'], [7776000, '90 days']];
+const X_TICKS = TIME_TICKS;
 const PLAY_MS = 9000;
 // slider positions: arrow keys move 1% of the (log) time range, Page Up and Page Down 10%
 const STEPS = 100;
@@ -64,7 +64,7 @@ export function mountReplay({ r, items, crowd, st, youFinal, applyFinal, sym, on
         lastRight = x + half;
       }
     }
-    svg.append(s('line', { x1: m.l, x2: m.l + pw, y1: Y(1), y2: Y(1), class: 'base-line', 'stroke-dasharray': '4 4' }));
+    svg.append(s('line', { x1: m.l, x2: m.l + pw, y1: Y(1), y2: Y(1), class: 'base-line' }));
     svg.append(s('text', { x: m.l + 4, y: Y(1) - 4, class: 'axis-t small b' }, r.wallet ? '1x your buy' : '1x that minute'));
     if (pts.length > 1) {
       const d = 'M' + pts.map(p => `${X(p[0]).toFixed(1)} ${Y(p[1]).toFixed(1)}`).join('L');
@@ -114,7 +114,14 @@ export function mountReplay({ r, items, crowd, st, youFinal, applyFinal, sym, on
     if (r.you) {
       const yx = youExitAt(r);
       if (yx != null && yx <= t) parts.push(h('span', {}, ` You had sold by then, for ${fmtUsd(r.you.usdOut)}.`));
-      else if (mult > 0 && base > 0 && bagTokens > 0) parts.push(h('span', {}, ` The ${fmtTokens(bagTokens)} ${sym} you bought ${end ? 'are' : 'were'} worth about `, h('b', {}, fmtUsd(bagTokens * base * mult)), ' at that price, before price impact.'));
+      else if (mult > 0 && base > 0 && bagTokens > 0) {
+        // at the end the value at today's price stands next to what a sale really pays (the figure in the answer
+        // card), so the page never shows two "worth now" numbers without saying which is which
+        const y = r.you;
+        const pays = !end ? null : y.fate === 'holding' && y.sellNow && y.sellNow.usd != null && y.balance > 0 && Math.abs(y.balance - bagTokens) <= 0.01 * bagTokens ? y.sellNow : y.ifYouHeld && y.ifYouHeld.usd != null ? y.ifYouHeld : null;
+        parts.push(h('span', {}, ` The ${fmtTokens(bagTokens)} ${sym} you bought ${end ? 'are' : 'were'} worth about `, h('b', {}, fmtUsd(bagTokens * base * mult)), ' at that price',
+          pays ? [', but selling them now pays about ', h('b', {}, fmtUsd(pays.usd)), pays.estimate ? ' (rough estimate)' : '', ' once price impact is counted.'] : ', before price impact.'));
+      }
     } else if (mult > 0) parts.push(h('span', {}, ' 100 USD put in that minute: about ', h('b', {}, fmtUsd(100 * mult)), ' at that price.'));
     money.replaceChildren(...parts);
     range.setAttribute('aria-valuetext', `${momentWords(t, end)}. ${snap.sold} of ${snap.total} ${who} sold everything.`);

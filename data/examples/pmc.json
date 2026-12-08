@@ -12,7 +12,7 @@
   "minute": 1796553240,
   "window": 60,
   "line": "16 others bought in the same minute. 14 of the 16 we followed are bot-like.",
-  "headline": "You and 16 others bought PMC in the same minute (Dec 6, 10:34 UTC, 7 hours after trading opened on PumpSwap). We followed all 16 and left out 14 trading bots. Of the 2 people, both have sold everything. The median seller was out after 3 hours and got back 0.58x. You paid 2,389 USD. If you sell now you get about 6.94 USD.",
+  "headline": "You and 16 others bought PMC in the same minute (Dec 6, 10:34 UTC, 7 hours after trading opened on PumpSwap). We followed all 16 and left out 14 trading bots. Both people sold everything: one after 20 minutes at 1.16x, the other after 6 hours at 0.0031x. You paid 2,389 USD. If you sell now you get about 6.28 USD.",
   "preview": {
    "ahead": 1,
    "loss": 1,
@@ -24,8 +24,8 @@
   "path": "/r/Fzdj34SxKNELhVjUHFkzGMKxnb28rx4ZALEvVAoZ99eT/GviMXQYgpdkTZJix1WDUxyhx8z8BoTMGfwWMis27pump/1796553240?w=60"
  },
  "result": {
-  "v": 5,
-  "asOf": 1796653144,
+  "v": 6,
+  "asOf": 1796661986,
   "wallet": "Fzdj34SxKNELhVjUHFkzGMKxnb28rx4ZALEvVAoZ99eT",
   "mint": "GviMXQYgpdkTZJix1WDUxyhx8z8BoTMGfwWMis27pump",
   "token": {
@@ -34,7 +34,7 @@
    "name": "PumpCoin",
    "image": "https://assets.geckoterminal.com/nf7vx2h90czvva6tannshp2o8nep",
    "decimals": 6,
-   "priceUsd": 0.000001422477782,
+   "priceUsd": 0.000001352600842,
    "launchAt": 1796529822,
    "launchKind": "graduation",
    "launchDex": "PumpSwap"
@@ -77,6 +77,16 @@
    "medianMinutesToExit": 202.23333333333332,
    "medianExitMultiple": 0.5798073476149609,
    "medianSellers": 2,
+   "sellerResults": [
+    {
+     "minutes": 20.016666666666666,
+     "multiple": 1.1565448553914919
+    },
+    {
+     "minutes": 384.45,
+     "multiple": 0.003069839838429891
+    }
+   ],
    "partlySeenSellers": 0,
    "cameOutAhead": 1,
    "smallCrowd": true,
@@ -96,6 +106,7 @@
     "medianMinutesToExit": 0.39166666666666666,
     "medianExitMultiple": 0.9905146594460061,
     "medianSellers": 6,
+    "sellerResults": null,
     "partlySeenSellers": 0,
     "cameOutAhead": 1,
     "smallCrowd": false
@@ -486,6 +497,7 @@
    "balance": 4759067.461846,
    "balanceRaw": "4759067461846",
    "minutesToExit": null,
+   "endT": null,
    "exitMultiple": null,
    "trades": 1,
    "buys": 1,
@@ -493,33 +505,30 @@
    "buysInWindowOnly": false,
    "pnl": {
     "realizedUsd": 0,
-    "unrealizedUsd": -2382.198899127238,
+    "unrealizedUsd": -2382.531448198725,
     "buyCount": 1,
     "sellCount": 0,
     "totalBuyUsd": 2388.9685668547527,
     "totalSellUsd": 0
    },
    "activeTrader": false,
+   "mixedSales": false,
    "sellNow": {
-    "sol": 0.113789308,
-    "usd": 6.9434235741600006,
-    "minOutSol": 0.110375629,
-    "priceImpactPct": 2.65886198473152,
+    "sol": 0.104176662,
+    "usd": 6.27976918536,
+    "minOutSol": 0.101051363,
+    "priceImpactPct": 4.837622692695391,
     "route": [
      "Pump.fun Amm"
     ],
     "estimate": false
    },
-   "ifYouSoldWithThem": {
-    "usd": 1385.1415282835685,
-    "multiple": 0.5798073476149609,
-    "atMinute": 202.23333333333332
-   },
+   "ifYouSoldWithThem": null,
    "ifYouHeld": null,
    "timing": null,
    "transfers": null,
    "sells": [],
-   "valueNowSpot": 6.769667727515067
+   "valueNowSpot": 6.437118656027702
   },
   "tokenOnly": null,
   "pools": [
@@ -528,9 +537,9 @@
     "name": "PMC / SOL",
     "dex": "pumpswap",
     "quote": "SOL",
-    "quoteBalance": 3.92210357,
-    "quoteUsd": 239.32675984140002,
-    "baseBalance": 963433372.497603
+    "quoteBalance": 3.868652313,
+    "quoteUsd": 233.20236142764,
+    "baseBalance": 963027787.804839
    },
    {
     "address": "9Uft6YwEXH2Q88TUDVjxKb3jTwg52Q4UoR8ApR35H35d",
@@ -538,7 +547,7 @@
     "dex": "meteora-damm-v2",
     "quote": "SOL",
     "quoteBalance": 3e-9,
-    "quoteUsd": 1.8306e-7,
+    "quoteUsd": 1.8084e-7,
     "baseBalance": 0.000019
    },
    {
@@ -551,7 +560,7 @@
     "baseBalance": 0
    }
   ],
-  "solUsd": 61.02,
+  "solUsd": 60.28,
   "solUsdSource": "coingecko",
   "price": {
    "buyPriceUsd": 0.0005019824967826981,
@@ -4392,22 +4401,30 @@
     [
      1796648400,
      0.0028337198826357273
+    ],
+    [
+     1796652000,
+     0.0027646897083575344
+    ],
+    [
+     1796655600,
+     0.0026945179380571424
     ]
    ],
-   "now": 0.0028337198828981736
+   "now": 0.002694517937715115
   },
   "queue": {
-   "lastUpdatedAt": "2026-12-07T14:15:56.177Z",
-   "priceUsd": 0.000001422477782,
+   "lastUpdatedAt": "2026-12-07T16:45:40.345Z",
+   "priceUsd": 0.000001352600842,
    "holders": [
     {
      "rank": 1,
      "address": "8S87FDn8EPKaPsZUMgV4PTbFLzEtnSZk4VCgYgvR3mcV",
      "label": "LP",
-     "amount": 696942457.423141,
-     "amountRaw": "696942457423141",
-     "percentage": 69.8551,
-     "valueUsd": 991.39,
+     "amount": 963027811.526175,
+     "amountRaw": "963027811526175",
+     "percentage": 96.5251,
+     "valueUsd": 1302.59,
      "averageBuyPriceUsd": null,
      "costKnown": false,
      "inProfit": false,
@@ -4418,44 +4435,12 @@
     },
     {
      "rank": 2,
-     "address": "6Bb243D6vJh2zJnksCY5xB1UFtsW2NGotkPJar7ykGGs",
-     "label": null,
-     "amount": 243033401.359857,
-     "amountRaw": "243033401359857",
-     "percentage": 24.3594,
-     "valueUsd": 345.71,
-     "averageBuyPriceUsd": 0.000001841767139,
-     "costKnown": true,
-     "inProfit": false,
-     "profitPct": -22.7656009340929,
-     "buyCount": 10,
-     "sellCount": 2,
-     "excluded": null
-    },
-    {
-     "rank": 3,
-     "address": "Ccrwqcb3eiHVXzbAhc9y8Rxw6mFNA1GrMwaQqsAit5QB",
-     "label": null,
-     "amount": 23457513.714605,
-     "amountRaw": "23457513714605",
-     "percentage": 2.3512,
-     "valueUsd": 33.37,
-     "averageBuyPriceUsd": 0.000002608238318,
-     "costKnown": true,
-     "inProfit": false,
-     "profitPct": -45.462123910105056,
-     "buyCount": 1,
-     "sellCount": 1,
-     "excluded": null
-    },
-    {
-     "rank": 4,
      "address": "ABRKXqqsDSxBUbREUUFASTNF74MeVesL4vQUvAXkZxFt",
      "label": null,
      "amount": 11365670.407789,
      "amountRaw": "11365670407789",
      "percentage": 1.1392,
-     "valueUsd": 16.17,
+     "valueUsd": 15.37,
      "averageBuyPriceUsd": null,
      "costKnown": false,
      "inProfit": false,
@@ -4465,93 +4450,109 @@
      "excluded": null
     },
     {
-     "rank": 5,
+     "rank": 3,
      "address": "69ivdRvQv3QHCmnRhXnj8RyU5Kr7E3WkGoiBn5DrvozK",
      "label": null,
      "amount": 7832515.369244,
      "amountRaw": "7832515369244",
      "percentage": 0.7851,
-     "valueUsd": 11.14,
+     "valueUsd": 10.59,
      "averageBuyPriceUsd": 0.000002506021663,
      "costKnown": true,
      "inProfit": false,
-     "profitPct": -43.23761031270862,
+     "profitPct": -46.025971683709265,
      "buyCount": 2,
      "sellCount": 0,
      "excluded": null
     },
     {
-     "rank": 6,
+     "rank": 4,
      "address": "Fzdj34SxKNELhVjUHFkzGMKxnb28rx4ZALEvVAoZ99eT",
      "label": null,
      "amount": 4759067.461846,
      "amountRaw": "4759067461846",
      "percentage": 0.477,
-     "valueUsd": 6.77,
+     "valueUsd": 6.44,
      "averageBuyPriceUsd": 0.0005019824968,
      "costKnown": true,
      "inProfit": false,
-     "profitPct": -99.71662801171995,
+     "profitPct": -99.73054820623778,
      "buyCount": 1,
      "sellCount": 0,
      "excluded": "you"
     },
     {
-     "rank": 7,
+     "rank": 5,
      "address": "HUYb3MGVxTfrbzAyWs3MBhvX2on6jCBHzccovkUyR8dw",
      "label": null,
      "amount": 4727208.945773,
      "amountRaw": "4727208945773",
      "percentage": 0.4738,
-     "valueUsd": 6.72,
+     "valueUsd": 6.39,
      "averageBuyPriceUsd": 0.000344479875,
      "costKnown": true,
      "inProfit": false,
-     "profitPct": -99.58706505510662,
+     "profitPct": -99.607349822105,
      "buyCount": 49,
      "sellCount": 23,
      "excluded": null
     },
     {
-     "rank": 8,
+     "rank": 6,
      "address": "9UnZnrFJ1CXCmCorgGU9NvYkX5np1h4v4ympx3Nrdw3v",
      "label": null,
      "amount": 2310265.26289,
      "amountRaw": "2310265262890",
      "percentage": 0.2316,
-     "valueUsd": 3.29,
+     "valueUsd": 3.12,
      "averageBuyPriceUsd": 0.000001350066957,
      "costKnown": true,
      "inProfit": true,
-     "profitPct": 5.363498797193356,
+     "profitPct": 0.18768587638280376,
+     "buyCount": 1,
+     "sellCount": 0,
+     "excluded": null
+    },
+    {
+     "rank": 7,
+     "address": "H39GKzGNh4xP1ZTe1iqodjZMtZXmh51WPN6Rkr3dMbPg",
+     "label": null,
+     "amount": 2018388.451934,
+     "amountRaw": "2018388451934",
+     "percentage": 0.2023,
+     "valueUsd": 2.73,
+     "averageBuyPriceUsd": 0.0000022172177,
+     "costKnown": true,
+     "inProfit": false,
+     "profitPct": -38.99557801653847,
+     "buyCount": 2,
+     "sellCount": 1,
+     "excluded": null
+    },
+    {
+     "rank": 8,
+     "address": "3UTeTesFipC8G58miYk9H4eqmoV3SJYC2JUoPZ4jPbJc",
+     "label": null,
+     "amount": 405584.692764,
+     "amountRaw": "405584692764",
+     "percentage": 0.0407,
+     "valueUsd": 0.55,
+     "averageBuyPriceUsd": 0.000001485741174,
+     "costKnown": true,
+     "inProfit": false,
+     "profitPct": -8.961206321121985,
      "buyCount": 1,
      "sellCount": 0,
      "excluded": null
     },
     {
      "rank": 9,
-     "address": "H39GKzGNh4xP1ZTe1iqodjZMtZXmh51WPN6Rkr3dMbPg",
-     "label": null,
-     "amount": 2018388.451934,
-     "amountRaw": "2018388451934",
-     "percentage": 0.2023,
-     "valueUsd": 2.87,
-     "averageBuyPriceUsd": 0.0000022172177,
-     "costKnown": true,
-     "inProfit": false,
-     "profitPct": -35.84401829373813,
-     "buyCount": 2,
-     "sellCount": 1,
-     "excluded": null
-    },
-    {
-     "rank": 10,
      "address": "HhncQcs24NhwKa3D5jySnKFzEaPYsP6m9bFa4M5Y97wA",
      "label": null,
      "amount": 272475.823598,
      "amountRaw": "272475823598",
      "percentage": 0.0273,
-     "valueUsd": 0.39,
+     "valueUsd": 0.37,
      "averageBuyPriceUsd": null,
      "costKnown": false,
      "inProfit": false,
@@ -4561,45 +4562,45 @@
      "excluded": null
     },
     {
-     "rank": 11,
+     "rank": 10,
      "address": "FQPEsw5NtCc4mi2DxVzVNJAvuomYPPDQ5QCG5Nb7RZjX",
      "label": null,
      "amount": 88978.29982,
      "amountRaw": "88978299820",
      "percentage": 0.0089,
-     "valueUsd": 0.13,
+     "valueUsd": 0.12,
      "averageBuyPriceUsd": 0.00003030485771,
      "costKnown": true,
      "inProfit": false,
-     "profitPct": -95.30610638197912,
+     "profitPct": -95.53668637898383,
      "buyCount": 14,
      "sellCount": 6,
      "excluded": null
     },
     {
-     "rank": 12,
+     "rank": 11,
      "address": "4vDTESmekDg3JwCV5nB8EpWvQhGXU3YtgbzBm4HnVFJ2",
      "label": null,
      "amount": 87914.915631,
      "amountRaw": "87914915631",
      "percentage": 0.0088,
-     "valueUsd": 0.13,
+     "valueUsd": 0.12,
      "averageBuyPriceUsd": 0.0001170849582,
      "costKnown": true,
      "inProfit": false,
-     "profitPct": -98.78508921737821,
+     "profitPct": -98.8447697613817,
      "buyCount": 1,
      "sellCount": 0,
      "excluded": null
     },
     {
-     "rank": 13,
+     "rank": 12,
      "address": "DULTBJGTN5RxTmUSUtcj8YKiu1ZJYSB8vNHpAVKz7JL7",
      "label": null,
      "amount": 74922.056719,
      "amountRaw": "74922056719",
      "percentage": 0.0075,
-     "valueUsd": 0.11,
+     "valueUsd": 0.1,
      "averageBuyPriceUsd": null,
      "costKnown": false,
      "inProfit": false,
@@ -4609,55 +4610,55 @@
      "excluded": null
     },
     {
-     "rank": 14,
+     "rank": 13,
      "address": "BA3H1Fq2ZKDqdYw2G5P1caedjocjGXLBo3RdcwtkrRLN",
      "label": null,
      "amount": 74893.197705,
      "amountRaw": "74893197705",
      "percentage": 0.0075,
-     "valueUsd": 0.11,
+     "valueUsd": 0.1,
      "averageBuyPriceUsd": 0.0003974159658,
      "costKnown": true,
      "inProfit": false,
-     "profitPct": -99.64206828501806,
+     "profitPct": -99.65965110654848,
+     "buyCount": 1,
+     "sellCount": 0,
+     "excluded": null
+    },
+    {
+     "rank": 14,
+     "address": "QficK9RgCa3FhUngYLGFPRVZwibUu4mYGZvHuWPNH2R",
+     "label": null,
+     "amount": 74325.052594,
+     "amountRaw": "74325052594",
+     "percentage": 0.0074,
+     "valueUsd": 0.1,
+     "averageBuyPriceUsd": 0.0005329135985,
+     "costKnown": true,
+     "inProfit": false,
+     "profitPct": -99.74618759104531,
      "buyCount": 1,
      "sellCount": 0,
      "excluded": null
     },
     {
      "rank": 15,
-     "address": "QficK9RgCa3FhUngYLGFPRVZwibUu4mYGZvHuWPNH2R",
+     "address": "4v788saZH5VBTWwxScHdqEUybeyS5JwzAn8rFkr4Dan1",
      "label": null,
-     "amount": 74325.052594,
-     "amountRaw": "74325052594",
-     "percentage": 0.0074,
-     "valueUsd": 0.11,
-     "averageBuyPriceUsd": 0.0005329135985,
+     "amount": 61640.497463,
+     "amountRaw": "61640497463",
+     "percentage": 0.0062,
+     "valueUsd": 0.08,
+     "averageBuyPriceUsd": 0.000481611441,
      "costKnown": true,
      "inProfit": false,
-     "profitPct": -99.73307534542111,
+     "profitPct": -99.71915101535139,
      "buyCount": 1,
      "sellCount": 0,
      "excluded": null
     },
     {
      "rank": 16,
-     "address": "4v788saZH5VBTWwxScHdqEUybeyS5JwzAn8rFkr4Dan1",
-     "label": null,
-     "amount": 61640.497463,
-     "amountRaw": "61640497463",
-     "percentage": 0.0062,
-     "valueUsd": 0.09,
-     "averageBuyPriceUsd": 0.000481611441,
-     "costKnown": true,
-     "inProfit": false,
-     "profitPct": -99.70464202863486,
-     "buyCount": 1,
-     "sellCount": 0,
-     "excluded": null
-    },
-    {
-     "rank": 17,
      "address": "3Jgf7zzTsJovvD5rMr66UJVjDfE8RBJwPDz2zR61aw3K",
      "label": null,
      "amount": 52664.344038,
@@ -4667,13 +4668,13 @@
      "averageBuyPriceUsd": 0.0005968510556,
      "costKnown": true,
      "inProfit": false,
-     "profitPct": -99.76166955412855,
+     "profitPct": -99.77337715510275,
      "buyCount": 2,
      "sellCount": 0,
      "excluded": null
     },
     {
-     "rank": 18,
+     "rank": 17,
      "address": "BvBmjAML8LtfuE83WsL1P9RJRwDrVN5Za8d4VVJDRzvU",
      "label": null,
      "amount": 50506.046806,
@@ -4689,13 +4690,13 @@
      "excluded": null
     },
     {
-     "rank": 19,
+     "rank": 18,
      "address": "EUm2RAEipgBdZua2ondpugZn4QJeaN8whfDruFP4jGwF",
      "label": null,
      "amount": 46786.530237,
      "amountRaw": "46786530237",
      "percentage": 0.0047,
-     "valueUsd": 0.07,
+     "valueUsd": 0.06,
      "averageBuyPriceUsd": null,
      "costKnown": false,
      "inProfit": false,
@@ -4705,7 +4706,7 @@
      "excluded": null
     },
     {
-     "rank": 20,
+     "rank": 19,
      "address": "J1BV3un2F3AfDUcAxZEiRDEejoFLkkQSqqjwh4qrBWom",
      "label": null,
      "amount": 43052.621997,
@@ -4715,13 +4716,13 @@
      "averageBuyPriceUsd": 0.000677076502,
      "costKnown": true,
      "inProfit": false,
-     "profitPct": -99.78990885405146,
+     "profitPct": -99.80022924470062,
      "buyCount": 1,
      "sellCount": 0,
      "excluded": null
     },
     {
-     "rank": 21,
+     "rank": 20,
      "address": "7UkDkFbSuQ7pWGeWxXxQyq4rCCkahUuoqeG2Uagt7hXQ",
      "label": null,
      "amount": 41022.031506,
@@ -4731,13 +4732,13 @@
      "averageBuyPriceUsd": 0.0004815115563,
      "costKnown": true,
      "inProfit": false,
-     "profitPct": -99.7045807596124,
+     "profitPct": -99.7190927560714,
      "buyCount": 1,
      "sellCount": 0,
      "excluded": null
     },
     {
-     "rank": 22,
+     "rank": 21,
      "address": "EskLV6Rh9BRXMZXgr9VBNJNBsktANHK79UCeZQ3GbXEJ",
      "label": null,
      "amount": 36877.272926,
@@ -4747,13 +4748,13 @@
      "averageBuyPriceUsd": 0.0007916515401,
      "costKnown": true,
      "inProfit": false,
-     "profitPct": -99.82031516267621,
+     "profitPct": -99.82914189217277,
      "buyCount": 1,
      "sellCount": 2,
      "excluded": null
     },
     {
-     "rank": 23,
+     "rank": 22,
      "address": "ajaiRczL6BFZztHAS4C9RamLv5TGg1BfyrKFrmjrV5A",
      "label": null,
      "amount": 31367.792423,
@@ -4763,13 +4764,13 @@
      "averageBuyPriceUsd": 0.0006287503634,
      "costKnown": true,
      "inProfit": false,
-     "profitPct": -99.7737611197061,
+     "profitPct": -99.78487474191097,
      "buyCount": 1,
      "sellCount": 0,
      "excluded": null
     },
     {
-     "rank": 24,
+     "rank": 23,
      "address": "mP4tnNkwAtRLpSZG5CqcH3CVPJHgVw7XH3j6YRyayQP",
      "label": null,
      "amount": 29877.455847,
@@ -4785,7 +4786,7 @@
      "excluded": null
     },
     {
-     "rank": 25,
+     "rank": 24,
      "address": "6EYvnXTGFj5HQzLAJMYs4EpYnzQ6A4gUVrG5vncP96h8",
      "label": null,
      "amount": 17329.633915,
@@ -4795,13 +4796,13 @@
      "averageBuyPriceUsd": 0.001339497289,
      "costKnown": true,
      "inProfit": false,
-     "profitPct": -99.89380510183324,
+     "profitPct": -99.89902175591487,
      "buyCount": 1,
      "sellCount": 0,
      "excluded": null
     },
     {
-     "rank": 26,
+     "rank": 25,
      "address": "DgAwK6EphQQNdqW5g9quCgApCBRxnX7QQFcKx1iN2iUx",
      "label": null,
      "amount": 12116.663597,
@@ -4811,13 +4812,13 @@
      "averageBuyPriceUsd": 0.001115277502,
      "costKnown": true,
      "inProfit": false,
-     "profitPct": -99.87245526073563,
+     "profitPct": -99.87872069152526,
      "buyCount": 2,
      "sellCount": 0,
      "excluded": null
     },
     {
-     "rank": 27,
+     "rank": 26,
      "address": "FqjXuEZfcCjoTW2weuRn3EWmDkeDLJkojPJYgk1YbrAB",
      "label": null,
      "amount": 10507.111551,
@@ -4827,13 +4828,13 @@
      "averageBuyPriceUsd": 0.0004725827937,
      "costKnown": true,
      "inProfit": false,
-     "profitPct": -99.69899924394984,
+     "profitPct": -99.71378542341543,
      "buyCount": 1,
      "sellCount": 0,
      "excluded": null
     },
     {
-     "rank": 28,
+     "rank": 27,
      "address": "HRbPJe41gU8K6ouSr63bp8R6rStEaJav62xNue6usazW",
      "label": null,
      "amount": 7755.110577,
@@ -4843,13 +4844,13 @@
      "averageBuyPriceUsd": 0.0009611116825,
      "costKnown": true,
      "inProfit": false,
-     "profitPct": -99.8519966193419,
+     "profitPct": -99.85926704808314,
      "buyCount": 10,
      "sellCount": 11,
      "excluded": null
     },
     {
-     "rank": 29,
+     "rank": 28,
      "address": "HwWxA8YLPqgrc9m1QuAJizkfPf6A5AnkPRi4kqRUAen",
      "label": null,
      "amount": 5763.590007,
@@ -4859,13 +4860,13 @@
      "averageBuyPriceUsd": 0.0005347669375,
      "costKnown": true,
      "inProfit": false,
-     "profitPct": -99.73400042481123,
+     "profitPct": -99.7470672273938,
      "buyCount": 1,
      "sellCount": 0,
      "excluded": null
     },
     {
-     "rank": 30,
+     "rank": 29,
      "address": "Gv5PNYaCitrx2HrpLQvSGP2eCQHtHbUkg6E8au6oCkY7",
      "label": null,
      "amount": 4595.216119,
@@ -4875,13 +4876,13 @@
      "averageBuyPriceUsd": 0.0009009827016,
      "costKnown": true,
      "inProfit": false,
-     "profitPct": -99.84211930157217,
+     "profitPct": -99.8498749377099,
      "buyCount": 1,
      "sellCount": 0,
      "excluded": null
     },
     {
-     "rank": 31,
+     "rank": 30,
      "address": "9tH1Q1S4xiUWRdfmTDzeY43aErd2dnvmug5yMSCQMbTR",
      "label": null,
      "amount": 4495.374844,
@@ -4891,13 +4892,13 @@
      "averageBuyPriceUsd": 0.0004381347036,
      "costKnown": true,
      "inProfit": false,
-     "profitPct": -99.67533323192342,
+     "profitPct": -99.69128196627975,
      "buyCount": 1,
      "sellCount": 0,
      "excluded": null
     },
     {
-     "rank": 32,
+     "rank": 31,
      "address": "C9GLBvmu4T1rPuWqqiWSNrjHxtF6Tuwz2v6ns7d6sUgq",
      "label": null,
      "amount": 3369.389066,
@@ -4907,13 +4908,13 @@
      "averageBuyPriceUsd": 0.0005080813263,
      "costKnown": true,
      "inProfit": false,
-     "profitPct": -99.72002950937818,
+     "profitPct": -99.73378261077808,
      "buyCount": 1,
      "sellCount": 0,
      "excluded": null
     },
     {
-     "rank": 33,
+     "rank": 32,
      "address": "8psNvWTrdNTiVRNzAgsou9kETXNJm2SXZyaKuJraVRtf",
      "label": null,
      "amount": 3224.507863,
@@ -4929,7 +4930,7 @@
      "excluded": null
     },
     {
-     "rank": 34,
+     "rank": 33,
      "address": "6cYUwfg5nsqobPm7YWtf5QxpqUHfAaYmqQFMwGRMneYD",
      "label": null,
      "amount": 3152.328062,
@@ -4939,13 +4940,13 @@
      "averageBuyPriceUsd": 0.0005994190473,
      "costKnown": true,
      "inProfit": false,
-     "profitPct": -99.7626905937662,
+     "profitPct": -99.77434803780551,
      "buyCount": 1,
      "sellCount": 0,
      "excluded": null
     },
     {
-     "rank": 35,
+     "rank": 34,
      "address": "6Q9CxjVvgPR2YzQdbUKyhs1TT8BiEBLTon7VC8y13Q5M",
      "label": null,
      "amount": 3135.197195,
@@ -4955,13 +4956,13 @@
      "averageBuyPriceUsd": 0.001103118089,
      "costKnown": true,
      "inProfit": false,
-     "profitPct": -99.87104936486995,
+     "profitPct": -99.87738385803951,
      "buyCount": 1,
      "sellCount": 0,
      "excluded": null
     },
     {
-     "rank": 36,
+     "rank": 35,
      "address": "7hoHgKxrk8zdpw1UYqfYHBYNEgRgwauK43xYkqxLrkz4",
      "label": null,
      "amount": 2580.807141,
@@ -4977,7 +4978,7 @@
      "excluded": null
     },
     {
-     "rank": 37,
+     "rank": 36,
      "address": "3bn1uWQ9PWmLjWSBWhTmQhcw7uVU4uZ5FF3m3yXKwuRo",
      "label": null,
      "amount": 2430.765754,
@@ -4993,7 +4994,7 @@
      "excluded": null
     },
     {
-     "rank": 38,
+     "rank": 37,
      "address": "AG4oiUBGELA2gw1csM29azABxQovXak5LbttTzDRYNNr",
      "label": null,
      "amount": 2420.854978,
@@ -5003,13 +5004,13 @@
      "averageBuyPriceUsd": 0.000602395557,
      "costKnown": true,
      "inProfit": false,
-     "profitPct": -99.76386316839982,
+     "profitPct": -99.77546301159057,
      "buyCount": 1,
      "sellCount": 0,
      "excluded": null
     },
     {
-     "rank": 39,
+     "rank": 38,
      "address": "3c75p4AmyWDVGVwS6yUQbBu5t8RjGFDEdeDvTnzqQ2jW",
      "label": null,
      "amount": 2245.721119,
@@ -5019,13 +5020,13 @@
      "averageBuyPriceUsd": 0.00104321614,
      "costKnown": true,
      "inProfit": false,
-     "profitPct": -99.863644960286,
+     "profitPct": -99.87034318295727,
      "buyCount": 2,
      "sellCount": 0,
      "excluded": null
     },
     {
-     "rank": 40,
+     "rank": 39,
      "address": "8vmBJNv3wAe7hh8Ee5MJa1bCCPFokdEiainCXRXSXU6m",
      "label": null,
      "amount": 1965.119661,
@@ -5035,7 +5036,23 @@
      "averageBuyPriceUsd": 0.0005972748497,
      "costKnown": true,
      "inProfit": false,
-     "profitPct": -99.76183866059077,
+     "profitPct": -99.7735379544812,
+     "buyCount": 1,
+     "sellCount": 0,
+     "excluded": null
+    },
+    {
+     "rank": 40,
+     "address": "Cgkc1uWpdM8j2LE9Uhy58CAYQ2WeA3Sq3AXrw51qxSXY",
+     "label": null,
+     "amount": 1636.689384,
+     "amountRaw": "1636689384",
+     "percentage": 0.0002,
+     "valueUsd": 0,
+     "averageBuyPriceUsd": 0.000512172314,
+     "costKnown": true,
+     "inProfit": false,
+     "profitPct": -99.7359090280698,
      "buyCount": 1,
      "sellCount": 0,
      "excluded": null
@@ -5053,12 +5070,12 @@
     "address": "Fzdj34SxKNELhVjUHFkzGMKxnb28rx4ZALEvVAoZ99eT",
     "amount": 4759067.461846,
     "amountRaw": "4759067461846",
-    "valueUsd": 6.769667727515067,
+    "valueUsd": 6.437118656027702,
     "sellAlone": {
-     "sol": 0.113789308,
-     "usd": 6.9434235741600006,
-     "minOutSol": 0.110375629,
-     "priceImpactPct": 2.65886198473152,
+     "sol": 0.104176662,
+     "usd": 6.27976918536,
+     "minOutSol": 0.101051363,
+     "priceImpactPct": 4.837622692695391,
      "route": [
       "Pump.fun Amm"
      ],
@@ -5069,9 +5086,9 @@
     "bagFate": "holding"
    },
    "poolMoney": {
-    "sol": 3.922103573,
+    "sol": 3.868652316,
     "usdStable": 0,
-    "usd": 239.32676002446
+    "usd": 233.20236160848
    },
    "scenarios": [
     {
@@ -5084,8 +5101,8 @@
      ],
      "place": 2,
      "you": {
-      "sol": 0.113222254,
-      "usd": 6.90882193908,
+      "sol": 0.10367984599999999,
+      "usd": 6.24982111688,
       "estimate": false,
       "modelled": true,
       "noMoney": false,
@@ -5093,34 +5110,32 @@
       "emptyAfter": false
      },
      "ahead": {
-      "sol": 0.055384892,
-      "usd": 3.37958610984
+      "sol": 0.050700321,
+      "usd": 3.05621534988
      }
     },
     {
      "key": "bigger",
      "label": "Every bigger holder sells first",
-     "aheadCount": 4,
-     "aheadAmount": 285689100.851495,
+     "aheadCount": 2,
+     "aheadAmount": 19198185.777033,
      "aheadAddresses": [
-      "6Bb243D6vJh2zJnksCY5xB1UFtsW2NGotkPJar7ykGGs",
-      "Ccrwqcb3eiHVXzbAhc9y8Rxw6mFNA1GrMwaQqsAit5QB",
       "ABRKXqqsDSxBUbREUUFASTNF74MeVesL4vQUvAXkZxFt",
       "69ivdRvQv3QHCmnRhXnj8RyU5Kr7E3WkGoiBn5DrvozK"
      ],
-     "place": 5,
+     "place": 3,
      "you": {
-      "sol": 0.06713552646994017,
-      "usd": 4.096609825195749,
-      "estimate": true,
-      "modelled": false,
+      "sol": 0.10015370066795226,
+      "usd": 6.037265076264163,
+      "estimate": false,
+      "modelled": true,
       "noMoney": false,
       "unknown": false,
       "emptyAfter": false
      },
      "ahead": {
-      "sol": 3.8436614986,
-      "usd": 234.54022464457202
+      "sol": 0.41407316,
+      "usd": 24.9603300848
      }
     },
     {
@@ -5131,8 +5146,8 @@
      "aheadAddresses": [],
      "place": 1,
      "you": {
-      "sol": 0.113789308,
-      "usd": 6.9434235741600006,
+      "sol": 0.104176662,
+      "usd": 6.27976918536,
       "estimate": false,
       "modelled": false,
       "noMoney": false,
@@ -5142,14 +5157,14 @@
      "ahead": null
     }
    ],
-   "sentence": "If the holder in profit sells first, your bag of PMC sells for about 6.91 USD, about the same as its value at today's price (6.77 USD; the price moved a little between that read and the live quote)."
+   "sentence": "If the holder in profit sells first, your bag of PMC (6.44 USD at today's price) sells for about 6.25 USD."
   },
   "queueHidden": null,
   "notes": [
    "10 wallets have more trades in this token than we read (CoinGecko lists the newest first), so we could not see the bag they bought here. They show what they paid in this window and no exit.",
    "Small crowd: treat these as a story, not a statistic."
   ],
-  "headline": "You and 16 others bought PMC in the same minute (Dec 6, 10:34 UTC, 7 hours after trading opened on PumpSwap). We followed all 16 and left out 14 trading bots. Of the 2 people, both have sold everything. The median seller was out after 3 hours and got back 0.58x. You paid 2,389 USD. If you sell now you get about 6.94 USD.",
+  "headline": "You and 16 others bought PMC in the same minute (Dec 6, 10:34 UTC, 7 hours after trading opened on PumpSwap). We followed all 16 and left out 14 trading bots. Both people sold everything: one after 20 minutes at 1.16x, the other after 6 hours at 0.0031x. You paid 2,389 USD. If you sell now you get about 6.28 USD.",
   "id": "42ae662075ba17b2ffa9",
   "input": {
    "wallet": "Fzdj34SxKNELhVjUHFkzGMKxnb28rx4ZALEvVAoZ99eT",
@@ -5160,10 +5175,10 @@
    "cap": 60
   },
   "usage": {
-   "cgCalls": 1,
-   "cached": 37,
+   "cgCalls": 34,
+   "cached": 4,
    "heliusCalls": 2,
-   "jupiterCalls": 4
+   "jupiterCalls": 9
   }
  }
 }

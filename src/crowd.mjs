@@ -19,11 +19,13 @@ const priceOf = (t, mint) => num(side(t, mint) === 'buy' ? t.price_to_in_usd : t
 // windows. CoinGecko returns one row per pool leg, so a swap routed through two pools is two rows: the rows are
 // grouped by transaction, and `buys` is one entry per transaction (newest first). maxPagesTotal caps the
 // CoinGecko pages read over all windows.
-export async function findBuys(wallet, mint, { expected = null, now = nowSec(), maxWindows = null, maxPagesTotal = Infinity } = {}) {
+// `windows` replaces the 30 day windows (for example one rolling window ending now). `capped` says some trades
+// were skipped (a window had more pages than we read, or maxPagesTotal stopped the walk).
+export async function findBuys(wallet, mint, { expected = null, now = nowSec(), maxWindows = null, maxPagesTotal = Infinity, windows = null } = {}) {
   const legs = [], trades = [], scanned = [];
   let capped = false, pagesLeft = maxPagesTotal;
   const seen = new Set();
-  const wins = maxWindows ? backWindows(now, maxWindows).slice(0, maxWindows) : backWindows(now);
+  const wins = windows || (maxWindows ? backWindows(now, maxWindows).slice(0, maxWindows) : backWindows(now));
   for (const win of wins) {
     if (pagesLeft <= 0) { capped = true; break; }
     const r = await walletTrades(wallet, mint, win.from, win.to, { maxPages: Math.min(3, pagesLeft), now });
@@ -141,6 +143,9 @@ export function bagLegs(trades, mint) {
 // bag and is ignored, and a sale before the first buy (tokens from before the window) is ignored.
 export function follow(trades, chainBalance, mint, { buyUntil = Infinity } = {}) {
   let pos = 0, peak = 0, usdIn = 0, usdOut = 0, tokIn = 0, tokOut = 0, firstBuyT = null, firstSellT = null, endT = null;
+  // mixedSales: a sale took more tokens than the open bag held, or the wallet bought again before the bag closed,
+  // so the split between this bag and other tokens is our count (sales credit this bag first)
+  let mixedSales = false;
   const legs = bagLegs(trades, mint);
   // transactions up to buyUntil that bought and sold the token at once (no bag)
   const passThrough = legs.passThrough.filter(at => at <= buyUntil).length;
@@ -149,7 +154,7 @@ export function follow(trades, chainBalance, mint, { buyUntil = Infinity } = {})
     if (endT != null) break;
     const at = unix(t.block_timestamp);
     if (s === 'buy') {
-      if (at > buyUntil) continue;
+      if (at > buyUntil) { if (peak > 0) mixedSales = true; continue; }
       const q = +t.to_token_amount || 0;
       pos += q; tokIn += q; usdIn += +t.volume_in_usd || 0; peak = Math.max(peak, pos);
       if (firstBuyT == null) firstBuyT = at;
@@ -158,6 +163,7 @@ export function follow(trades, chainBalance, mint, { buyUntil = Infinity } = {})
       const amt = +t.from_token_amount || 0;
       if (amt <= 0) continue;
       const q = Math.min(amt, pos), share = q / amt;
+      if (amt > pos * 1.001) mixedSales = true;
       pos -= q; tokOut += q; usdOut += (+t.volume_in_usd || 0) * share;
       if (firstSellT == null) firstSellT = at;
       if (pos < 0.02 * peak) { endT = at; pos = 0; }
@@ -172,7 +178,7 @@ export function follow(trades, chainBalance, mint, { buyUntil = Infinity } = {})
   } else if (tokOut > 0) fate = 'sold_part';
   else fate = 'holding';
   const left = fate === 'holding' || fate === 'sold_part' ? Math.min(chainBalance ?? pos, pos) : 0;
-  return { fate, exitSeenPartly, usdIn, usdOut, tokIn, tokOut, pos, left, firstBuyT, firstSellT, endT, passThrough };
+  return { fate, exitSeenPartly, usdIn, usdOut, tokIn, tokOut, pos, left, firstBuyT, firstSellT, endT, passThrough, mixedSales };
 }
 
 // Bot-like: 60 or more trades of this token, more pages than we read, more than 20 trades in the first 10
@@ -236,12 +242,15 @@ export function isBotLike(trades, capped, windowFrom, { mint = null, buyUntil = 
 // of the same crowd in that time costs nothing. When the chain balance then says the wallet holds less than the
 // trades read so far leave it, the last minutes are read too, so a very recent sale is not missed.
 export const STABLE_END_AFTER = 86400;
-export async function followWallet(address, mint, windowFrom, { chainBalance = null, now = nowSec(), maxWindows = 6, maxPages = 2, buyUntil = Infinity, inWindow = null, keepTrades = false, liveEnd = false } = {}) {
+// canRead: asked before every window after the first; false (the analysis reached its call ceiling) stops the
+// follow there, and a bag still open then is "unknown" (cut) like a capped one.
+export async function followWallet(address, mint, windowFrom, { chainBalance = null, now = nowSec(), maxWindows = 6, maxPages = 2, buyUntil = Infinity, inWindow = null, keepTrades = false, liveEnd = false, canRead = null } = {}) {
   const stable = !liveEnd && now - windowFrom >= STABLE_END_AFTER;
   const wins = forwardWindows(windowFrom, stable ? Math.floor(now / 600) * 600 : now, maxWindows);
   const trades = [];
-  let capped = false, f = null, read = 0;
+  let capped = false, cut = false, f = null, read = 0;
   for (const w of wins) {
+    if (read > 0 && canRead && !canRead()) { cut = true; break; }
     const r = await walletTrades(address, mint, w.from, w.to, { maxPages, now });
     read++;
     trades.push(...r.trades);
@@ -250,7 +259,7 @@ export async function followWallet(address, mint, windowFrom, { chainBalance = n
     if (f.fate === 'sold_all' || f.pos <= 0) break;
   }
   const lastTo = wins.length ? wins[wins.length - 1].to : null;
-  if (stable && !capped && f && f.fate !== 'sold_all' && f.pos > 0 && read === wins.length && chainBalance != null && chainBalance < 0.98 * f.pos && lastTo < nowTo(now)) {
+  if (stable && !capped && !cut && f && f.fate !== 'sold_all' && f.pos > 0 && read === wins.length && chainBalance != null && chainBalance < 0.98 * f.pos && lastTo < nowTo(now)) {
     const r = await walletTrades(address, mint, lastTo, nowTo(now), { maxPages, now });
     read++;
     trades.push(...r.trades);
@@ -261,8 +270,8 @@ export async function followWallet(address, mint, windowFrom, { chainBalance = n
   const classic = isBotLike(uniq, capped, windowFrom, { mint, buyUntil });
   const router = !classic && isRouter(uniq, mint, { from: windowFrom, until: buyUntil });
   const common = { trades: uniq.length, capped, windowsRead: read, botLike: classic || router, router, anomalous: uniq.filter(t => t.is_anomalous).length, ...(keepTrades ? { list: sortTrades(uniq) } : {}) };
-  if (capped) {
-    return { fate: 'unknown', exitSeenPartly: false, usdIn: inWindow?.usd ?? null, usdOut: null, tokIn: inWindow?.tokens ?? null, tokOut: null, pos: 0, left: 0, firstBuyT: inWindow?.firstBuyT ?? null, firstSellT: null, endT: null, ...common };
+  if (capped || cut) {
+    return { fate: 'unknown', cut, exitSeenPartly: false, usdIn: inWindow?.usd ?? null, usdOut: null, tokIn: inWindow?.tokens ?? null, tokOut: null, pos: 0, left: 0, firstBuyT: inWindow?.firstBuyT ?? null, firstSellT: null, endT: null, ...common };
   }
   f = follow(trades, chainBalance, mint, { buyUntil });
   return { ...f, ...common };
@@ -293,6 +302,8 @@ export function summarize(wallets, { crowdSize = wallets.length, includeBots = f
     medianMinutesToExit: median(timed.map(w => w.minutesToExit)),
     medianExitMultiple: median(sellers.map(w => w.usdOut / w.usdIn)),
     medianSellers: sellers.length,
+    // with fewer than 3 sellers a median describes nobody: their own results, soonest exit first
+    sellerResults: sellers.length && sellers.length < 3 ? sellers.slice().sort((a, b) => (a.minutesToExit ?? Infinity) - (b.minutesToExit ?? Infinity)).map(w => ({ minutes: w.minutesToExit ?? null, multiple: w.usdOut / w.usdIn })) : null,
     partlySeenSellers: pool.filter(w => w.fate === 'sold_all' && w.exitSeenPartly).length,
     cameOutAhead: pool.filter(w => w.usdIn > 0 && w.result != null && w.result > 1).length,
     smallCrowd: pool.length < 5,

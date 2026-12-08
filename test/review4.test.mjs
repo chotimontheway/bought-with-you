@@ -84,7 +84,7 @@ test('one rule for "sold everything": partly seen sellers are told apart in the 
   assert.equal(c.soldAll, 12); assert.equal(c.partlySeenSellers, 1); assert.equal(c.medianSellers, 12);
   const r = { token: { symbol: 'Pois' }, crowd: { ...c, bots: 0 }, buy: { t: FROM, minutesAfterLaunch: null }, window: { seconds: 60 }, wallet: null, you: null };
   const s = headline(r).sentence;
-  assert.match(s, /12 have sold everything, and 1 more holds nothing now but we saw only part of its sales\./);
+  assert.match(s, /12 have sold everything and 1 more has nothing left\./);
   assert.doesNotMatch(s, /all 13 have sold/);
 });
 

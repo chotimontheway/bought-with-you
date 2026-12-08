@@ -3,7 +3,7 @@
 import crypto from 'node:crypto';
 import { config } from './config.mjs';
 import { mapLimit, num, cleanText, nowSec, minuteOf, crowdWindow, unix, seededRandom, sample, toRaw, DAY, round } from './util.mjs';
-import { getToken, walletPnl, walletTrades, getOhlcv, getTopHolders, getTransfers, CgError } from './coingecko.mjs';
+import { getToken, walletPnl, walletTrades, getOhlcv, getTopHolders, getTransfers, CgError, usageScope } from './coingecko.mjs';
 import { findBuys, pickBuy, getCrowd, follow, followWallet, summarize, side, buyRow, groupBuys } from './crowd.mjs';
 import { getMint, balances } from './solana.mjs';
 import { sellNow } from './value.mjs';
@@ -27,7 +27,9 @@ export const WINDOWS = [60, 300, 900];
 export const MAX_AGE = 180 * DAY;
 // bumped when the meaning of stored numbers changes; older stored results are run again instead of served
 // 5: the exit queue keeps Jupiter's quote for the holders ahead when their bigger sale pays no more (review fix)
-export const RESULT_VERSION = 5;
+// 6: drained routes bound the exit queue share ("at most"), two sellers named instead of a median, dust balances
+//    left out of the line, mixed sales marked, a call ceiling per analysis
+export const RESULT_VERSION = 6;
 // wallets whose left over tokens are priced with a live Jupiter quote (largest first); the rest use the pool estimate
 const MAX_WALLET_QUOTES = 12;
 // minutes between your exit and the median exit before "before" or "after" the crowd is said
@@ -40,7 +42,14 @@ export function timingOf(mine, med) {
   return gap && ratio < 0.5 ? 'before' : gap && ratio > 2 ? 'after' : 'with';
 }
 
+// wallet, mint and buyTx must be strings, minute and window numbers or numeric strings: anything else (an
+// object, an array) is a clean 400, never a crash further down
+const isStr = v => v == null || typeof v === 'string';
+const isNumLike = v => v == null || v === '' || (typeof v === 'number' && isFinite(v)) || (typeof v === 'string' && /^\s*\d+(\.\d+)?\s*$/.test(v));
 export function normalizeInput(body = {}, cap = config.cohortCap) {
+  if (!isStr(body.wallet) || !isStr(body.mint) || !isStr(body.buyTx) || !isNumLike(body.minute) || !isNumLike(body.window)) {
+    throw new AppError('bad_input', 'The request has a field of the wrong type.', 400);
+  }
   const wallet = body.wallet ? String(body.wallet).trim() : null;
   const mint = String(body.mint || '').trim();
   const buyTx = body.buyTx ? String(body.buyTx).trim() : null;
@@ -116,13 +125,14 @@ export async function analyze(input, { now = nowSec(), emit = () => {} } = {}) {
     step('buy', 'Finding your buy');
     const pnl = await walletPnl(wallet).catch(() => null);
     pnlRow = (pnl?.data?.attributes?.token_stats || []).find(s => s.address === mint) || null;
-    if (inp.minute != null && !inp.buyTx) {
+    if (inp.minute != null) {
       if (now - inp.minute > MAX_AGE) throw new AppError('too_old', MESSAGES.too_old, 400);
       const w0 = crowdWindow(inp.minute, inp.window, now);
       // `to` is read as an instant, so ask up to the minute after the window and keep the window's trades
       const r = await walletTrades(wallet, mint, w0.from, Math.min(minuteOf(w0.to) + 60, minuteOf(now)), { maxPages: 3, now });
       windowBuys = groupBuys(r.trades.filter(t => side(t, mint) === 'buy').map(t => buyRow(t, mint)).filter(x => x.t >= w0.from && x.t <= w0.to));
-      buy = pickBuy(windowBuys, { minute: inp.minute });
+      // a buy transaction picked in the list (two buys in one minute) picks that one; else the first in the minute
+      buy = pickBuy(windowBuys, inp.buyTx ? { buyTx: inp.buyTx } : { minute: inp.minute });
       if (!buy) throw new AppError('buy_not_found', MESSAGES.buy_not_found, 404);
     } else {
       fb = await findBuys(wallet, mint, { expected: pnlRow ? +pnlRow.total_buy_count || null : null, now });
@@ -168,10 +178,13 @@ export async function analyze(input, { now = nowSec(), emit = () => {} } = {}) {
 
   step('follow', `Following ${followList.length} wallets`, { done: 0, total: followList.length });
   let done = 0;
+  // the call ceiling for one analysis: past it, no crowd wallet reads another 30 day window
+  const scope = usageScope.getStore();
+  const canRead = () => !scope || scope.cg < config.callsPerAnalysis;
   const wallets = await mapLimit(followList, 6, async b => {
     let row;
     try {
-      const f = await followWallet(b.address, mint, win.from, { chainBalance: chainUi(b.address), now, buyUntil: win.to, inWindow: b });
+      const f = await followWallet(b.address, mint, win.from, { chainBalance: chainUi(b.address), now, buyUntil: win.to, inWindow: b, canRead });
       row = { address: b.address, ...f, firstBuyT: f.firstBuyT ?? b.firstBuyT, error: null };
     } catch (e) {
       if (e instanceof CgError && e.code === 'budget') throw e;
@@ -227,11 +240,13 @@ export async function analyze(input, { now = nowSec(), emit = () => {} } = {}) {
   }
   if (later.length) notes.push(liveRatio != null
     ? `${later.length} smaller ${later.length === 1 ? 'bag' : 'bags'} still held by crowd wallets ${later.length === 1 ? 'is' : 'are'} estimated at the same ratio to today's price as the live Jupiter quotes for the bigger bags (${(liveRatio * 100).toFixed(1)}%), not quoted one by one.`
-    : `${later.length} ${later.length === 1 ? 'bag' : 'bags'} still held by crowd wallets ${later.length === 1 ? 'is' : 'are'} valued with a rough pool estimate, likely low.`);
+    : `${later.length} ${later.length === 1 ? 'bag' : 'bags'} still held by crowd wallets ${later.length === 1 ? 'is' : 'are'} valued with a rough pool estimate, not a Jupiter quote.`);
 
   const summary = summarize(wallets, { crowdSize: crowd.size });
   const withBots = summarize(wallets, { crowdSize: crowd.size, includeBots: true });
   if (summary.unknown) notes.push(`We could not follow ${summary.unknown} ${summary.unknown === 1 ? 'wallet' : 'wallets'}.`);
+  const cutN = wallets.filter(w => w.cut).length;
+  if (cutN) notes.push(`${cutN} ${cutN === 1 ? 'wallet was' : 'wallets were'} still holding when this analysis reached its limit of ${config.callsPerAnalysis.toLocaleString('en-US')} CoinGecko calls, so we stopped following ${cutN === 1 ? 'it' : 'them'} there: ${cutN === 1 ? 'it shows' : 'they show'} what ${cutN === 1 ? 'it' : 'they'} paid and no exit.`);
   const cappedN = wallets.filter(w => w.capped).length;
   if (cappedN) notes.push(`${cappedN} ${cappedN === 1 ? 'wallet has' : 'wallets have'} more trades in this token than we read (CoinGecko lists the newest first), so we could not see the bag ${cappedN === 1 ? 'it' : 'they'} bought here. They show what they paid in this window and no exit.`);
   if (summary.smallCrowd && crowd.size) notes.push('Small crowd: treat these as a story, not a statistic.');
@@ -278,9 +293,12 @@ export async function analyze(input, { now = nowSec(), emit = () => {} } = {}) {
       fate: f.fate, exitSeenPartly: f.exitSeenPartly, usdIn: f.usdIn, usdOut: f.usdOut, tokIn: f.tokIn, tokOut: f.tokOut, left: f.left,
       balance: b ? b.ui : null, balanceRaw: b ? b.raw : null,
       minutesToExit: f.fate === 'sold_all' && f.endT != null ? Math.max(0, f.endT - (f.firstBuyT ?? minute)) / 60 : null,
+      endT: f.fate === 'sold_all' && f.endT != null ? f.endT : null,
       exitMultiple: f.usdIn > 0 && f.fate === 'sold_all' ? f.usdOut / f.usdIn : null,
       trades: tradesRead, ...buyCount(fb, pnlRow, windowBuys), pnl: pnlRow ? { realizedUsd: num(pnlRow.realized_pnl_usd), unrealizedUsd: num(pnlRow.unrealized_pnl_usd), buyCount: pnlRow.total_buy_count, sellCount: pnlRow.total_sell_count, totalBuyUsd: num(pnlRow.total_buy_usd), totalSellUsd: num(pnlRow.total_sell_usd) } : null,
       activeTrader: tradesRead >= 60 || !!capped,
+      // a sale also took tokens from outside this bag (older buys, or a buy again before it closed)
+      mixedSales: !!f.mixedSales,
       sellNow: null, ifYouSoldWithThem: null, ifYouHeld: null, timing: null, transfers: null, sells: [],
     };
     // the sales of this bag (up to the one that closed it), newest first
@@ -299,8 +317,9 @@ export async function analyze(input, { now = nowSec(), emit = () => {} } = {}) {
       you.ifYouHeld = await sellNow(mint, rawOf(f.tokIn, decimals), decimals, vctx).catch(() => null);
       you.timing = timingOf(you.minutesToExit, summary.medianMinutesToExit);
     }
-    // the median seller's result applied to your bag, so it agrees with the crowd tile next to it
-    if (summary.medianExitMultiple != null && f.usdIn > 0) {
+    // the median seller's result applied to your bag, so it agrees with the crowd tile next to it (only with 3 or
+    // more sellers: the median of two describes neither of them)
+    if (summary.medianExitMultiple != null && (summary.medianSellers ?? 0) >= 3 && f.usdIn > 0) {
       you.ifYouSoldWithThem = { usd: f.usdIn * summary.medianExitMultiple, multiple: summary.medianExitMultiple, atMinute: summary.medianMinutesToExit };
     }
     if (f.fate === 'moved') {
@@ -319,15 +338,7 @@ export async function analyze(input, { now = nowSec(), emit = () => {} } = {}) {
       const th = await getTopHolders(mint);
       if (!th?.data?.attributes?.holders?.length) queueHidden = 'CoinGecko has no holder list for this token yet.';
       else {
-        let userRaw = null, hypothetical = false, otherBuys = false;
-        if (you && you.balanceRaw && BigInt(you.balanceRaw) > 0n) {
-          userRaw = you.balanceRaw;
-          // the line holds what the wallet has now; when the bag from that minute is gone (or unclear), that is
-          // tokens from other buys, and the queue sentence says so
-          otherBuys = you.fate === 'sold_all' || you.fate === 'unknown' || you.fate === 'moved';
-        }
-        // a bag you sold is shown as if you had kept it; a moved or unclear bag is left out of the line
-        else if (you && you.fate === 'sold_all' && you.tokIn > 0) { userRaw = rawOf(you.tokIn, decimals).toString(); hypothetical = true; }
+        const { userRaw, hypothetical, otherBuys } = queueBag(you, priceUsd, decimals);
         queue = await buildQueue(th, { mint, priceUsd, decimals, pools: P.pools, poolAddresses: P.poolAddresses, user: wallet, userRaw, solUsd: P.solUsd, poolsOk: P.ok });
         if (queue.you) { queue.you.hypothetical = hypothetical; queue.you.otherBuys = otherBuys; queue.you.bagFate = you ? you.fate : null; }
         queue.sentence = queueSentence(queue, token.symbol);
@@ -354,6 +365,23 @@ export async function analyze(input, { now = nowSec(), emit = () => {} } = {}) {
   };
   r.headline = headline(r).sentence;
   return r;
+}
+
+// The bag put in the exit queue line: what the wallet holds now, or, for a bag it sold, that bag as if kept. A
+// bag that is gone but left dust (under 1 percent of the bag, or worth under a cent) is not a holding: a sold
+// bag then gets the line as if kept, instead of a line for the dust. A moved or unclear bag is left out.
+export function queueBag(you, priceUsd, decimals) {
+  let userRaw = null, hypothetical = false, otherBuys = false;
+  const gone = !!you && (you.fate === 'sold_all' || you.fate === 'unknown' || you.fate === 'moved');
+  const dust = gone && you.balance != null && ((priceUsd > 0 && you.balance * priceUsd < 0.01) || (you.tokIn > 0 && you.balance < 0.01 * you.tokIn));
+  if (you && !dust && you.balanceRaw && BigInt(you.balanceRaw) > 0n) {
+    userRaw = you.balanceRaw;
+    // the line holds what the wallet has now; when the bag from that minute is gone (or unclear), or the wallet
+    // holds clearly more than what is left of it (it bought again later), that includes tokens from other buys,
+    // and the queue sentence says so
+    otherBuys = gone || (you.left > 0 && you.balance != null && you.balance > you.left * 1.02);
+  } else if (you && you.fate === 'sold_all' && you.tokIn > 0) { userRaw = rawOf(you.tokIn, decimals).toString(); hypothetical = true; }
+  return { userRaw, hypothetical, otherBuys };
 }
 
 // what "N minutes after ..." counts from: the launch, or the graduation when the bonding curve pool is not seen

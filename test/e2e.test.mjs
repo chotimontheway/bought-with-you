@@ -49,16 +49,18 @@ test('the Blep demo numbers', async () => {
   assert.equal(r.you.fate, 'holding');
   assert.equal(r.buy.tx, '3etdiYDkWSzgn8vbMf9dqbRZKLwG8J546gckhBoz4iwPYBVCTwAj5semhBmCt4rPzdRQ1BzT5gHphcjDB99DaEBD');
   assert.equal(r.you.balance, 1609722.639243);
-  // Jupiter quote recorded with the snapshot of 2026-12-07 (about 14:19 UTC)
-  assert.equal(r.you.sellNow.sol.toFixed(4), '0.0538');
+  // Jupiter quote recorded with the snapshot of 2026-12-07 (about 16:43 UTC)
+  assert.equal(r.you.sellNow.sol.toFixed(4), '0.0540');
   // people who bought before the window (or again after it) and sold it all stay people, not bots
   for (const a of ['745BvbUBNroTSbGViSf7Nt878UbEHZLKpj5Y3QMHC8bu', '34d9sdC1Ge1K2fNHnLag8Wvkp17rnjgTXk71zvq9yUBN', 'BVabVxQnsHCEWiapqMUFdatKmPQ6C2buvQ5xbbcBbokP']) {
     const w = r.crowd.wallets.find(x => x.address === a);
-    if (w) assert.equal(w.botLike, false, a);
+    assert.ok(w, a);
+    assert.equal(w.botLike, false, a);
   }
   // the flipper that sold in the window before its first buy there is bot-like
   const flip = r.crowd.wallets.find(x => x.address === '7y5aRdzh5ZBYDhM4qKBwXzUUjKBSBperbrgWiE7AoAHG');
-  if (flip) assert.equal(flip.botLike, true);
+  assert.ok(flip, 'the flipper is in the recording');
+  assert.equal(flip.botLike, true);
   // every USD figure uses one SOL price, CoinGecko's own (fresh) SOL price
   assert.equal(r.solUsdSource, 'coingecko');
   for (const p of r.pools.filter(x => x.quote === 'SOL')) assert.equal(p.quoteUsd, p.quoteBalance * r.solUsd);
@@ -74,9 +76,11 @@ test('the Pois demo: launch counted from the graduation, routers counted apart, 
   assert.ok(!r.crowd.wallets.some(w => w.router && !w.botLike));
   // the review's BPaF9 round trip is no longer a person "sold at a loss"
   const bp = r.crowd.wallets.find(w => w.address === 'BPaF9JM5Bet4oVxMWzcYpDca7PMm4A4uJJ1rL59M26VU');
-  if (bp) assert.equal(bp.botLike, true);
+  assert.ok(bp, 'BPaF9 is in the recording');
+  assert.equal(bp.botLike, true);
   const note = r.notes.find(n => /anomalous/.test(n));
-  if (note) assert.match(note, /^\d[\d,]* of the \d[\d,]* trades we used for people's figures/);
+  assert.ok(note, 'the anomalous note is in the recording');
+  assert.match(note, /^\d[\d,]* of the \d[\d,]* trades we used for people's figures/);
 });
 
 test('the top holder demo: its buys in that minute passed Pois straight through, and the queue uses what it holds now', () => {
@@ -115,7 +119,7 @@ test('the PMC demo (review case): the three small volume bots are counted with t
   }
   assert.equal(r.crowd.people, 2);
   assert.ok(r.crowd.medianExitMultiple < 0.9, 'the crowd did not break even');
-  assert.match(r.headline, /Of the 2 people, both have sold everything\./);
+  assert.match(r.headline, /Both people sold everything: one after 20 minutes at 1\.16x, the other after 6 hours at 0\.0031x\./);
 });
 
 test('replay never touches the network', () => {

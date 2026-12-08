@@ -213,13 +213,16 @@ test('sellAfter: one curve fitted to two live quotes past the holders ahead, nev
   close(r.sol, cp(A + U) - cp(A), 1e-6);
   close(r.aheadSol, cp(A), 1e-6);
   assert.equal(r.estimate, false); assert.equal(r.modelled, true); assert.equal(r.emptyAfter, false);
-  // the bag alone, A, and B = A + A / 2 were quoted: A + U never is (U is small next to A)
-  assert.deepEqual(asked.map(String), [String(U * 1e6), String(A * 1e6), String(A * 1.5 * 1e6)]);
+  // A, B = A + A / 2, 0.9 A (the bound) and 1.1 A (the shape check) were quoted: A + U never is (U is small next
+  // to A), and the bag's own quote takes no part in the share
+  assert.deepEqual(asked.map(String), [String(A * 1e6), String(A * 1.5 * 1e6), String(A * 0.9 * 1e6), String(A * 1.1 * 1e6)]);
+  // on one curve the last tenth of A pays more per token than anything past A, so the bound never decides
+  assert.equal(r.atMost, undefined);
   // the bag's quote passed in is reused
   asked.length = 0;
   const alone = { sol: cp(U), usd: cp(U) * 100, estimate: false };
   const r2 = await sellAfter(BLEP, BigInt(A * 1e6), BigInt(U * 1e6), 6, { pools, solUsd: 100, quote }, alone);
-  close(r2.sol, r.sol, 1e-9); assert.equal(asked.length, 2);
+  close(r2.sol, r.sol, 1e-9); assert.equal(asked.length, 4);
   // a bag bigger than half of A: B = A + U, so the answer is exactly quote(A + U) minus quote(A)
   asked.length = 0;
   const big = await sellAfter(BLEP, BigInt(A * 1e6), BigInt(2e8 * 1e6), 6, { pools, solUsd: 100, quote }, { sol: cp(2e8), estimate: false });

@@ -25,6 +25,9 @@ const quoteTimes = new WeakMap();
 export const quoteTime = q => (q && typeof q === 'object' && quoteTimes.get(q)) || Date.now();
 
 export class NoRoute extends Error { constructor(msg) { super(msg || 'No route'); this.noRoute = true; } }
+// Jupiter refused the request itself (an amount it cannot parse): not a failed or busy answer
+export class BadQuoteRequest extends Error { constructor(msg) { super(msg || 'Bad quote request'); this.badRequest = true; } }
+const U64_MAX = 18446744073709551615n;
 
 async function jfetch(url, init, timeoutMs) {
   return limiter.run(async () => {
@@ -43,6 +46,7 @@ async function jfetch(url, init, timeoutMs) {
 export async function rawQuote(mint, amount, { slippageBps = 300, outputMint = WSOL } = {}) {
   const amt = BigInt(amount);
   if (amt <= 0n) throw new NoRoute('Nothing to sell');
+  if (amt > U64_MAX) throw new BadQuoteRequest('The amount is larger than any token account can hold');
   const key = keyOf('quote', mint, String(amt), slippageBps, outputMint);
   if (replaying()) {
     const r = replayGet('jup', key);
@@ -67,6 +71,7 @@ export async function rawQuote(mint, amount, { slippageBps = 300, outputMint = W
     }
     const msg = String(r.body?.error || r.body?.message || r.err || `HTTP ${r.status}`);
     if (r.status === 429) { limiter.throttled(); last = new Error('Jupiter is busy'); continue; }
+    if (r.status === 400 && /cannot be parsed|ParseIntError|invalid amount/i.test(msg)) throw new BadQuoteRequest('Jupiter could not read the amount');
     if (/no route|could not find any route|not tradable|cannot be traded|TOKEN_NOT_TRADABLE/i.test(msg) || r.body?.errorCode === 'COULD_NOT_FIND_ANY_ROUTE') {
       const v = { noRoute: true, error: msg };
       cacheQuote(key, v);

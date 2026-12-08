@@ -4,7 +4,7 @@
 import { config } from './config.mjs';
 import { isAddress } from './util.mjs';
 import { isPubkey } from './solana.mjs';
-import { fmtDuration } from './headline.mjs';
+import { fmtDuration, twoSellersWords } from './headline.mjs';
 
 export const ACTION_VERSION = '2.4';
 export const BLOCKCHAIN_IDS = 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp';
@@ -40,6 +40,9 @@ function medianWords(c) {
   if (c.medianMinutesToExit == null || !c.soldAll) return '';
   const n = c.medianSellers ?? c.soldAll;
   const t = c.medianMinutesToExit < 1 ? 'within a minute' : `within ${fmtDuration(c.medianMinutesToExit)}`;
+  // two sellers: their own results, not a median that describes neither
+  const two = n === 2 ? twoSellersWords(c.sellerResults) : '';
+  if (two) return n < c.soldAll ? ` Of the 2 sellers whose whole exit we saw, ${two}.` : ` Of the 2 sellers, ${two}.`;
   if (n < c.soldAll) return n === 1 ? ` The one seller whose whole exit we saw was out ${t}.` : ` Of the ${n} sellers whose whole exit we saw, half were out ${t}.`;
   return ` Half of them were out ${t}.`;
 }
