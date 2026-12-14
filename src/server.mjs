@@ -473,10 +473,10 @@ async function handle(req, res) {
     const ex = exampleFor(inp);
     if (ex && !body.refresh) return send(res, 200, { id: ex.id, done: true, example: true });
     const id = resultId(inp);
-    if (getJob(id) && (getJob(id).status === 'queued' || getJob(id).status === 'running')) return send(res, 202, { id, done: false });
+    if (getJob(id) && (getJob(id).status === 'queued' || getJob(id).status === 'running')) return send(res, 202, { id, done: false, token: tokenInfo(inp.mint) });
     // serverless: a result made on another instance, or the same analysis running there right now
     await warmResult(id);
-    if (sharedOn() && !body.peek) { const rj = await remoteJob(id); if (rj && rj.status === 'running') return send(res, 202, { id, done: false }); }
+    if (sharedOn() && !body.peek) { const rj = await remoteJob(id); if (rj && rj.status === 'running') return send(res, 202, { id, done: false, token: tokenInfo(inp.mint) }); }
     // a stored result opens as it is (the page shows its "as of" time and a refresh button); a refresh runs
     // again only when the stored one is older than 10 minutes
     let ready = storedResult(id);
@@ -505,7 +505,7 @@ async function handle(req, res) {
     const sr = await takeSharedEach([[LIMITS.analysesIp, ip], [LIMITS.analysesIpDay, ip], [LIMITS.analysesAll, 'all']]);
     if (sr) return refuse(sr, sr === LIMITS.analysesAll ? 'all' : ip, true);
     const r = startAnalysis(inp);
-    return send(res, r.done ? 200 : 202, { id: r.id, done: r.done });
+    return send(res, r.done ? 200 : 202, { id: r.id, done: r.done, ...(r.done ? {} : { token: tokenInfo(inp.mint) }) });
   }
   m = p.match(/^\/api\/analyze\/([0-9a-f]{20})\/pulse$/);
   if (m) {

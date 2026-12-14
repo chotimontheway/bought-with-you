@@ -509,6 +509,7 @@ async function renderResult(params) {
   if (!alive(v)) return;
   if (res.data.needsRun) return shell.askRun(() => { history.replaceState({ run: true }, '', location.href); renderResult({ ...params, run: true }); }, res.data.token);
   if (res.data.done) return loadFinished(v, shell, res.data.id, params, { example: !!res.data.example });
+  shell.setToken(res.data.token);
   stream(v, shell, res.data.id, params);
 }
 
@@ -559,13 +560,18 @@ function resultShell(params) {
       chips.replaceWith(windowChips(p));
       ph.replaceWith(h('span', { class: 'tok-img ph-idle', 'aria-hidden': 'true' }, icon('coin')));
     },
-    askRun(run, token = null) {
-      answer.removeAttribute('aria-busy');
-      const btn = h('button', { type: 'button', class: 'btn btn-sun', onclick: run }, 'Run this crowd', icon('arrow'));
-      // the token by name when the server already knows it (never a new lookup), else a neutral heading
+    // the token by name and image when the server already knows it (never a new lookup), else the neutral heading
+    setToken(token) {
       const sym = token && token.symbol ? token.symbol : null;
       if (sym) { h1.textContent = `${sym} crowd`; setTitle(`${sym} crowd`); }
       if (token && token.name && token.name !== sym) nm.textContent = token.name;
+      if (token && token.image && ph.isConnected) ph.replaceWith(tokImg(token.image, sym));
+    },
+    askRun(run, token = null) {
+      answer.removeAttribute('aria-busy');
+      const btn = h('button', { type: 'button', class: 'btn btn-sun', onclick: run }, 'Run this crowd', icon('arrow'));
+      const sym = token && token.symbol ? token.symbol : null;
+      this.setToken(token);
       const span = params.w === 60 ? 'minute' : `${params.w / 60} minutes`;
       answer.replaceChildren(
         h('p', { class: 'kicker' }, 'Not run yet'),
@@ -579,7 +585,7 @@ function resultShell(params) {
         h('p', { class: 'muted' }, 'Running it reads live trades from CoinGecko and balances from Solana, and takes about a minute. Results you run stay open from this link afterwards.'),
         h('div', { class: 'actions' }, btn, linkBtn('/', 'See the examples')));
       chips.replaceWith(windowChips(params));
-      ph.replaceWith(token && token.image ? tokImg(token.image, sym) : h('span', { class: 'tok-img ph-idle', 'aria-hidden': 'true' }, icon('coin')));
+      if (ph.isConnected) ph.replaceWith(h('span', { class: 'tok-img ph-idle', 'aria-hidden': 'true' }, icon('coin')));
       btn.focus({ preventScroll: true });
     },
   };
@@ -805,6 +811,7 @@ async function refreshExample(v, params) {
     const { data } = await api('/api/analyze', { method: 'POST', body });
     if (!alive(nv)) return;
     if (data.done) return loadFinished(nv, shell, data.id, params);
+    shell.setToken(data.token);
     stream(nv, shell, data.id, params);
   } catch (e) { if (alive(nv)) shell.fail(e, params); }
 }

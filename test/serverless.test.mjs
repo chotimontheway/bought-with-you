@@ -201,7 +201,9 @@ test('two instances: a live refresh of an example made on one is streamed, opene
 
   const start = await post(a, { ...inp, refresh: true }, ip);
   assert.equal(start.status, 202);
-  const { id } = await start.json();
+  const { id, token } = await start.json();
+  // the page names the token while the run streams, from the example this instance holds
+  assert.equal(token.symbol, 'Blep');
   assert.equal(id, ex.result.id);
 
   // B holds only the snapshot: its stream waits for A's run and ends with the new result, never the snapshot
