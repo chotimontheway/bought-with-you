@@ -9,7 +9,7 @@ export const FRAMES_PER_BAR = Math.round(BAR * FPS); // 80
 // Each scene and its length in bars. `cue` marks a moment inside a scene, in bars from its start,
 // that the music hits too.
 export const SCENES = [
-  { id: 'hook', bars: 3, cue: 0.75 },     // the crowd of one real minute takes its colours
+  { id: 'hook', bars: 3, cue: 0.375 },    // the crowd of one real minute takes its colours (1 s in)
   { id: 'title', bars: 1 },
   { id: 'home', bars: 4 },             // the live home page, then a real example is clicked
   { id: 'answer', bars: 6 },           // the answer card: paid, sells for, the crowd's median
@@ -17,11 +17,11 @@ export const SCENES = [
   { id: 'replay', bars: 5 },           // Replay is clicked
   { id: 'timeline', bars: 4 },
   { id: 'queue', bars: 5 },
-  { id: 'coingecko', bars: 3 },        // the endpoints, on a card
+  { id: 'coingecko', bars: 4 },        // the endpoints, on a card
   { id: 'pulse', bars: 6, cue: 1 },    // Check on them now: balances read on Solana, live
   { id: 'share', bars: 3 },            // the share card and the Blink
   { id: 'solana', bars: 3 },           // how Solana is used, with the live Action answer
-  { id: 'outro', bars: 2 },
+  { id: 'outro', bars: 3 },            // held long enough to copy the links
 ];
 
 // moments inside scenes, in frames from the scene's start, that the picture and the sound share

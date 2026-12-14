@@ -17,6 +17,14 @@
   const shuffle = (list, seed) => { const a = list.slice(); let x = seed; for (let i = a.length - 1; i > 0; i--) { x = (x * 1103515245 + 12345) % 2147483648; const j = x % (i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   let built = null, E = {};
   const curtain = (f, n, inF = 14, outF = 16) => { E.curtain.style.opacity = clamp((inF ? 1 - ramp(f, 0, inF) : 0) + (outF ? ramp(f, n - outF, n) : 0)); };
+  // a caption pill, as the film draws it over the live site: caps are [from, to, text] in frames
+  const caption = (f, caps) => {
+    const c = (caps || []).find(x => f >= x[0] && f < x[1]);
+    if (!c) { E.cap.style.opacity = 0; return; }
+    if (E.cap.textContent !== c[2]) E.cap.textContent = c[2];
+    const o = ramp(f, c[0], c[0] + 10) * (1 - ramp(f, c[1] - 10, c[1]));
+    E.cap.style.opacity = o; E.cap.style.transform = `translateX(-50%) translateY(${((1 - o) * 10).toFixed(2)}px)`;
+  };
   const COL = { ahead: '#0f9d76', loss: '#e8553f', holding: '#5b4bdb', neutral: '#8d8678', bot: '#8d8678', nf: '#cfc3ad', grey: '#cfc3ad' };
 
   const build = {
@@ -89,11 +97,11 @@
         E.box.append(row);
         return row;
       });
-      E.foot = el('div', 'cg-foot');
-      const left = el('span'); left.append(...D.foot.map(([t, b]) => (b ? el('b', null, t) : t)));
-      E.foot.append(left, el('span', 'attrib', D.attrib));
+      // where the data comes from, beside the title; the captions below carry the call count
+      E.attr = el('div', 'cg-attrib'); E.attr.append(el('span', 'attrib', D.attrib));
+      E.cap = el('div', 'cap');
       E.curtain = el('div', 'curtain');
-      S.append(E.bg, E.t, E.s, E.box, E.foot, E.curtain);
+      S.append(E.bg, E.t, E.attr, E.s, E.box, E.cap, E.curtain);
     },
     solana() {
       const D = window.__data.solana;
@@ -181,13 +189,21 @@
       const D = window.__data.coingecko;
       S.style.transform = 'none';
       E.bg.style.opacity = 0.6;
-      show(E.t, ramp(f, 4, 22)); show(E.s, ramp(f, 10, 30));
-      show(E.box, ramp(f, 16, 34), 16);
+      show(E.t, ramp(f, 4, 22)); show(E.s, ramp(f, 8, 26)); show(E.attr, ramp(f, 8, 26), 10);
+      show(E.box, ramp(f, 12, 28), 16);
+      // the rows arrive quickly, so the whole table holds for most of the scene
       E.rows.forEach((r, i) => {
-        show(r, ramp(f, 22 + i * 4, 34 + i * 4), 8);
+        show(r, ramp(f, 16 + i * 3, 26 + i * 3), 8);
         r.classList.toggle('hot', D.hot.includes(D.rows[i].k) && f >= D.hotAt && f < n - 10);
       });
-      show(E.foot, ramp(f, D.footAt, D.footAt + 18), 10);
+      // then a slow push in on the rows that are marked
+      if (!E.origin) {
+        const hot = E.rows.filter((r, i) => D.hot.includes(D.rows[i].k));
+        if (hot.length) { const top = hot[0].offsetTop, bot = hot.at(-1).offsetTop + hot.at(-1).offsetHeight; E.origin = `50% ${((top + bot) / 2).toFixed(1)}px`; }
+      }
+      E.box.style.transformOrigin = E.origin || '50% 30%';
+      E.box.style.transform += ` scale(${(1 + 0.045 * ramp(f, D.hotAt, n - 14)).toFixed(4)})`;
+      caption(f, D.caps);
       curtain(f, n, 12, 14);
     },
     solana(f, n) {
@@ -196,45 +212,29 @@
       E.bg.style.opacity = 0.6;
       show(E.t, ramp(f, 4, 22)); show(E.s, ramp(f, 10, 30));
       E.itemEls.forEach((e, i) => show(e, ramp(f, 14 + i * 10, 30 + i * 10), 12));
-      show(E.panel, ramp(f, 20, 38), 18);
-      // the command is typed, the lines of the answer arrive one by one, then the lines that make it a
-      // Solana Action are marked
-      const out = [];
-      let clock = D.start;
-      for (const line of D.lines) {
-        if (line.type) {
-          const span = line.text.length / D.typeSpeed;
-          const chars = Math.floor(clamp((f - clock) / span) * line.text.length);
-          if (f >= clock) out.push({ cls: line.cls, text: line.text.slice(0, chars) + (chars < line.text.length ? '█' : '') });
-          clock += span + (line.after ?? 8);
-        } else {
-          if (f >= clock) out.push(line);
-          clock += line.gap ?? 3;
-        }
+      show(E.panel, ramp(f, 14, 30), 18);
+      // the live answer is in the panel as it comes in; then the lines that make it a Solana Action are
+      // marked and the rest steps back
+      if (!E.lines) {
+        E.lines = D.lines.map(l => { const e = el('div', `ln${l.cls ? ' ' + l.cls : ''}`, l.text || ' '); if (l.gap) e.style.marginBottom = `${l.gap}px`; E.term.append(e); return { e, l }; });
       }
-      const mark = ramp(f, clock + 8, clock + 22);
-      E.term.replaceChildren(...out.map(l => {
-        const e = el('div', `ln${l.cls ? ' ' + l.cls : ''}`, l.text || ' ');
-        if (l.mark) e.style.background = `rgba(255,207,63,${(0.2 * mark).toFixed(3)})`;
-        return e;
-      }));
-      E.term.scrollTop = E.term.scrollHeight;
-      const c = (D.caps || []).find(x => f >= x[0] && f < x[1]);
-      if (c) {
-        if (E.cap.textContent !== c[2]) E.cap.textContent = c[2];
-        const o = ramp(f, c[0], c[0] + 10) * (1 - ramp(f, c[1] - 10, c[1]));
-        E.cap.style.opacity = o; E.cap.style.transform = `translateX(-50%) translateY(${((1 - o) * 10).toFixed(2)}px)`;
-      } else E.cap.style.opacity = 0;
+      const mark = ramp(f, D.markAt, D.markAt + 16);
+      for (const { e, l } of E.lines) {
+        e.style.background = l.mark ? `rgba(255,207,63,${(0.22 * mark).toFixed(3)})` : 'transparent';
+        e.style.opacity = l.mark ? 1 : (1 - 0.45 * mark).toFixed(3);
+      }
+      caption(f, D.caps);
       curtain(f, n, 12, 14);
     },
     outro(f, n) {
       E.glow.style.opacity = ramp(f, 0, 30);
       E.bg.style.opacity = ramp(f, 0, 40) * 0.9;
-      show(E.logo, ramp(f, 0, 16), 16); show(E.name, ramp(f, 3, 20), 14); show(E.tag, ramp(f, 8, 26), 12);
-      E.linkEls.forEach(([a, b], i) => { const o = ramp(f, 12 + i * 5, 30 + i * 5); show(a, o, 10); show(b, o, 10); });
-      show(E.foot, ramp(f, 30, 50), 8);
+      // everything is up within a second, and the card holds for about six before it fades
+      show(E.logo, ramp(f, 0, 12), 16); show(E.name, ramp(f, 2, 14), 14); show(E.tag, ramp(f, 4, 18), 12);
+      E.linkEls.forEach(([a, b], i) => { const o = ramp(f, 6 + i * 4, 20 + i * 4); show(a, o, 10); show(b, o, 10); });
+      show(E.foot, ramp(f, 12, 28), 8);
       S.style.transform = `scale(${1 + 0.02 * (f / n)})`;
-      curtain(f, n, 10, 26);
+      curtain(f, n, 8, 26);
     },
   };
 

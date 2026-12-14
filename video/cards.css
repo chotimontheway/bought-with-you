@@ -56,16 +56,15 @@ html, body { margin: 0; width: 1280px; height: 720px; overflow: hidden; backgrou
 /* the CoinGecko card */
 .ttl { position: absolute; left: 70px; top: 46px; font: 800 42px/1 var(--display); letter-spacing: -0.02em; }
 .sub { position: absolute; left: 70px; right: 70px; top: 102px; font: 400 19px/1.4 var(--body); color: var(--ink-2); }
-.eps { position: absolute; left: 70px; right: 70px; top: 146px; border: 1.5px solid var(--line); border-radius: 20px; background: var(--card); padding: 10px 22px; }
-.ep { display: grid; grid-template-columns: 30px 600px 1fr; gap: 0 14px; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--line); border-radius: 8px; }
+.eps { position: absolute; left: 70px; right: 70px; top: 140px; border: 1.5px solid var(--line); border-radius: 20px; background: var(--card); padding: 10px 22px; }
+.ep { display: grid; grid-template-columns: 30px 600px 1fr; gap: 0 14px; align-items: center; padding: 3px 0; border-bottom: 1px solid var(--line); border-radius: 8px; }
 .ep:last-child { border-bottom: 0; }
 .ep .n { width: 24px; height: 24px; border-radius: 50%; background: var(--sun); display: grid; place-items: center; font: 700 13px/1 var(--body); }
 .ep code { font: 400 12.6px/1.3 var(--mono); color: var(--ink); white-space: nowrap; }
 .ep code .p { color: var(--ink-3); }
 .ep .w { font: 400 13.6px/1.3 var(--body); color: var(--ink-2); }
 .ep.hot { background: var(--sun-wash); }
-.cg-foot { position: absolute; left: 70px; right: 70px; bottom: 34px; display: flex; justify-content: space-between; align-items: center; font: 400 17px/1.4 var(--body); color: var(--ink-2); }
-.cg-foot b { color: var(--ink); }
+.cg-attrib { position: absolute; right: 70px; top: 46px; }
 .attrib { border: 1.5px solid var(--ink); border-radius: 999px; padding: 8px 16px; font: 700 16px/1 var(--body); color: var(--ink); background: var(--card); white-space: nowrap; }
 
 /* the Solana card */
@@ -75,12 +74,12 @@ html, body { margin: 0; width: 1280px; height: 720px; overflow: hidden; backgrou
 .item h3 { margin: 2px 0 5px; font: 800 22px/1.15 var(--display); }
 .item p { margin: 0; font: 400 16.5px/1.4 var(--body); color: var(--ink-2); }
 .item code { font: 400 14.5px/1.2 var(--mono); color: var(--ink); }
-.panel { position: absolute; top: 144px; bottom: 100px; left: 630px; right: 60px; border-radius: 18px; background: #1d1a2e; overflow: hidden; box-shadow: 0 22px 44px -22px rgba(29, 26, 46, 0.5); }
+.panel { position: absolute; top: 132px; bottom: 96px; left: 620px; right: 50px; border-radius: 18px; background: #1d1a2e; overflow: hidden; box-shadow: 0 22px 44px -22px rgba(29, 26, 46, 0.5); }
 .panel .bar { display: flex; align-items: center; gap: 8px; padding: 13px 18px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); font: 400 14px/1 var(--body); color: #b9b3c8; }
 .panel .bar i { width: 11px; height: 11px; border-radius: 50%; background: rgba(255, 255, 255, 0.22); }
 .panel .bar b { color: var(--paper); font-weight: 700; margin-left: 8px; }
 .term-box { position: absolute; left: 0; right: 0; top: 42px; bottom: 0; overflow: hidden; padding: 12px 20px 16px; }
-.term-box .ln { font: 400 12.8px/1.45 var(--mono); color: #e9e4f5; white-space: pre-wrap; overflow-wrap: anywhere; border-radius: 4px; }
+.term-box .ln { font: 400 13.4px/1.42 var(--mono); color: #e9e4f5; white-space: pre-wrap; overflow-wrap: anywhere; border-radius: 4px; }
 .term-box .p { color: var(--sun); }
 .term-box .c { color: #8f88a3; }
 .term-box .k { color: #8fd6bd; }

@@ -108,6 +108,16 @@
       replayTop: R(crowd && crowd.querySelector('.replay-top')),
       stage: R(crowd && crowd.querySelector('.crowd-stage')),
       lossDot,
+      // the legend entry "Bots hidden 7"
+      bots: R(crowd && [...crowd.querySelectorAll('.crowd-tools .lg')].find(e => /^Bots/.test(e.textContent.trim()))),
+      // one seller who sold at a loss on the exit timeline, the latest of them, for the hover: its tooltip
+      // then sits clear of the "Half the sellers were out by" label
+      tlDot: (() => {
+        const rs = (tl ? [...tl.querySelectorAll('.tl-stage svg circle.d.ring.loss')] : []).map(R).filter(Boolean);
+        if (!rs.length) return null;
+        const best = rs.reduce((a, r) => (r.x > a.x ? r : a));
+        return { x: best.x + best.w / 2, y: best.y + best.h / 2 };
+      })(),
       // the exit timeline
       tl: R(tl),
       tlHead: R(tl && tl.querySelector('.sec-head')),
@@ -169,7 +179,9 @@
   window.__text = () => `${document.body.innerText}\n${(q('#tip') || {}).innerText || ''}`;
 
   // Section: what the film draws over the page
-  const BAND = Number.isFinite(F.band) ? F.band : 150, EDGE = 14;
+  // EDGE: the strip at the band's top where a cut line of text is looked for; SOFT: the height over which
+  // the page fades into the band, so a block the band cuts dissolves instead of ending on a hard line
+  const BAND = Number.isFinite(F.band) ? F.band : 150, EDGE = 14, SOFT = 52;
   const PAPER = '#fff8ec', INK = '#1d1a2e', SUN = '#ffcf3f';
   // the top of the band for this frame: where it should be, or higher, over the glyphs of any line of
   // text that its soft edge would cut in half, so a line at the foot of a shot shows whole or not at all
@@ -210,7 +222,7 @@
     // cover: a patch in the colour of a card over the part of it beside a close-up, so no cut words show
     O.cover = css(document.createElement('div'), ov + 'opacity:0;');
     O.hl = css(document.createElement('div'), ov + 'border-radius:16px;opacity:0;');
-    // the veil dims all but the highlight, the caption band too, so the band leaves no line across a dim frame
+    // the veil dims all but the highlight, lightly
     O.veil = css(document.createElement('div'), ov + 'border-radius:16px;opacity:0;');
     O.press = css(document.createElement('div'), ov + 'border-radius:14px;background:rgba(29,26,46,0.22);opacity:0;');
     O.rip = css(document.createElement('div'), ov + `width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;border:3px solid ${SUN};box-shadow:0 0 0 1.5px rgba(29,26,46,0.55);opacity:0;`);
@@ -225,14 +237,17 @@
     arrow.setAttribute('stroke-width', '1.5');
     arrow.setAttribute('stroke-linejoin', 'round');
     O.cur.append(arrow);
-    O.scrim = css(document.createElement('div'), ov + `left:0;right:0;bottom:0;top:${720 - BAND}px;background:linear-gradient(to bottom,rgba(255,248,236,0) 0,rgba(255,248,236,0.2) 4px,rgba(255,248,236,0.95) ${EDGE - 3}px,${PAPER} ${EDGE}px);opacity:0;`);
+    O.scrim = css(document.createElement('div'), ov + `left:0;right:0;bottom:0;top:${720 - BAND}px;background:linear-gradient(to bottom,rgba(255,248,236,0) 0,rgba(255,248,236,0.35) ${SOFT * 0.35}px,rgba(255,248,236,0.8) ${SOFT * 0.7}px,${PAPER} ${SOFT}px);opacity:0;`);
     O.fade = css(document.createElement('div'), ov + `inset:0;background:${PAPER};opacity:0;`);
+    // the head of a shot: paper over everything above a page y, fading out downwards (S.maskAbove)
+    O.head = css(document.createElement('div'), ov + `left:0;right:0;top:0;background:linear-gradient(to top,rgba(255,248,236,0) 0,${PAPER} 12px);opacity:0;`);
     O.cap = css(document.createElement('div'), ov + `left:50%;bottom:34px;transform:translateX(-50%);width:max-content;max-width:1140px;padding:12px 28px;border-radius:999px;background:${INK};box-shadow:0 14px 40px -14px rgba(29,26,46,0.55);font:600 22px/1.35 "Atkinson Hyperlegible Next","Segoe UI",system-ui,sans-serif;color:${PAPER};text-align:center;opacity:0;`);
     // the site's tooltip is placed in frame pixels: it moves into this layer, where frame pixels are its own
     const tip = q('#tip');
     O.root.append(O.cover, O.hl);
     if (tip) O.root.append(tip);
-    O.root.append(O.press, O.scrim, O.veil, O.rip, O.cur, O.fade, O.cap); // captions stay over a fade
+    // the band lies over the veil, so it stays the colour of the paper when the page around a highlight is dimmed
+    O.root.append(O.press, O.veil, O.head, O.scrim, O.rip, O.cur, O.fade, O.cap); // captions stay over a fade
     root.append(O.root);
     O.root.showPopover();
     O.raisedOver = null;
@@ -255,14 +270,19 @@
     b.style.transform = `translate(${tx.toFixed(2)}px,${ty.toFixed(2)}px) scale(${s.toFixed(4)})`;
     const V = (x, y) => [tx + x * s, ty + y * s];
 
-    // a pointer resting over a dot of the crowd (page pixels): the site's own tooltip answers it
+    // a pointer resting over a dot of a chart (page pixels; the crowd unless S.hover.sel names another): the
+    // site's own tooltip answers it
+    const charts = ['.crowd-svg', 'section:has(#tlH) .tl-stage svg'];
+    const over = S.hover ? S.hover.sel || charts[0] : null;
     if (S.hover) {
-      const svg = q('.crowd-svg');
+      const svg = q(over);
       const [hx, hy] = V(S.hover.x, S.hover.y);
       if (svg) svg.dispatchEvent(new PointerEvent('pointermove', { clientX: hx, clientY: hy, bubbles: true, pointerType: 'mouse' }));
-    } else {
-      // no pointer over the crowd in this frame: its tooltip goes away
-      const svg = q('.crowd-svg'), tip = q('#tip');
+    }
+    // no pointer over the other charts in this frame: their tooltips and crosshairs go away
+    for (const sel of charts) {
+      if (sel === over) continue;
+      const svg = q(sel), tip = q('#tip');
       if (svg && tip && !tip.hidden) svg.dispatchEvent(new PointerEvent('pointerleave', { bubbles: false, pointerType: 'mouse' }));
     }
 
@@ -306,7 +326,13 @@
       O.cap.style.transform = `translateX(-50%) translateY(${((1 - cap.o) * 10).toFixed(2)}px)`;
     } else O.cap.style.opacity = 0;
     O.scrim.style.opacity = S.scrim ?? 1;
-    O.scrim.style.top = `${Math.min(dlg ? 720 - BAND : bandTop(), Number.isFinite(S.maskBelow) ? ty + S.maskBelow * s : Infinity)}px`;
+    // over an open dialog the band starts under it, so the dialog's foot is not faded
+    const dr = dlg ? R(dlg) : null;
+    O.scrim.style.top = `${Math.min(dr ? Math.min(720 - 96, Math.max(720 - BAND, dr.y + dr.h + 4)) : bandTop(), Number.isFinite(S.maskBelow) ? ty + S.maskBelow * s : Infinity)}px`;
+
+    const mA = S.maskAbove;
+    if (mA && mA.o > 0) { O.head.style.height = `${Math.max(0, ty + mA.y * s)}px`; O.head.style.opacity = mA.o.toFixed(3); }
+    else O.head.style.opacity = 0;
 
     const hl = S.hl;
     if (hl && hl.o > 0) {
@@ -315,7 +341,7 @@
       const [x, y] = hl.screen ? [hl.x, hl.y] : V(hl.x, hl.y);
       const box = { left: `${x - pad}px`, top: `${y - pad}px`, width: `${hl.w * k + 2 * pad}px`, height: `${hl.h * k + 2 * pad}px`, opacity: 1 };
       Object.assign(O.hl.style, box, { border: `3px solid rgba(255,207,63,${hl.o})`, boxShadow: `0 0 26px rgba(255,207,63,${(0.55 * hl.o).toFixed(3)})` });
-      Object.assign(O.veil.style, box, { boxShadow: `0 0 0 4000px rgba(29,26,46,${(0.30 * hl.o).toFixed(3)})` });
+      Object.assign(O.veil.style, box, { boxShadow: `0 0 0 4000px rgba(29,26,46,${(0.14 * hl.o).toFixed(3)})` });
     } else { O.hl.style.opacity = 0; O.veil.style.opacity = 0; }
 
     // the rows of wallets that were not followed: hidden while the replay plays (they are not part of it)

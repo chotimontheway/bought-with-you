@@ -215,13 +215,13 @@ export function renderMusic() {
   const PROG = {
     hook: ['Dm', 'Bb', 'C'], title: ['F'], home: ['F', 'Am', 'Bb', 'C'], answer: ['Dm', 'Bb', 'F', 'C', 'Dm', 'C'],
     crowd: ['F', 'Am', 'Bb', 'C', 'F'], replay: ['Dm', 'Bb', 'F', 'C', 'C'], timeline: ['Bb', 'F', 'C', 'Dm'],
-    queue: ['Dm', 'Bb', 'F', 'C', 'C'], coingecko: ['F', 'Bb', 'C'], pulse: ['Dm', 'Bb', 'F', 'C', 'Bb', 'C'],
-    share: ['F', 'Am', 'Bb'], solana: ['Dm', 'Bb', 'C'], outro: ['F', 'F'],
+    queue: ['Dm', 'Bb', 'F', 'C', 'C'], coingecko: ['F', 'Bb', 'C', 'C'], pulse: ['Dm', 'Bb', 'F', 'C', 'Bb', 'C'],
+    share: ['F', 'Am', 'Bb'], solana: ['Dm', 'Bb', 'C'], outro: ['F', 'Bb', 'F'],
   };
   const LEVEL = {
     hook: [1, 1, 1], title: [0], home: [1, 2, 2, 2], answer: [2, 2, 3, 3, 2, 2], crowd: [2, 2, 2, 2, 2],
-    replay: [2, 3, 3, 3, 2], timeline: [2, 2, 2, 2], queue: [2, 2, 3, 3, 2], coingecko: [3, 3, 3],
-    pulse: [1, 2, 2, 3, 3, 2], share: [2, 2, 1], solana: [2, 3, 3], outro: [2, 0],
+    replay: [2, 3, 3, 3, 2], timeline: [2, 2, 2, 2], queue: [2, 2, 3, 3, 2], coingecko: [3, 3, 3, 2],
+    pulse: [1, 2, 2, 3, 3, 2], share: [2, 2, 1], solana: [2, 3, 3], outro: [2, 0, 0],
   };
   const chordOf = [], partOf = [], barIn = [], levelOf = [];
   for (const s of SCENES) {
