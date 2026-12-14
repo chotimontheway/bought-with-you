@@ -14,3 +14,7 @@ data/usage.json
 test
 docs
 *.log
+
+# demo film output and its working files, and the film source
+dist
+video

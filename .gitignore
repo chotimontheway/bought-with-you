@@ -11,3 +11,6 @@ data/usage.json
 *keypair*.json
 .vercel
 .vercel-static
+
+# demo film output and its working files (video/render.mjs)
+dist/
