@@ -2,7 +2,7 @@
 
 **See who bought a Solana token in the same minute as you, and what they did next.**
 
-Live demo: not deployed yet (link will go here).
+Live demo: https://bought-with-you.vercel.app (Vercel; see [Deploying on Vercel](#deploying-on-vercel)).
 
 ![Home page](docs/screenshots/home.png)
 
@@ -37,7 +37,7 @@ You need Node 20.12 or newer, a CoinGecko API key on the Analyst plan or above (
 ```
 git clone <repository URL> bought-with-you
 cd bought-with-you
-npm install               # there are no dependencies, so this installs nothing
+npm install               # two small Vercel packages (outside Vercel their waitUntil does nothing)
 cp .env.example .env      # then put your keys in COINGECKO_API_KEY and HELIUS_API_KEY
 npm start
 ```
@@ -86,13 +86,14 @@ Measured cost of a fresh analysis with the default crowd cap of 60 wallets, coun
 
 ## Architecture
 
-One Node process (`node:http`, ES modules, no runtime dependencies, no frontend build step).
+One Node process (`node:http`, ES modules, no frontend build step). The same request handler also runs as one Vercel Function (see [Deploying on Vercel](#deploying-on-vercel)); the only runtime dependencies are `@vercel/blob` and `@vercel/functions`, used there.
 
 - `src/server.mjs`: static files, JSON API, server sent events for progress, security headers (CSP), per visitor and server wide rate limits, Host check.
 - `src/jobs.mjs`: a short job line for analyses, progress fanned out to SSE clients, result cache (10 minutes in memory, then on disk).
 - `src/analyze.mjs`: one analysis end to end. `src/crowd.mjs` finds the buy, reads the crowd and follows each wallet; `src/pools.mjs` reads pools and launch time; `src/value.mjs` prices a bag (Jupiter first, capped fallback model); `src/queue.mjs` builds the exit queue; `src/headline.mjs` writes the plain sentences; `src/moments.mjs` finds the peak minute; `src/pulse.mjs` re-reads a saved crowd.
 - `src/coingecko.mjs`: the CoinGecko client with one shared rate limiter, retries on 429 and 5xx, disk cache with time to live, budget counters, and record and replay for tests. `src/solana.mjs` and `src/jupiter.mjs` hold the RPC and Jupiter calls. `src/actions.mjs` and `src/card.mjs` serve the Blink and its SVG card.
 - `public/`: plain JavaScript modules. `app.js` (routing and pages), `crowd.js` (the dot clusters), `timeline.js`, `replay.js`, `queue.js`, `sell.js`, `share.js`, `wallet.js` (Wallet Standard), `pulse.js`, with self hosted fonts and SVG drawn from the data.
+- `src/shared.mjs`: the state every serverless instance shares (usage counters, the rate limits that guard CoinGecko, results, running analyses) in a private Vercel Blob store. `api/index.mjs` is the function entry, `vercel.json` its routes, `scripts/vercel-build.mjs` the static files step.
 - `data/examples/`: the saved example results. `data/cache/`, `data/results/` and `data/usage.json` are created at run time and not committed.
 
 The CoinGecko key, the Helius key and every external call stay on the server. The browser talks only to this server.
@@ -115,7 +116,19 @@ The CoinGecko key, the Helius key and every external call stay on the server. Th
 
 ## Tests
 
-`npm test` runs 162 tests with `node:test` and no network: the follow logic on real recorded trades (bots, flips, re-buys, sells before the first buy), medians and headline sentences, associated token account vectors checked on chain, the value model (never reads `reserve_in_usd` or FDV, never pays more than the real SOL), the exit queue on real holder lists, window maths, the Solana Action contract and its CORS headers, server routes (bad addresses, rate limits, CSP, no key in any response), a real unsigned Jupiter transaction decoded, repository hygiene (no secrets, no key in any shipped file), and an end to end run that replays the recorded CoinGecko, RPC and Jupiter answers of the snapshot and compares the result.
+`npm test` runs 169 tests with `node:test` and no network: the follow logic on real recorded trades (bots, flips, re-buys, sells before the first buy), medians and headline sentences, associated token account vectors checked on chain, the value model (never reads `reserve_in_usd` or FDV, never pays more than the real SOL), the exit queue on real holder lists, window maths, the Solana Action contract and its CORS headers, server routes (bad addresses, rate limits, CSP, no key in any response), a real unsigned Jupiter transaction decoded, repository hygiene (no secrets, no key in any shipped file), an end to end run that replays the recorded CoinGecko, RPC and Jupiter answers of the snapshot and compares the result, and the serverless mode (conditional writes that never lose a count, shared usage and rate windows, and two instances sharing one store: a run started on one is streamed, opened and rate limited on the other).
+
+## Deploying on Vercel
+
+The live demo runs on Vercel as one project:
+
+- **Static files** (`public/` except `index.html`) are copied to `.vercel-static` by `scripts/vercel-build.mjs` and served by Vercel's CDN with the same security headers as the local server (`vercel.json`).
+- **Everything else** (the page and its routes, `/api/*`, `/actions.json`) is rewritten to one Node function, `api/index.mjs`, which runs the same request handler as `npm start`. Fluid compute, 800 seconds at most per call (Pro plan), 2 GB memory, 4.5 MB request and response bodies (the SSE stream is not capped). The keys are Vercel environment variables, read only by the function.
+- **Writable files** go to `/tmp` (the CoinGecko disk cache, image cache, result copies), one per instance; the project folder is read only there.
+- **Shared state** sits in a private Vercel Blob store connected to the project (`BLOB_READ_WRITE_TOKEN`, or `BLOB_STORE_ID` with Vercel's OIDC token). Reads skip the CDN cache and counters change only by conditional writes (ETag match), so instances never overwrite each other. It holds: the CoinGecko usage counters behind `CG_DAILY_CAP`, `CG_MONTHLY_CAP` and `CG_LIFETIME_CAP` (each instance adds its calls every few seconds and at the end of each analysis; `CG_USED_BEFORE` carries the calls made before), the rate limits that guard CoinGecko spending (analyses, wallet and token lookups, exit queue checks, check ins, quote estimates), every finished result (so a link, share card or Blink opens on any instance; deleted after `RESULTS_MAX_DAYS`), and a marker for each running analysis.
+- **Analyses**: `POST /api/analyze` starts the job and answers at once; Vercel's `waitUntil` keeps that call alive until the job ends. The progress stream on the same instance shows every step; on another instance it waits for the result in the shared store and then shows it. An analysis is stopped 45 seconds before the function limit (measured: 14 to 32 seconds with the crowd cap of 60).
+
+What stays per instance, honestly: the sliding rate windows in memory (the shared ones are fixed windows, so a visitor can get up to twice a limit across a window border), the Jupiter, Solana and image limits, the job line (`MAX_RUNNING`, `QUEUE_MAX`), the in flight request sharing and the CoinGecko disk cache. The caps are checked against the shared counters read at most 5 seconds earlier, so analyses running at the same moment on several instances can pass a cap by up to one analysis each (`CALLS_PER_ANALYSIS`). If the store cannot be reached, the per instance limits still apply and the last counts read are kept.
 
 ## Configuration
 

@@ -1,0 +1,16 @@
+# Never uploaded to Vercel: secrets, local data, tests and tooling the site does not need.
+.env
+.env.*
+*.keypair.json
+*keypair*.json
+id.json
+.git
+.vercel
+node_modules
+.vercel-static
+data/cache
+data/results
+data/usage.json
+test
+docs
+*.log

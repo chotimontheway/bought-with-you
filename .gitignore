@@ -9,3 +9,5 @@ data/results/
 data/usage.json
 *.log
 *keypair*.json
+.vercel
+.vercel-static

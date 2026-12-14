@@ -79,6 +79,7 @@ function usageMtime() { try { return fs.statSync(usageFile).mtimeMs; } catch { r
 const USAGE_RECHECK_MS = 3000;
 let saveTimer = null;
 export function flushUsage() {
+  if (remoteUsage) return remoteUsage.flush();
   if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
   if (!pending.cg && !pending.helius && !pending.jup) return;
   const u = readUsageFile();
@@ -87,12 +88,18 @@ export function flushUsage() {
   try { fs.writeFileSync(usageFile + '.tmp', JSON.stringify(u)); fs.renameSync(usageFile + '.tmp', usageFile); } catch (e) { console.error('could not save usage:', e.message); }
   base = u; baseAt = Date.now(); baseMtime = usageMtime();
 }
+// Serverless: the counters live in a store shared by every instance (src/shared.mjs plugs itself in here), and
+// data/usage.json is not used.
+let remoteUsage = null;
+export function useRemoteUsage(r) { remoteUsage = r; }
 export function addUsage(key, n = 1) {
-  if (config.fixtures) return;
+  if (config.fixtures && !config.countFixtures) return;
+  if (remoteUsage) return remoteUsage.add(key, n);
   pending[key] = (pending[key] || 0) + n;
   if (!saveTimer) { saveTimer = setTimeout(flushUsage, 1000); saveTimer.unref?.(); }
 }
 export function getUsage() {
+  if (remoteUsage) return remoteUsage.get();
   if (base.month !== month() || base.day !== day()) { base = readUsageFile(); baseAt = Date.now(); baseMtime = usageMtime(); }
   else if (Date.now() - baseAt > USAGE_RECHECK_MS) {
     baseAt = Date.now();

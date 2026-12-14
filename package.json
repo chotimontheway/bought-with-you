@@ -15,5 +15,12 @@
     "snapshot": "node scripts/snapshot.mjs",
     "verify": "node scripts/verify.mjs",
     "test": "node scripts/test.mjs"
+  },
+  "dependencies": {
+    "@vercel/blob": "^2.9.0",
+    "@vercel/functions": "^4.0.0"
+  },
+  "overrides": {
+    "zod": "4.6.7"
   }
 }

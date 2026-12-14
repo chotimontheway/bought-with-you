@@ -16,7 +16,8 @@ import { buildQueue } from './queue.mjs';
 import { queueSentence } from './headline.mjs';
 import { normalizeInput, AppError, MESSAGES, MAX_AGE } from './analyze.mjs';
 import { loadPoolsPublic } from './pools.mjs';
-import { startAnalysis, getJob, getResult, getExample, loadExamples, exampleFor, storedResult, lineFull, errorBody, BUDGET_MESSAGE, FAILED_MESSAGE, NOKEY_MESSAGE } from './jobs.mjs';
+import { startAnalysis, getJob, getResult, getExample, loadExamples, exampleFor, storedResult, lineFull, errorBody, warmResult, remoteJob, BUDGET_MESSAGE, FAILED_MESSAGE, NOKEY_MESSAGE } from './jobs.mjs';
+import { sharedOn, sharedKind, takeShared, untakeShared, freshUsage, usageState, INSTANCE } from './shared.mjs';
 import { ACTIONS_CORS_HEADERS, actionsJson, actionGet, actionGetForMint, actionOpen, actionMine, parseRef } from './actions.mjs';
 import { cardSvg, defaultCardSvg } from './card.mjs';
 import { pulseFor } from './pulse.mjs';
@@ -116,7 +117,7 @@ const hostOk = req => HOSTS.has(String(req.headers.host || '').toLowerCase());
 
 // Section: rate limits (sliding windows in memory)
 class Window {
-  constructor(ms, max) { this.ms = ms; this.max = max; this.hits = new Map(); }
+  constructor(ms, max) { this.ms = ms; this.max = max; this.hits = new Map(); this.name = ''; }
   take(key) {
     const now = Date.now();
     const list = (this.hits.get(key) || []).filter(t => now - t < this.ms);
@@ -172,7 +173,27 @@ const LIMITS = {
   // share cards are shown on other sites, so a page with many of them is normal: a generous window
   card: new Window(60e3, 240),
 };
+for (const [k, w] of Object.entries(LIMITS)) w.name = k;
 setInterval(() => { for (const w of Object.values(LIMITS)) w.sweep(); }, 300e3).unref();
+// Serverless: every instance has its own copy of the windows above, so the ones that guard CoinGecko spending
+// (analyses, lookups, queue checks, check-ins, quote estimates) are also counted in the shared store. Call this
+// after the local windows took the request: it takes a slot in each shared window or, when one is full, gives
+// back the shared and local slots taken and returns the window that refused (null when all took it). A store
+// that cannot be reached leaves the per instance windows as the only limit.
+export async function takeSharedEach(pairs) {
+  if (!sharedOn()) return null;
+  const done = [];
+  for (const [w, k] of pairs) {
+    const ok = await takeShared(w.name, k, w.ms, w.max);
+    if (ok === false) {
+      for (const [dw, dk] of done) await untakeShared(dw.name, dk, dw.ms);
+      for (const [lw, lk] of pairs) lw.untake(lk);
+      return w;
+    }
+    if (ok) done.push([w, k]);
+  }
+  return null;
+}
 // a lookup counts against the visitor's 10 minute and daily allowance together
 // takes a slot in every window, or in none: a refusal anywhere gives back the slots already taken. Returns the
 // first window that refused (null when all took the request).
@@ -203,6 +224,17 @@ function takeLookup(ip) {
   return true;
 }
 function untakeLookup(ip) { LIMITS.lookup.untake(ip); LIMITS.lookupDay.untake(ip); }
+// a wallet or token lookup: the visitor's 10 minute and daily allowance, then the server wide hour (each also in
+// the shared store when serverless). Answers the refusal itself and returns false, or returns true.
+async function lookupGate(res, ip) {
+  const tooMany = () => { const wait = lookupWait(ip); res.setHeader('retry-after', String(wait)); fail(res, 429, `Too many lookups from your address. Please wait about ${Math.max(1, Math.ceil(wait / 60))} ${Math.ceil(wait / 60) > 1 ? 'minutes' : 'minute'}.`, { code: 'rate', retryAfter: wait }); return false; };
+  if (!takeLookup(ip)) return tooMany();
+  if (!LIMITS.lookupAll.take('all')) { untakeLookup(ip); fail(res, 429, 'The site is busy with lookups right now. Please try again later.', { code: 'rate' }); return false; }
+  const sr = await takeSharedEach([[LIMITS.lookup, ip], [LIMITS.lookupDay, ip], [LIMITS.lookupAll, 'all']]);
+  if (sr === LIMITS.lookupAll) { fail(res, 429, 'The site is busy with lookups right now. Please try again later.', { code: 'rate' }); return false; }
+  if (sr) { fail(res, 429, 'Too many lookups from your address. Please wait a few minutes.', { code: 'rate' }); return false; }
+  return true;
+}
 // Answers of the lookup routes (token list, buy list, peak minute) are kept for 5 minutes, as long as the
 // CoinGecko answers under them are cached. Opening one again is served from here and charged as a cheap read,
 // never as a lookup, so going back and forth in the picker does not run into the lookup limit.
@@ -306,11 +338,15 @@ async function handle(req, res) {
 
   if (p === '/api/health') {
     // the budget counters only for a request made on this machine (and never behind a proxy, where every
-    // request comes from the proxy): the public answer must not show how close the shared key is to its caps
-    if (!isLocalRequest(req)) return send(res, 200, { ok: true });
+    // request comes from the proxy), or one that sends HEALTH_TOKEN in x-health-token: the public answer must
+    // not show how close the shared key is to its caps
+    if (!isLocalRequest(req) && !healthTokenOk(req.headers['x-health-token'])) return send(res, 200, { ok: true });
+    await freshUsage(0);
     const u = getUsage();
-    return send(res, 200, { ok: true, cgCallsUsed: u.total, cgCallsThisMonth: u.cg, cgCallsToday: u.cgDay, cgDailyCap: config.cgDailyCap, cgBudget: config.cgLifetimeCap, cgBudgetLeft: Math.max(0, config.cgLifetimeCap - u.total), helius: rpcMode() === 'helius', rpc: rpcMode(), cohortCap: config.cohortCap, coingeckoKey: !!config.cgKey });
+    return send(res, 200, { ok: true, cgCallsUsed: u.total, cgCallsThisMonth: u.cg, cgCallsToday: u.cgDay, cgDailyCap: config.cgDailyCap, cgMonthlyCap: config.cgMonthlyCap, cgBudget: config.cgLifetimeCap, cgBudgetLeft: Math.max(0, config.cgLifetimeCap - u.total), helius: rpcMode() === 'helius', rpc: rpcMode(), cohortCap: config.cohortCap, coingeckoKey: !!config.cgKey, serverless: config.serverless, shared: sharedKind(), instance: INSTANCE, ...(sharedOn() ? { sharedUsage: usageState() } : {}) });
   }
+  // serverless: the CoinGecko caps are checked against the shared counters, read again every few seconds
+  if (sharedOn() && p.startsWith('/api/') && !/^\/api\/(card|img|tx)\b/.test(p)) await freshUsage();
   if (p === '/api/examples') {
     if (!LIMITS.read.take(ip)) return fail(res, 429, 'Too many requests. Please wait a minute.', { code: 'rate' });
     return send(res, 200, loadExamples().map(e => ({ ...e.card, id: e.result.id, asOf: e.result.asOf, youFate: e.result.you?.fate ?? null, youResult: e.result.you?.exitMultiple ?? null })));
@@ -331,8 +367,7 @@ async function handle(req, res) {
     }
     // a finished answer is kept (see cachedLookup); a 4xx about the input or the wallet's trades is kept too
     const answer = (code, body) => { keepLookup(lkey, code, body); return send(res, code, body); };
-    if (!takeLookup(ip)) { const wait = lookupWait(ip); res.setHeader('retry-after', String(wait)); return fail(res, 429, `Too many lookups from your address. Please wait about ${Math.max(1, Math.ceil(wait / 60))} ${Math.ceil(wait / 60) > 1 ? 'minutes' : 'minute'}.`, { code: 'rate', retryAfter: wait }); }
-    if (!LIMITS.lookupAll.take('all')) { untakeLookup(ip); return fail(res, 429, 'The site is busy with lookups right now. Please try again later.', { code: 'rate' }); }
+    if (!(await lookupGate(res, ip))) return;
     if (!budgetGate(res)) return;
     if (m[2] === 'tokens') {
       const out = await walletTokens(wallet);
@@ -378,8 +413,7 @@ async function handle(req, res) {
       return send(res, hit.code, hit.body);
     }
     const answer = (code, body) => { keepLookup(lkey, code, body); return send(res, code, body); };
-    if (!takeLookup(ip)) { const wait = lookupWait(ip); res.setHeader('retry-after', String(wait)); return fail(res, 429, `Too many lookups from your address. Please wait about ${Math.max(1, Math.ceil(wait / 60))} ${Math.ceil(wait / 60) > 1 ? 'minutes' : 'minute'}.`, { code: 'rate', retryAfter: wait }); }
-    if (!LIMITS.lookupAll.take('all')) { untakeLookup(ip); return fail(res, 429, 'The site is busy with lookups right now. Please try again later.', { code: 'rate' }); }
+    if (!(await lookupGate(res, ip))) return;
     if (!budgetGate(res)) return;
     const out = await peakMinute(mint, { now: config.fixedNow || nowSec() });
     if (out.notTracked) return answer(404, { error: MESSAGES.not_tracked, code: 'not_tracked' });
@@ -406,6 +440,9 @@ async function handle(req, res) {
     if (ex && !body.refresh) return send(res, 200, { id: ex.id, done: true, example: true });
     const id = resultId(inp);
     if (getJob(id) && (getJob(id).status === 'queued' || getJob(id).status === 'running')) return send(res, 202, { id, done: false });
+    // serverless: a result made on another instance, or the same analysis running there right now
+    await warmResult(id);
+    if (sharedOn() && !body.peek) { const rj = await remoteJob(id); if (rj && rj.status === 'running') return send(res, 202, { id, done: false }); }
     // a stored result opens as it is (the page shows its "as of" time and a refresh button); a refresh runs
     // again only when the stored one is older than 10 minutes
     const ready = storedResult(id);
@@ -422,6 +459,9 @@ async function handle(req, res) {
     if (!LIMITS.analysesIp.take(ip)) return fail(res, 429, `Limit of ${config.analysesPerIpPerHour} new analyses per hour reached. Results you already ran stay open.`, { code: 'rate' });
     if (!LIMITS.analysesIpDay.take(ip)) { LIMITS.analysesIp.untake(ip); return fail(res, 429, `Limit of ${config.analysesPerIpPerDay} new analyses per day reached. Results you already ran stay open.`, { code: 'rate' }); }
     if (!LIMITS.analysesAll.take('all')) { LIMITS.analysesIp.untake(ip); LIMITS.analysesIpDay.untake(ip); return fail(res, 429, 'We take a limited number of new analyses per hour and that many are already in. The examples still work; please try again later.', { code: 'rate' }); }
+    const sr = await takeSharedEach([[LIMITS.analysesIp, ip], [LIMITS.analysesIpDay, ip], [LIMITS.analysesAll, 'all']]);
+    if (sr === LIMITS.analysesAll) return fail(res, 429, 'We take a limited number of new analyses per hour and that many are already in. The examples still work; please try again later.', { code: 'rate' });
+    if (sr) return fail(res, 429, sr === LIMITS.analysesIp ? `Limit of ${config.analysesPerIpPerHour} new analyses per hour reached. Results you already ran stay open.` : `Limit of ${config.analysesPerIpPerDay} new analyses per day reached. Results you already ran stay open.`, { code: 'rate' });
     const r = startAnalysis(inp);
     return send(res, r.done ? 200 : 202, { id: r.id, done: r.done });
   }
@@ -429,9 +469,11 @@ async function handle(req, res) {
   if (m) {
     if (req.method !== 'GET') return fail(res, 405, 'Use GET');
     // ?example=1 checks the saved example, not a live refresh stored under the same id
+    if (q('example') !== '1') await warmResult(m[1]);
     const r = (q('example') === '1' && getExample(m[1])) || getResult(m[1]);
     if (!r || !r.crowd) return fail(res, 404, 'This analysis is not known on this server.', { code: 'unknown' });
-    const pr = takeEach([[LIMITS.pulse, ip], [LIMITS.pulseIpDay, ip], [LIMITS.pulseAll, 'all']]);
+    const pulsePairs = [[LIMITS.pulse, ip], [LIMITS.pulseIpDay, ip], [LIMITS.pulseAll, 'all']];
+    const pr = takeEach(pulsePairs) || await takeSharedEach(pulsePairs);
     if (pr) return fail(res, 429, pr === LIMITS.pulseAll ? 'The site is busy with check-ins right now. Please try again later.' : 'Too many check-ins. Please wait a few minutes.', { code: 'rate' });
     try { return send(res, 200, await pulseFor(r, { now: config.fixedNow || nowSec(), solPrice: await solPrice() })); }
     catch (e) { if (e.code === 'rpc') return fail(res, e.status || 503, e.message, { code: 'rpc' }); throw e; }
@@ -447,15 +489,24 @@ async function handle(req, res) {
       if (ex) return send(res, 200, ex);
       // a run of the same id that is still going wins over an older stored result
       if (job && (job.status === 'queued' || job.status === 'running')) return send(res, 202, { id, done: false, status: job.status });
+      await warmResult(id);
       const r = getResult(id);
       if (r) return send(res, 200, r);
       if (job && job.status === 'error') return send(res, job.error.status || 502, job.error);
+      // serverless: the analysis may be running (or have failed) on another instance
+      const rj = !job ? await remoteJob(id) : null;
+      if (rj && rj.status === 'running') return send(res, 202, { id, done: false, status: 'running' });
+      if (rj && rj.status === 'error' && rj.error) return send(res, rj.error.status || 502, rj.error);
       return fail(res, 404, 'This analysis is not known. Results are kept on this server once they finish.', { code: 'unknown' });
     }
     if (streams >= MAX_STREAMS) return fail(res, 503, 'Too many open progress streams');
     if ((streamsByIp.get(ip) || 0) >= config.streamsPerIp) return fail(res, 429, 'Too many open progress streams from this address.', { code: 'rate' });
     if (!LIMITS.read.take(ip)) return fail(res, 429, 'Too many requests. Please wait a minute.', { code: 'rate' });
+    if (!job) await warmResult(id);
     const result = !job ? getResult(id) : null;
+    // serverless: the analysis runs on another instance; this stream waits for its result in the shared store
+    const rj = !job && !result ? await remoteJob(id) : null;
+    if (rj) return followRemote(req, res, id, ip, rj);
     if (!job && !result) return fail(res, 404, 'This analysis is not known.', { code: 'unknown' });
     res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive', 'x-accel-buffering': 'no', ...SECURITY });
     const write = e => res.write(`event: ${e.type}\ndata: ${JSON.stringify(e.data)}\n\n`);
@@ -481,7 +532,8 @@ async function handle(req, res) {
     if (!isPubkey(mint)) return fail(res, 400, 'That is not a Solana token address.', { code: 'bad_mint' });
     if (wallet && !isPubkey(wallet)) return fail(res, 400, 'That is not a Solana wallet address.', { code: 'bad_wallet' });
     if (amount != null && !rawAmount(amount)) return fail(res, 400, 'The amount must be a whole number of the smallest token unit', { code: 'bad_amount' });
-    const qr = takeEach([[LIMITS.queue, ip], [LIMITS.queueIpHour, ip], [LIMITS.queueIpDay, ip], [LIMITS.queueAll, 'all']]);
+    const queuePairs = [[LIMITS.queue, ip], [LIMITS.queueIpHour, ip], [LIMITS.queueIpDay, ip], [LIMITS.queueAll, 'all']];
+    const qr = takeEach(queuePairs) || await takeSharedEach(queuePairs);
     if (qr) return fail(res, 429, qr === LIMITS.queueAll ? 'The site is busy with queue checks right now. Please try again later.' : 'Too many queue checks. Please wait a few minutes.', { code: 'rate' });
     if (!budgetGate(res)) return;
     return send(res, 200, await queueFor(mint, wallet, amount));
@@ -504,7 +556,8 @@ async function handle(req, res) {
       if (e && e.badRequest) return fail(res, 400, 'The amount must be a whole number of the smallest token unit', { code: 'bad_amount' });
       if (!budgetGate(res)) return;
       // the pool estimate costs CoinGecko calls, so it has its own server wide limit
-      if (takeEach([[LIMITS.quoteFallbackIp, ip], [LIMITS.quoteFallbackIpDay, ip], [LIMITS.quoteFallback, 'all']])) return fail(res, 503, e instanceof NoRoute ? 'Jupiter found no route for this sale right now, and we cannot estimate it at the moment. Please try again later.' : 'Jupiter did not answer. Please try again in a minute.', { code: 'no_quote' });
+      const fbPairs = [[LIMITS.quoteFallbackIp, ip], [LIMITS.quoteFallbackIpDay, ip], [LIMITS.quoteFallback, 'all']];
+      if (takeEach(fbPairs) || await takeSharedEach(fbPairs)) return fail(res, 503, e instanceof NoRoute ? 'Jupiter found no route for this sale right now, and we cannot estimate it at the moment. Please try again later.' : 'Jupiter did not answer. Please try again in a minute.', { code: 'no_quote' });
       const tok = await getToken(mint).catch(() => null);
       const decimals = num(tok?.data?.attributes?.decimals);
       if (decimals == null) return fail(res, 404, MESSAGES.not_tracked, { code: 'not_tracked' });
@@ -555,6 +608,7 @@ async function handle(req, res) {
   if (m) {
     if (!LIMITS.card.take(ip)) return send(res, 429, 'Too many requests. Please wait a minute.', { type: 'text/plain', headers: { 'retry-after': '60' } });
     if (m[1] === 'default') return send(res, 200, defaultCardSvg(), { type: 'image/svg+xml', headers: { 'cache-control': 'public, max-age=3600', 'access-control-allow-origin': '*' } });
+    await warmResult(m[1]);
     const r = getResult(m[1]);
     if (!r) return send(res, 404, defaultCardSvg(), { type: 'image/svg+xml' });
     return send(res, 200, cardSvg(r), { type: 'image/svg+xml', headers: { 'cache-control': 'public, max-age=600', 'access-control-allow-origin': '*' } });
@@ -685,13 +739,19 @@ async function imgProxy(res, raw, ip) {
 }
 
 // Section: Solana Actions
-function handleActions(req, res, p, url, ip) {
+async function handleActions(req, res, p, url, ip) {
   const H = { headers: ACTIONS_CORS_HEADERS };
   const out = (code, body) => send(res, code, body, H);
   if (req.method === 'OPTIONS') return send(res, 200, '', { type: 'text/plain', headers: ACTIONS_CORS_HEADERS });
   if (!LIMITS.actions.take(ip)) return out(429, { message: 'Too many requests. Please wait a minute.' });
   if (p === '/actions.json') return out(200, actionsJson());
   const q = k => url.searchParams.get(k);
+  // serverless: the result named by id or ref may have been made on another instance
+  if (sharedOn()) {
+    const id = q('id');
+    if (id && /^[0-9a-f]{20}$/.test(id)) await warmResult(id);
+    else if (q('ref')) { const ref = parseRef(q('ref')); if (ref) await warmResult(resultId({ wallet: ref.wallet, mint: ref.mint, buyTx: null, minute: ref.minute, window: ref.window, cap: config.cohortCap })); }
+  }
   const byRef = () => {
     const ref = parseRef(q('ref'));
     if (!ref) return null;
@@ -732,16 +792,66 @@ function handleActions(req, res, p, url, ip) {
   return out(404, { message: 'Not found' });
 }
 
-export function createServer() {
-  return http.createServer((req, res) => {
-    handle(req, res).catch(e => {
-      if (e instanceof AppError) return send(res, e.status, { error: e.message, code: e.code }, p0(req));
-      if (e instanceof CgError && e.code === 'budget') return send(res, 503, { error: BUDGET_MESSAGE, code: 'budget' }, p0(req));
-      const b = errorBody(e);
-      if (b.code === 'failed') console.error('request failed:', req.method, (req.url || '').split('?')[0].replace(/[1-9A-HJ-NP-Za-km-z]{32,}/g, '<addr>'), safeMessage(e));
-      send(res, b.status || 500, { error: b.code === 'failed' ? FAILED_MESSAGE : b.error, code: b.code }, p0(req));
-    });
+// Serverless: a progress stream for an analysis that runs on another instance. It cannot relay that run's steps,
+// so it waits (with pings) for the result to reach the shared store and sends it as the stream's "done", or
+// sends the run's error. It ends before the function limit; the page then asks for the result directly.
+const FOLLOW_POLL_MS = 3000;
+async function followRemote(req, res, id, ip, first) {
+  if (first.status === 'error') {
+    res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', ...SECURITY });
+    res.write(`event: error\ndata: ${JSON.stringify(first.error || { error: FAILED_MESSAGE, code: 'failed', status: 502 })}\n\n`);
+    return res.end();
+  }
+  streams++;
+  streamsByIp.set(ip, (streamsByIp.get(ip) || 0) + 1);
+  let open = true;
+  res.on('close', () => { open = false; streams--; const n = (streamsByIp.get(ip) || 1) - 1; if (n > 0) streamsByIp.set(ip, n); else streamsByIp.delete(ip); });
+  res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive', 'x-accel-buffering': 'no', ...SECURITY });
+  res.write(': waiting for the result\n\n');
+  const until = Date.now() + Math.max(30e3, config.functionMaxSeconds * 1000 - 20e3);
+  let lastPing = Date.now();
+  while (open && Date.now() < until) {
+    await new Promise(r => setTimeout(r, FOLLOW_POLL_MS));
+    if (!open) return;
+    await warmResult(id);
+    const r = getResult(id);
+    if (r) { res.write(`event: done\ndata: ${JSON.stringify(r)}\n\n`); return res.end(); }
+    const j = await remoteJob(id);
+    if (!j || j.status === 'error') {
+      // the marker says done but the result was not found yet: one more look on the next round
+      if (!j) { const again = await (async () => { await warmResult(id); return getResult(id); })(); if (again) { res.write(`event: done\ndata: ${JSON.stringify(again)}\n\n`); return res.end(); } }
+      res.write(`event: error\ndata: ${JSON.stringify((j && j.error) || { error: FAILED_MESSAGE, code: 'failed', status: 502 })}\n\n`);
+      return res.end();
+    }
+    if (Date.now() - lastPing > 15e3) { res.write(': ping\n\n'); lastPing = Date.now(); }
+  }
+  if (open) res.end();
+}
+
+export function healthTokenOk(sent, token = config.healthToken) {
+  if (!token || typeof sent !== 'string' || sent.length !== token.length) return false;
+  return crypto.timingSafeEqual(Buffer.from(sent), Buffer.from(token));
+}
+
+// The request handler on its own: the local server below and the serverless entry (api/index.mjs) both use it.
+let lastSweep = Date.now();
+export function handleRequest(req, res) {
+  if (config.serverless) {
+    res.setHeader('x-bwy-instance', INSTANCE);
+    // no timers run between calls, so old /tmp cache files are swept from here, at most every 6 hours
+    if (Date.now() - lastSweep > 6 * 3600e3) { lastSweep = Date.now(); try { sweepCache(); } catch { /* the cache is optional */ } }
+  }
+  return handle(req, res).catch(e => {
+    if (e instanceof AppError) return send(res, e.status, { error: e.message, code: e.code }, p0(req));
+    if (e instanceof CgError && e.code === 'budget') return send(res, 503, { error: BUDGET_MESSAGE, code: 'budget' }, p0(req));
+    const b = errorBody(e);
+    if (b.code === 'failed') console.error('request failed:', req.method, (req.url || '').split('?')[0].replace(/[1-9A-HJ-NP-Za-km-z]{32,}/g, '<addr>'), safeMessage(e));
+    send(res, b.status || 500, { error: b.code === 'failed' ? FAILED_MESSAGE : b.error, code: b.code }, p0(req));
   });
+}
+
+export function createServer() {
+  return http.createServer(handleRequest);
 }
 // actions routes keep their CORS headers on errors too
 const p0 = req => (String(req.url || '').startsWith('/api/actions/') ? { headers: ACTIONS_CORS_HEADERS } : {});
