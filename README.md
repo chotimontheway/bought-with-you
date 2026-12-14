@@ -37,7 +37,7 @@ These numbers are the ones saved in `data/examples` (a test checks that this lis
 You need Node 20.12 or newer, a CoinGecko API key on the Analyst plan or above (the wallet trades, trades by time range and top holders endpoints need it), and optionally a Helius key for Solana RPC (without it the public mainnet RPC is used, which is slower and rate limited).
 
 ```
-git clone <repository URL> bought-with-you
+git clone https://github.com/chotimontheway/bought-with-you.git
 cd bought-with-you
 npm install               # two small Vercel packages (outside Vercel their waitUntil does nothing)
 cp .env.example .env      # then put your keys in COINGECKO_API_KEY and HELIUS_API_KEY
