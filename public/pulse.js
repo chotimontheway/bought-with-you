@@ -97,8 +97,9 @@ export function pulseSentence(p, sym) {
   const parts = [];
   const n = p.holdersThen, { kept, part, gone } = p.people;
   if (!n) parts.push('Nobody we followed was still holding at the save.');
-  else if (kept === n) parts.push(n === 1 ? 'The 1 person still holding at the save kept the bag.' : `All ${n} people still holding at the save kept their bag.`);
-  else if (gone === n) parts.push(n === 1 ? 'The 1 person still holding at the save holds none now.' : `All ${n} people still holding at the save hold none now.`);
+  // "Both people" for two, "All N people" from three on
+  else if (kept === n) parts.push(n === 1 ? 'The 1 person still holding at the save kept the bag.' : `${n === 2 ? 'Both' : `All ${n}`} people still holding at the save kept their bag.`);
+  else if (gone === n) parts.push(n === 1 ? 'The 1 person still holding at the save holds none now.' : `${n === 2 ? 'Both' : `All ${n}`} people still holding at the save hold none now.`);
   else {
     const bits = [kept ? `${kept} kept the bag` : '', part ? `${part} sold or moved part` : '', gone ? `${gone} ${gone === 1 ? 'holds' : 'hold'} none now` : ''].filter(Boolean);
     const unread = n - kept - part - gone;

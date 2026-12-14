@@ -341,6 +341,10 @@ test('rate limits: new analyses per IP per hour, quotes per minute', async () =>
   assert.equal(fifth.status, 429);
   assert.equal(fifth.json.code, 'rate');
   assert.match(fifth.json.error, /^Limit of 4/);
+  // the refusal says how long to wait, so the page can say it and lock its Try again button
+  assert.ok(fifth.json.retryAfter > 0 && fifth.json.retryAfter <= 3600, 'retryAfter in seconds');
+  assert.equal(fifth.h('retry-after'), String(fifth.json.retryAfter));
+  assert.match(fifth.json.error, /You can start another in about \d+ minutes?\./);
   // requests refused by the per visitor limit do not use up the server wide slots (7 an hour here, 5 used:
   // Blep, the three above and the failed analysis)
   for (let i = 0; i < 10; i++) assert.equal((await post('/api/analyze', { mint: BLEP, minute: blep.input.minute + 120 + 60 * i, window: 60 })).status, 429);
@@ -449,12 +453,15 @@ test('Solana Actions errors keep the { message } shape, a broken JSON body too',
 test('an example opens from its snapshot even after a live refresh was stored under its id', async () => {
   const pmc = JSON.parse(fs.readFileSync(path.join(examplesDir, 'pmc.json'), 'utf8')).result;
   // a refreshed run saved under the same id
-  fs.writeFileSync(path.join(dataDir, 'results', pmc.id + '.json'), JSON.stringify({ ...pmc, asOf: pmc.asOf + 3600, headline: 'live refresh' }));
+  fs.writeFileSync(path.join(dataDir, 'results', pmc.id + '.json'), JSON.stringify({ ...pmc, asOf: pmc.asOf + 3600, marker: 'live refresh' }));
   const live = await call(`/api/analyze/${pmc.id}`);
-  assert.equal(live.json.headline, 'live refresh');
+  assert.equal(live.json.marker, 'live refresh');
   const ex = await call(`/api/analyze/${pmc.id}?example=1`);
-  assert.equal(ex.json.headline, pmc.headline);
+  assert.equal(ex.json.marker, undefined);
   assert.equal(ex.json.asOf, pmc.asOf);
+  // an example's headline is said as of its snapshot, never "now"
+  assert.match(ex.json.headline, /at the save \(Dec \d+, \d\d:\d\d UTC\)/);
+  assert.doesNotMatch(ex.json.headline, /\bnow\b|today/);
   fs.rmSync(path.join(dataDir, 'results', pmc.id + '.json'));
 });
 
@@ -482,4 +489,61 @@ test('reading results has a per visitor limit', async () => {
 test('no response body contains an API key', () => {
   assert.ok(bodies.length > 30);
   for (const k of keys) for (const b of bodies) assert.ok(!b.includes(k), 'a key appeared in a response');
+});
+
+test('a signature that decodes to fewer or more than 64 bytes is a bad request, not a failure', async () => {
+  const r = await call('/api/tx/' + 'z'.repeat(90));
+  assert.equal(r.status, 400);
+  assert.equal(r.json.code, 'bad_tx');
+  const { isTxSignature } = await import('../src/solana.mjs');
+  assert.equal(isTxSignature('z'.repeat(90)), false);
+  assert.equal(isTxSignature(blep.expected.buy.tx), true);
+});
+
+test('token names from CoinGecko are decoded from HTML entities once', async () => {
+  const { cleanText } = await import('../src/util.mjs');
+  assert.equal(cleanText('Hims &amp; Hers Health'), 'Hims & Hers Health');
+  assert.equal(cleanText('Trump Media &amp; Technology Group Corp. Common Stock &#39;DJT&#39; &quot;x&quot; &lt;b&gt;'), 'Trump Media & Technology Group Corp. Common Stock \'DJT\' "x" <b>');
+  // decoded once: an escaped entity stays the literal text
+  assert.equal(cleanText('A &amp;lt; B'), 'A &lt; B');
+  assert.equal(cleanText(null), null);
+});
+
+test('the page: /index.html is the page with absolute share links, crowd links unfurl as their crowd, favicon.ico exists', async () => {
+  const idx = await call('/index.html');
+  assert.equal(idx.status, 200);
+  assert.match(idx.text, new RegExp(`<meta property="og:image" content="${origin}/img/og.png"`));
+  assert.match(idx.text, new RegExp(`<meta name="twitter:image" content="${origin}/img/og.png"`));
+  assert.match(idx.text, new RegExp(`<meta property="og:url" content="${origin}/">`));
+  const home = await call('/');
+  assert.match(home.text, /<title>Bought With You: see who bought in the same minute as you<\/title>/);
+  // the PMC example is installed: its link carries its own title, description and canonical link
+  const pmc = JSON.parse(fs.readFileSync(path.join(examplesDir, 'pmc.json'), 'utf8')).result;
+  const link = `/r/${pmc.input.wallet}/${pmc.input.mint}/${pmc.input.minute}?w=${pmc.input.window}`;
+  const page = await call(link);
+  assert.equal(page.status, 200);
+  assert.match(page.text, /<title>PMC crowd: Bought With You<\/title>/);
+  assert.match(page.text, /<meta property="og:title" content="PMC crowd: Bought With You">/);
+  assert.match(page.text, /<meta property="og:description" content="You and 16 others bought PMC in the same minute[^"]*Data from CoinGecko\.">/);
+  assert.match(page.text, new RegExp(`<meta property="og:url" content="${origin}${link.replace(/[?]/g, '\\?')}">`));
+  assert.match(page.text, new RegExp(`<meta property="og:image" content="${origin}/img/og.png"`));
+  assert.doesNotMatch(page.text.slice(0, page.text.indexOf('</head>')), /\bnow\b/);
+  // a crowd we have no result for keeps the plain page, with its link
+  const unknown = await call(`/r/${pmc.input.wallet}/${pmc.input.mint}/${pmc.input.minute + 60}?w=60`);
+  assert.match(unknown.text, /<meta property="og:title" content="Bought With You">/);
+  const ico = await fetch(`${base}/favicon.ico`);
+  assert.equal(ico.status, 200);
+  assert.equal(ico.headers.get('content-type'), 'image/x-icon');
+});
+
+test('the share card carries its fonts, the You marker and the time its numbers are from; the Blink says it too', async () => {
+  const card = await call(`/api/card/${blepId}.svg`);
+  assert.equal(card.status, 200);
+  assert.match(card.text, /@font-face\{font-family:'BWY Display'[^}]*src:url\(data:font\/woff2;base64,/);
+  assert.match(card.text, />You<\/text>/);
+  assert.match(card.text, /Numbers as of Dec \d+, \d\d:\d\d UTC/);
+  assert.match(card.h('content-security-policy'), /font-src data:/);
+  assert.doesNotMatch(card.text, /<script|https?:\/\/(?!www\.w3\.org)/);
+  const a = await call(`/api/actions/crowd?id=${blepId}`);
+  assert.match(a.json.description, /As of Dec \d+, \d\d:\d\d UTC\. Data from CoinGecko\.$/);
 });

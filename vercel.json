@@ -39,7 +39,12 @@
         {
           "key": "permissions-policy",
           "value": "camera=(), microphone=(), geolocation=()"
-        },
+        }
+      ]
+    },
+    {
+      "source": "/((?!api/card/).*)",
+      "headers": [
         {
           "key": "content-security-policy",
           "value": "default-src 'self'; img-src 'self' data: blob: https://assets.geckoterminal.com https://coin-images.coingecko.com; style-src 'self'; script-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"

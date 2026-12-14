@@ -205,13 +205,14 @@ main { flex: 1; outline: none; }
 .term-end { white-space: nowrap; }
 
 .tip {
-  position: fixed; z-index: 60; max-width: min(340px, calc(100vw - 16px)); pointer-events: none;
+  /* wide enough for a full 44 character address on one line (12 px mono, about 317 px) */
+  position: fixed; z-index: 60; max-width: min(400px, calc(100vw - 16px)); pointer-events: none;
   background: var(--ink); color: var(--paper); border-radius: 12px; padding: 10px 12px; font-size: .875rem; line-height: 1.45;
   box-shadow: 0 12px 28px -12px rgba(0, 0, 0, .45);
 }
 .tip.pin { pointer-events: auto; }
 .tip .addr { display: flex; margin: 4px 0; color: var(--paper); }
-.tip .addr code { display: inline; margin: 0; padding-top: 8px; }
+.tip .addr code { display: inline; margin: 0; padding-top: 8px; font-size: .7rem; }
 .tip .addr .icon-btn { color: var(--paper); }
 .tip .addr .icon-btn:hover { background: rgba(255, 255, 255, .14); border-color: transparent; }
 .tip .tip-hint { opacity: .8; font-size: .8125rem; }
@@ -745,6 +746,11 @@ table.ct { width: 100%; border-collapse: collapse; font-size: .875rem; font-vari
 .ct th.num button { margin-left: auto; }
 .ct td.w { width: 34%; min-width: 220px; }
 .ct td .addr code { font-size: .75rem; padding-top: 7px; }
+/* where the page is wide enough, the Wallet column takes a full address on one line */
+@media (min-width: 1200px) {
+  .ct td.w { width: auto; min-width: 400px; }
+  .ct td.w .addr code { white-space: nowrap; word-break: normal; overflow-wrap: normal; }
+}
 .fate-cell { display: inline-flex; align-items: center; gap: 7px; font-weight: 700; }
 .show-all { display: none; }
 .fate-cell .sq { border-radius: 2px; }

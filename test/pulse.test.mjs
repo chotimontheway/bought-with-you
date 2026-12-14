@@ -64,7 +64,9 @@ test('counts keep bots apart and list the biggest changes first, with full addre
 test('the check-in sentence reads as plain words for every case', () => {
   const base = { people: { kept: 0, part: 0, gone: 0, back: 0, out: 0, unknown: 0 }, price: { changeSinceSaved: 1.0004 } };
   const say = (holdersThen, people, ch = 1.0004) => pulseSentence({ ...base, holdersThen, people: { ...base.people, ...people }, price: { changeSinceSaved: ch } }, 'Blep');
-  assert.equal(say(2, { kept: 2 }), 'All 2 people still holding at the save kept their bag. The price is about where it was.');
+  assert.equal(say(2, { kept: 2 }), 'Both people still holding at the save kept their bag. The price is about where it was.');
+  assert.equal(say(2, { gone: 2 }), 'Both people still holding at the save hold none now. The price is about where it was.');
+  assert.equal(say(3, { kept: 3 }), 'All 3 people still holding at the save kept their bag. The price is about where it was.');
   assert.equal(say(1, { kept: 1 }, 1.5), 'The 1 person still holding at the save kept the bag. The price is up 50% since then.');
   assert.equal(say(3, { gone: 3 }, 0.25), 'All 3 people still holding at the save hold none now. The price is down 75% since then.');
   assert.equal(say(5, { kept: 3, part: 1, gone: 1, back: 2 }), 'Of the 5 people still holding at the save, 3 kept the bag, 1 sold or moved part and 1 holds none now. 2 people who had sold or moved the bag hold Blep again. The price is about where it was.');

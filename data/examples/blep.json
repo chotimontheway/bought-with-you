@@ -6468,7 +6468,7 @@
    "We followed 60 of 125 wallets, picked at random so the mix is fair.",
    "2 bags still held by crowd wallets are valued with a rough pool estimate, not a Jupiter quote."
   ],
-  "headline": "You and 125 others bought Blep in the same minute (Dec 5, 17:09 UTC, 32 minutes after launch). We followed 60 of them and left out 7 trading bots. Of the 53 people, 49 have sold everything. The median seller was out after 11 minutes and got back 0.77x. You paid 141.44 USD. If you sell now you get about 3.26 USD.",
+  "headline": "You and 125 others bought Blep in the same minute (Dec 5, 17:09 UTC, 32 minutes after launch). We followed 60 of them and left out 7 trading bots. Of the 53 people, 49 have sold everything. Half the sellers were out within 11 minutes; the median result was 0.77x back. You paid 141.44 USD. If you sell now you get about 3.26 USD.",
   "id": "be68d8f948a2a17b045c",
   "input": {
    "wallet": "J3ud5kYvukQw58htvCPr7Mg3Y4jQ3gNUqiLpxDjZP3ZK",

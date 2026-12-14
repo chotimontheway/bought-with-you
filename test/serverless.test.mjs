@@ -167,7 +167,11 @@ test('two instances: a run started on one is streamed, opened and rate limited o
   // the visitor's one analysis this hour was taken on A: B refuses a new one, though B's own window is empty
   const other = await post(b, { ...inp, window: 300 }, ip);
   assert.equal(other.status, 429);
-  assert.equal((await other.json()).code, 'rate');
+  const refused = await other.json();
+  assert.equal(refused.code, 'rate');
+  // the shared window is a fixed hour: the wait runs to its end, and the header says the same
+  assert.ok(refused.retryAfter > 0 && refused.retryAfter <= 3600);
+  assert.equal(other.headers.get('retry-after'), String(refused.retryAfter));
   // another visitor still can (its run may fail on the recorded answers; only the limit is tested)
   const fresh = await post(b, { ...inp, window: 300 }, '198.51.100.20');
   assert.equal(fresh.status, 202);

@@ -6,14 +6,14 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { config, ROOT, dirs, QUOTES } from './config.mjs';
-import { isAddress, isSignature, getUsage, safeMessage, num, cleanText, nowSec, nowTo } from './util.mjs';
+import { isAddress, getUsage, safeMessage, num, cleanText, nowSec, nowTo } from './util.mjs';
 import { walletBalances, walletPnl, getTokensMulti, getToken, getTopHolders, budgetProblem, CgError, sweepCache } from './coingecko.mjs';
 import { findBuys } from './crowd.mjs';
-import { getMint, balances, txStatus, decodeTxKeys, isPubkey, rpcMode } from './solana.mjs';
+import { getMint, balances, txStatus, decodeTxKeys, isPubkey, isTxSignature, rpcMode } from './solana.mjs';
 import { rawQuote, quoteSummary, quoteTime, swapTx, NoRoute } from './jupiter.mjs';
 import { sellNow, estimateWords } from './value.mjs';
 import { buildQueue } from './queue.mjs';
-import { queueSentence } from './headline.mjs';
+import { queueSentence, headline } from './headline.mjs';
 import { normalizeInput, AppError, MESSAGES, MAX_AGE } from './analyze.mjs';
 import { loadPoolsPublic } from './pools.mjs';
 import { startAnalysis, getJob, getResult, getExample, loadExamples, exampleFor, storedResult, lineFull, errorBody, warmResult, remoteJob, BUDGET_MESSAGE, FAILED_MESSAGE, NOKEY_MESSAGE } from './jobs.mjs';
@@ -40,6 +40,8 @@ function send(res, code, body, { type = 'application/json', headers = {} } = {})
   res.writeHead(code, { 'content-type': type, 'cache-control': 'no-store', ...SECURITY, ...headers });
   res.end(type === 'application/json' ? JSON.stringify(body) : body);
 }
+// the share card is a picture with its fonts and style inside: no scripts, nothing loaded from anywhere
+const CARD_CSP = "default-src 'none'; style-src 'unsafe-inline'; font-src data:; img-src data:; frame-ancestors 'none'";
 const fail = (res, code, error, extra = {}) => send(res, code, { error, ...extra });
 
 // Behind a reverse proxy (TRUST_PROXY=1) every request comes from the proxy, so the visitor's address is read
@@ -193,6 +195,16 @@ export async function takeSharedEach(pairs) {
     if (ok) done.push([w, k]);
   }
   return null;
+}
+// seconds until a shared (fixed) window starts again: the windows are counted from the epoch in steps of w.ms
+export const sharedRetryIn = (w, now = Date.now()) => Math.max(1, Math.ceil(((Math.floor(now / w.ms) + 1) * w.ms - now) / 1000));
+// "about 25 minutes", "about 3 hours"
+export const waitWords = sec => { const m = Math.max(1, Math.ceil(sec / 60)); return m < 120 ? `about ${m} ${m === 1 ? 'minute' : 'minutes'}` : `about ${Math.round(m / 60)} hours`; };
+// the refusal of a new analysis, with the wait: kind is 'hour' or 'day' (this visitor) or 'all' (the whole site)
+export function analysisLimitWords(kind, wait) {
+  if (kind === 'all') return `We take a limited number of new analyses per hour and that many are already in. The next one opens in ${waitWords(wait)}. The examples still work.`;
+  const n = kind === 'day' ? config.analysesPerIpPerDay : config.analysesPerIpPerHour;
+  return `Limit of ${n} new analyses per ${kind} reached. You can start another in ${waitWords(wait)}. Results you already ran stay open.`;
 }
 // a lookup counts against the visitor's 10 minute and daily allowance together
 // takes a slot in every window, or in none: a refusal anywhere gives back the slots already taken. Returns the
@@ -429,7 +441,7 @@ async function handle(req, res) {
     const inp = normalizeInput(body);
     if (inp.wallet && !isPubkey(inp.wallet)) return fail(res, 400, 'That is not a Solana wallet address.', { code: 'bad_wallet' });
     if (!isPubkey(inp.mint)) return fail(res, 400, 'That is not a Solana token address.', { code: 'bad_mint' });
-    if (inp.buyTx && !isSignature(inp.buyTx)) return fail(res, 400, 'That is not a Solana transaction signature.', { code: 'bad_tx' });
+    if (inp.buyTx && !isTxSignature(inp.buyTx)) return fail(res, 400, 'That is not a Solana transaction signature.', { code: 'bad_tx' });
     if (!inp.wallet && inp.minute == null) return fail(res, 400, MESSAGES.need_minute, { code: 'need_minute' });
     if (body.window != null && ![60, 300, 900].includes(+body.window)) return fail(res, 400, 'The window must be 60, 300 or 900 seconds', { code: 'bad_window' });
     const nowS = config.fixedNow || nowSec();
@@ -455,13 +467,18 @@ async function handle(req, res) {
     if (!config.cgKey && !config.fixtures) return fail(res, 503, NOKEY_MESSAGE, { code: 'nokey' });
     if (!budgetGate(res)) return;
     if (lineFull()) return fail(res, 503, 'Several analyses are already waiting. Please try again in a minute.', { code: 'busy' });
-    // the per visitor limit first, so refused requests never use up the server wide slots
-    if (!LIMITS.analysesIp.take(ip)) return fail(res, 429, `Limit of ${config.analysesPerIpPerHour} new analyses per hour reached. Results you already ran stay open.`, { code: 'rate' });
-    if (!LIMITS.analysesIpDay.take(ip)) { LIMITS.analysesIp.untake(ip); return fail(res, 429, `Limit of ${config.analysesPerIpPerDay} new analyses per day reached. Results you already ran stay open.`, { code: 'rate' }); }
-    if (!LIMITS.analysesAll.take('all')) { LIMITS.analysesIp.untake(ip); LIMITS.analysesIpDay.untake(ip); return fail(res, 429, 'We take a limited number of new analyses per hour and that many are already in. The examples still work; please try again later.', { code: 'rate' }); }
+    // the per visitor limit first, so refused requests never use up the server wide slots. Every refusal says how
+    // long to wait (retryAfter, and a retry-after header), so the page can say it and lock its Try again button.
+    const refuse = (w, key, shared = false) => {
+      const wait = Math.max(1, shared ? sharedRetryIn(w) : w.retryIn(key));
+      res.setHeader('retry-after', String(wait));
+      return fail(res, 429, analysisLimitWords(w === LIMITS.analysesAll ? 'all' : w === LIMITS.analysesIpDay ? 'day' : 'hour', wait), { code: 'rate', retryAfter: wait });
+    };
+    if (!LIMITS.analysesIp.take(ip)) return refuse(LIMITS.analysesIp, ip);
+    if (!LIMITS.analysesIpDay.take(ip)) { LIMITS.analysesIp.untake(ip); return refuse(LIMITS.analysesIpDay, ip); }
+    if (!LIMITS.analysesAll.take('all')) { LIMITS.analysesIp.untake(ip); LIMITS.analysesIpDay.untake(ip); return refuse(LIMITS.analysesAll, 'all'); }
     const sr = await takeSharedEach([[LIMITS.analysesIp, ip], [LIMITS.analysesIpDay, ip], [LIMITS.analysesAll, 'all']]);
-    if (sr === LIMITS.analysesAll) return fail(res, 429, 'We take a limited number of new analyses per hour and that many are already in. The examples still work; please try again later.', { code: 'rate' });
-    if (sr) return fail(res, 429, sr === LIMITS.analysesIp ? `Limit of ${config.analysesPerIpPerHour} new analyses per hour reached. Results you already ran stay open.` : `Limit of ${config.analysesPerIpPerDay} new analyses per day reached. Results you already ran stay open.`, { code: 'rate' });
+    if (sr) return refuse(sr, sr === LIMITS.analysesAll ? 'all' : ip, true);
     const r = startAnalysis(inp);
     return send(res, r.done ? 200 : 202, { id: r.id, done: r.done });
   }
@@ -486,12 +503,12 @@ async function handle(req, res) {
       if (!LIMITS.read.take(ip)) return fail(res, 429, 'Too many requests. Please wait a minute.', { code: 'rate' });
       // ?example=1 asks for the saved example, not a live refresh stored under the same id
       const ex = q('example') === '1' ? getExample(id) : null;
-      if (ex) return send(res, 200, ex);
+      if (ex) return send(res, 200, asServed(ex, { example: true }));
       // a run of the same id that is still going wins over an older stored result
       if (job && (job.status === 'queued' || job.status === 'running')) return send(res, 202, { id, done: false, status: job.status });
       await warmResult(id);
       const r = getResult(id);
-      if (r) return send(res, 200, r);
+      if (r) return send(res, 200, asServed(r));
       if (job && job.status === 'error') return send(res, job.error.status || 502, job.error);
       // serverless: the analysis may be running (or have failed) on another instance
       const rj = !job ? await remoteJob(id) : null;
@@ -510,7 +527,7 @@ async function handle(req, res) {
     if (!job && !result) return fail(res, 404, 'This analysis is not known.', { code: 'unknown' });
     res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive', 'x-accel-buffering': 'no', ...SECURITY });
     const write = e => res.write(`event: ${e.type}\ndata: ${JSON.stringify(e.data)}\n\n`);
-    if (!job) { write({ type: 'done', data: result }); return res.end(); }
+    if (!job) { write({ type: 'done', data: asServed(result) }); return res.end(); }
     job.log.forEach(write);
     if (job.status === 'done' || job.status === 'error') return res.end();
     streams++;
@@ -598,7 +615,7 @@ async function handle(req, res) {
 
   m = p.match(/^\/api\/tx\/([^/]+)$/);
   if (m) {
-    if (!isSignature(m[1])) return fail(res, 400, 'That is not a Solana transaction signature.', { code: 'bad_tx' });
+    if (!isTxSignature(m[1])) return fail(res, 400, 'That is not a Solana transaction signature.', { code: 'bad_tx' });
     if (!LIMITS.tx.take(ip)) return fail(res, 429, 'Too many status checks. Please wait a minute.', { code: 'rate' });
     if (!LIMITS.txAll.take('all')) { LIMITS.tx.untake(ip); return fail(res, 429, 'The site is busy with status checks right now. Please try again in a minute.', { code: 'rate' }); }
     return send(res, 200, await txStatus(m[1]));
@@ -607,11 +624,11 @@ async function handle(req, res) {
   m = p.match(/^\/api\/card\/([0-9a-f]{20}|default)\.svg$/);
   if (m) {
     if (!LIMITS.card.take(ip)) return send(res, 429, 'Too many requests. Please wait a minute.', { type: 'text/plain', headers: { 'retry-after': '60' } });
-    if (m[1] === 'default') return send(res, 200, defaultCardSvg(), { type: 'image/svg+xml', headers: { 'cache-control': 'public, max-age=3600', 'access-control-allow-origin': '*' } });
+    if (m[1] === 'default') return send(res, 200, defaultCardSvg(), { type: 'image/svg+xml', headers: { 'cache-control': 'public, max-age=3600', 'access-control-allow-origin': '*', 'content-security-policy': CARD_CSP } });
     await warmResult(m[1]);
     const r = getResult(m[1]);
-    if (!r) return send(res, 404, defaultCardSvg(), { type: 'image/svg+xml' });
-    return send(res, 200, cardSvg(r), { type: 'image/svg+xml', headers: { 'cache-control': 'public, max-age=600', 'access-control-allow-origin': '*' } });
+    if (!r) return send(res, 404, defaultCardSvg(), { type: 'image/svg+xml', headers: { 'content-security-policy': CARD_CSP } });
+    return send(res, 200, cardSvg(r), { type: 'image/svg+xml', headers: { 'cache-control': 'public, max-age=600', 'access-control-allow-origin': '*', 'content-security-policy': CARD_CSP } });
   }
 
   if (p === '/api/img') return imgProxy(res, q('url'), ip);
@@ -621,10 +638,11 @@ async function handle(req, res) {
 
   // static files; any other path without an extension serves the single page app: with 200 for the routes it
   // knows, and with 404 (the page then shows its own "does not exist" view) for any other path
-  if (p === '/' || !path.extname(p)) {
+  // /index.html is the page itself: it gets the same absolute share links as /, never the raw file
+  if (p === '/' || p === '/index.html' || !path.extname(p)) {
     let html;
-    try { html = pageHtml(); } catch { return send(res, 500, 'The page could not be read', { type: 'text/plain' }); }
-    res.writeHead(spaRoute(p) ? 200 : 404, { 'content-type': TYPES['.html'], 'cache-control': 'no-cache', ...SECURITY });
+    try { html = await routeHtml(p, url); } catch { return send(res, 500, 'The page could not be read', { type: 'text/plain' }); }
+    res.writeHead(spaRoute(p) || p === '/index.html' ? 200 : 404, { 'content-type': TYPES['.html'], 'cache-control': 'no-cache', ...SECURITY });
     return res.end(req.method === 'HEAD' ? undefined : html);
   }
   let rel;
@@ -652,6 +670,55 @@ export function pageHtml() {
   const html = fs.readFileSync(file, 'utf8').replace(/(<meta (?:property|name)="(?:og|twitter):image" content=")\/(?!\/)/g, `$1${config.publicOrigin}/`);
   pageCache = { mtime, html };
   return html;
+}
+const escAttr = v => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+// The page with the meta tags of one route. Social crawlers do not run JavaScript, so a crowd link (/r/...) with
+// a known result gets that crowd's title and description in the HTML itself, and every known route gets og:url,
+// its canonical link. The share image stays the PNG (X does not take SVG there).
+export function withMeta(html, { title, description, url } = {}) {
+  let out = html;
+  if (title) {
+    out = out.replace(/<title>[^<]*<\/title>/, `<title>${escAttr(title)}</title>`)
+      .replace(/(<meta (?:property="og:title"|name="twitter:title") content=")[^"]*"/g, `$1${escAttr(title)}"`);
+  }
+  if (description) out = out.replace(/(<meta (?:name="description"|property="og:description"|name="twitter:description") content=")[^"]*"/g, `$1${escAttr(description)}"`);
+  if (url) out = out.replace(/(<meta property="og:site_name"[^>]*>)/, `$1\n<meta property="og:url" content="${escAttr(url)}">`);
+  return out;
+}
+// title and description for a crowd from its result: the headline's first whole sentences (about 220 characters
+// at most), written as of the result's own time, since a link preview is read long after
+export function crowdMeta(r) {
+  const sym = r.token?.symbol || 'this token';
+  const parts = headline(r, { savedAt: r.asOf }).parts;
+  let description = '';
+  for (const p of parts) { if (description && (description + ' ' + p).length > 220) break; description = description ? description + ' ' + p : p; }
+  return { title: `${sym} crowd: Bought With You`, description: `${description} Data from CoinGecko.`.trim() };
+}
+// /r/<wallet or "token">/<mint>/<minute> with ?w= and ?tx=, to the analysis input the page would ask for
+export function crowdInput(p, url) {
+  const m = /^\/r\/([^/]+)\/([^/]+)\/(\d{9,11})\/?$/.exec(p);
+  if (!m) return null;
+  const wallet = m[1] === 'token' ? null : m[1];
+  if ((wallet && !isPubkey(wallet)) || !isPubkey(m[2])) return null;
+  const w = [60, 300, 900].includes(+url.searchParams.get('w')) ? +url.searchParams.get('w') : 60;
+  const tx = wallet && isTxSignature(url.searchParams.get('tx')) ? url.searchParams.get('tx') : null;
+  return { wallet, mint: m[2], buyTx: tx, minute: Math.floor(+m[3] / 60) * 60, window: w, cap: config.cohortCap };
+}
+const META_LIMIT = new Window(60e3, 60);
+async function routeHtml(p, url) {
+  const html = pageHtml();
+  const x = p.replace(/\/+$/, '') || '/';
+  if (x === '/' || x === '/index.html' || x === '/how' || x === '/top') return withMeta(html, { url: config.publicOrigin + (x === '/index.html' ? '/' : x) });
+  const inp = crowdInput(p, url);
+  if (!inp) return html;
+  const canonical = `${config.publicOrigin}/r/${inp.wallet || 'token'}/${inp.mint}/${inp.minute}?w=${inp.window}${inp.buyTx ? `&tx=${inp.buyTx}` : ''}`;
+  let r = null;
+  try {
+    r = exampleFor(inp);
+    // a crawler or a visitor opening many links only gets the plain page past the limit (no store reads)
+    if (!r && META_LIMIT.take('all')) { const id = resultId(inp); await warmResult(id); r = getResult(id); }
+  } catch { r = null; }
+  return withMeta(html, { ...(r && r.crowd && r.token ? crowdMeta(r) : {}), url: canonical });
 }
 
 let solCache = null;
@@ -831,6 +898,15 @@ async function followRemote(req, res, id, ip, first) {
 export function healthTokenOk(sent, token = config.healthToken) {
   if (!token || typeof sent !== 'string' || sent.length !== token.length) return false;
   return crypto.timingSafeEqual(Buffer.from(sent), Buffer.from(token));
+}
+
+// A result as the page gets it. An example, or a result finished more than 10 minutes ago (the page then calls it
+// saved and offers a refresh), has its headline said as of its own time: its sell values and balances are from
+// then, not now.
+export const SAVED_AFTER = 600;
+export function asServed(r, { example = false, now = config.fixedNow || nowSec() } = {}) {
+  if (!r || !r.crowd || !r.token || !(example || now - (r.asOf || 0) > SAVED_AFTER)) return r;
+  return { ...r, headline: headline(r, { savedAt: r.asOf }).sentence };
 }
 
 // The request handler on its own: the local server below and the serverless entry (api/index.mjs) both use it.

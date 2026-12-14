@@ -4,7 +4,7 @@
 import { config } from './config.mjs';
 import { isAddress } from './util.mjs';
 import { isPubkey } from './solana.mjs';
-import { fmtDuration, twoSellersWords } from './headline.mjs';
+import { fmtDuration, twoSellersWords, fmtUtc } from './headline.mjs';
 
 export const ACTION_VERSION = '2.4';
 export const BLOCKCHAIN_IDS = 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp';
@@ -55,6 +55,8 @@ export function actionGet(r) {
   // a capped window read only the latest trades: the count is a lower bound (as in the headline)
   let description = `${c.capped ? 'At least ' : ''}${total.toLocaleString('en-US')} ${total === 1 ? 'wallet' : 'wallets'} bought ${sym} in the same ${r.window.seconds === 60 ? 'minute' : `${r.window.seconds / 60} minutes`}.`;
   if (c.people) description += ` ${c.soldAll} of the ${c.people} people we followed sold everything.${medianWords(c)}`;
+  // the counts change over time and a Blink is read long after: say when they are from
+  if (r.asOf) description += ` As of ${fmtUtc(r.asOf)}.`;
   description += ' Data from CoinGecko.';
   return {
     type: 'action',

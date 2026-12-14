@@ -50,10 +50,11 @@ export function groupOf(w) {
   if (w.fate === 'holding' || w.fate === 'sold_part') return 'holding';
   return 'neutral';
 }
-export function fateWords(w) {
+// tw: timeWords of the result (ui.js); an example or a saved result says "at the save" instead of "now"
+export function fateWords(w, tw = null) {
   const g = groupOf(w);
   let t;
-  if (w.fate === 'sold_all' && w.exitSeenPartly) t = 'Holds nothing now; we saw only part of its sales';
+  if (w.fate === 'sold_all' && w.exitSeenPartly) t = tw && tw.saved ? 'Held nothing at the save; we saw only part of its sales' : 'Holds nothing now; we saw only part of its sales';
   else if (w.fate === 'sold_all') t = g === 'ahead' ? 'Sold everything, came out ahead' : 'Sold everything at a loss';
   else if (w.fate === 'sold_part') t = 'Sold part, still holds the rest';
   else if (w.fate === 'holding') t = 'Still holding';
@@ -73,13 +74,13 @@ export function paidGot(w) {
   }
   return [pa, pb];
 }
-export function walletLine(w) {
+export function walletLine(w, tw = null) {
   const parts = [];
   const [pa, pb] = paidGot(w);
   if (w.usdIn != null) parts.push(`Paid ${pa}`);
   if (w.usdOut) parts.push(`got back ${w.fate === 'sold_all' && w.exitSeenPartly ? 'at least ' : ''}${pb}`);
   if (w.fate === 'sold_all' && w.minutesToExit != null) parts.push(`out ${durWith(Math.max(0, w.minutesToExit), 'after')}`);
-  if ((w.fate === 'holding' || w.fate === 'sold_part') && w.sellNowUsd != null) parts.push(`what is left sells for about ${fmtUsd(w.sellNowUsd)}${w.sellNowEstimate ? ' (rough estimate)' : ''}`);
+  if ((w.fate === 'holding' || w.fate === 'sold_part') && w.sellNowUsd != null) parts.push(`what is left ${tw && tw.saved ? 'sold for about' : 'sells for about'} ${fmtUsd(w.sellNowUsd)}${tw && tw.saved ? ' at the save' : ''}${w.sellNowEstimate ? ' (rough estimate)' : ''}`);
   return parts.join(', ') + (parts.length ? '.' : '');
 }
 
@@ -89,8 +90,9 @@ const GA = 137.508 * Math.PI / 180;
 const hash = str => { let x = 0; for (let i = 0; i < str.length; i++) x = (x * 31 + str.charCodeAt(i)) | 0; return x; };
 
 export class Crowd {
-  constructor(host, { interactive = true, onPin = null, ariaLabel = 'The crowd', hero = false } = {}) {
+  constructor(host, { interactive = true, onPin = null, ariaLabel = 'The crowd', hero = false, tw = null } = {}) {
     this.host = host;
+    this.tw = tw;
     this.interactive = interactive;
     this.onPin = onPin;
     this.hero = hero;
@@ -447,9 +449,9 @@ export class Crowd {
     const w = dot.it.w;
     if (!w) return [h('strong', {}, 'Wallet')];
     return [
-      h('strong', {}, fateWords(w)),
+      h('strong', {}, fateWords(w, this.tw)),
       h('code', {}, w.address),
-      h('span', { class: 'row' }, walletLine(w)),
+      h('span', { class: 'row' }, walletLine(w, this.tw)),
       h('span', { class: 'row' }, `${plural(w.trades || 0, 'trade', 'trades')} in this token${w.botLike ? '. Bot-like: counted apart from people' : ''}${w.exitSeenPartly ? '. We saw only part of the sales' : ''}.`),
       this.interactive && this.pinned !== dot ? h('span', { class: 'row muted' }, 'Click to pin the details below.') : null,
     ];
@@ -479,7 +481,7 @@ export class Crowd {
     this.setHot(dot);
     this.tipAtDot(dot);
     const w = dot.it && dot.it.w;
-    announce(dot.kind === 'you' ? 'You' : w ? `${i + 1} of ${list.length}. ${fateWords(w)}. ${walletLine(w)}` : '');
+    announce(dot.kind === 'you' ? 'You' : w ? `${i + 1} of ${list.length}. ${fateWords(w, this.tw)}. ${walletLine(w, this.tw)}` : '');
   }
 }
 

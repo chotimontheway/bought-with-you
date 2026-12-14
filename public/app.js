@@ -1,7 +1,7 @@
 // Bought With You: single page app. Routes: "/" home, "/?wallet=" pick a token, "/?wallet=&mint=" pick a buy,
 // "/r/<wallet>/<mint>/<minute>?w=60" the result, "/how" how it works. All state that matters lives in the URL.
 import {
-  $, h, icon, api, ApiError, fmtUsd, fmtSol, fmtMultiple, fmtTokens, fmtDuration, durWith, fmtShortDur, fmtPct, fmtInt, fmtLocal, fmtUtc, fmtClock,
+  $, h, icon, api, ApiError, fmtUsd, fmtSol, fmtMultiple, fmtTokens, fmtDuration, durWith, fmtShortDur, fmtPct, fmtInt, fmtLocal, fmtUtc, fmtClock, timeWords,
   plural, timeEl, median, fmtPrice, zoneName, isAddr, addrEl, tokImg, cgLink, term, hideTip, announce, solscan, copyText, dexName, routeNames,
 } from './ui.js';
 import { Crowd, GROUPS, groupOf, fateWords, walletLine, miniCrowd, botWords, paidGot } from './crowd.js';
@@ -103,9 +103,10 @@ function stateCard({ title, body, kind = 'info', actions = [] }) {
     h('div', {}, h('h2', {}, title), ...(Array.isArray(body) ? body : [body]).map(b => (b instanceof Node ? b : h('p', {}, b))), actions.length ? h('div', { class: 'row' }, ...actions) : null));
 }
 const linkBtn = (href, text, cls = 'btn btn-line') => h('a', { class: cls, href, 'data-nav': true }, text);
-// A refused lookup (429): one title, how long to wait from the server's retryAfter, and "Try again" as a
-// secondary button that unlocks when the wait is over.
-function rateCard(e, retry, main) {
+// A refused lookup or analysis (429): one title, how long to wait from the server's retryAfter, and "Try again"
+// as a secondary button that unlocks when the wait is over. own: the server's own message is the body (an
+// analysis refusal says which limit it hit and the wait).
+function rateCard(e, retry, main, { own = false } = {}) {
   const wait = e.body && +e.body.retryAfter > 0 ? +e.body.retryAfter : null;
   const mins = wait ? Math.max(1, Math.ceil(wait / 60)) : null;
   const btn = h('button', { type: 'button', class: 'btn btn-line', onclick: retry }, 'Try again');
@@ -115,7 +116,7 @@ function rateCard(e, retry, main) {
     const t = setTimeout(() => { btn.disabled = false; btn.textContent = 'Try again'; }, wait * 1000);
     btn.addEventListener('click', () => clearTimeout(t));
   }
-  return stateCard({ title: 'Please wait a little', body: wait ? `This site limits how many lookups one address can make, so the free data lasts for everyone. You can look again in about ${plural(mins, 'minute', 'minutes')}.` : (e.message || 'Too many lookups. Please wait a few minutes.'), kind: 'info', actions: [main, btn].filter(Boolean) });
+  return stateCard({ title: 'Please wait a little', body: own && e.message ? e.message : wait ? `This site limits how many lookups one address can make, so the free data lasts for everyone. You can look again in about ${plural(mins, 'minute', 'minutes')}.` : (e.message || 'Too many lookups. Please wait a few minutes.'), kind: 'info', actions: [main, btn].filter(Boolean) });
 }
 
 // Section: wallet button and menu
@@ -568,7 +569,7 @@ function errorState(e, p) {
   if (code === 'no_buys' || code === 'buy_not_found') return stateCard({ title: 'No buy found', body: e.message, kind: 'empty', actions: [picker, examples] });
   if (code === 'not_tracked') return stateCard({ title: 'Token not tracked', body: e.message, kind: 'empty', actions: [picker, examples] });
   if (code === 'too_old') return stateCard({ title: 'That buy is too old', body: e.message, kind: 'empty', actions: [picker] });
-  if (code === 'rate' || e.status === 429) return stateCard({ title: 'Please wait a little', body: e.message, kind: 'info', actions: [examples, retry] });
+  if (code === 'rate' || e.status === 429) return rateCard(e, () => route(), examples, { own: true });
   if (code === 'nokey') return stateCard({ title: 'Live data is off on this server', body: e.message, kind: 'info', actions: [examples] });
   if (code === 'budget' || code === 'busy') return stateCard({ title: code === 'budget' ? 'Data budget used up' : 'Busy right now', body: e.message, kind: 'info', actions: [examples, retry] });
   return stateCard({ title: 'Something went wrong', body: e.message || 'The analysis could not finish.', kind: 'err', actions: [retry, examples] });
@@ -656,12 +657,12 @@ function markNumbers(text, unitsOnly = false) {
 const pnlWords = (x, what) => (x == null || !isFinite(x) ? `unknown ${what}` : `${x < 0 ? 'lost' : 'made'} ${fmtUsd(Math.abs(x))} ${what}`);
 // the realized part, then the paper part only for a wallet that still holds some (or whose balance is unknown);
 // an unknown figure is said plainly, never "unknown on paper"
-function unrealWords(y) {
+function unrealWords(y, tw = timeWords(null)) {
   const p = y.pnl;
   const real = p.realizedUsd == null || !isFinite(p.realizedUsd) ? 'the amount already cashed out is unknown' : pnlWords(p.realizedUsd, 'already cashed out');
-  if (y.balance === 0) return `${real}, and it holds none now`;
-  if (p.unrealizedUsd == null || !isFinite(p.unrealizedUsd)) return `${real}; the result on paper for what it still holds is unknown`;
-  return `${real}, and ${pnlWords(p.unrealizedUsd, 'on paper for what it still holds')}`;
+  if (y.balance === 0) return tw.saved ? `${real}, and it held none at the save` : `${real}, and it holds none now`;
+  if (p.unrealizedUsd == null || !isFinite(p.unrealizedUsd)) return `${real}; the result on paper for what it ${tw.saved ? 'held at the save' : 'still holds'} is unknown`;
+  return `${real}, and ${pnlWords(p.unrealizedUsd, tw.saved ? 'on paper for what it held at the save' : 'on paper for what it still holds')}`;
 }
 const canSell = r => { const st = wallet.state(); return !!(st.address && r.wallet && st.address === r.wallet && r.you && r.you.balanceRaw && BigInt(r.you.balanceRaw) > 0n); };
 
@@ -698,8 +699,10 @@ function showResult(v, r, params, { example = false, intro = true } = {}) {
 
   // examples, and results stored more than 10 minutes ago, can be run again on live data
   const old = Date.now() / 1000 - (r.asOf || 0) > 600;
-  const answer = answerCard(r, { example, canRefresh: example || old, share, sell, refresh: () => refreshExample(v, params) });
-  const crowdSec = crowdSection(v, r, st, writeUrl, intro);
+  // "now" for a fresh result; "at the save" (with its date) for an example or a result saved a while ago
+  const tw = timeWords(r, example);
+  const answer = answerCard(r, { example, canRefresh: example || old, share, sell, refresh: () => refreshExample(v, params), tw });
+  const crowdSec = crowdSection(v, r, st, writeUrl, intro, tw);
   const tlSec = h('section', { class: 'card', 'aria-labelledby': 'tlH' });
   const drawTl = () => {
     tlSec.replaceChildren(
@@ -710,7 +713,7 @@ function showResult(v, r, params, { example = false, intro = true } = {}) {
         h('span', { class: 'lg' }, h('i', { class: 'sw ahead' }), 'Sold, came out ahead'),
         h('span', { class: 'lg' }, h('i', { class: 'sw loss' }), 'Sold at a loss'),
         h('span', { class: 'lg' }, h('i', { class: 'sw you' }), r.wallet ? 'You' : 'The minute')));
-    const t = drawTimeline(tlSec, r, { showBots: st.showBots });
+    const t = drawTimeline(tlSec, r, { showBots: st.showBots, tw });
     v.cleanup.push(() => t.destroy());
     tlSec.append(h('div', { class: 'tl-foot' },
       h('button', { type: 'button', class: 'linkish', onclick: () => openTable() }, 'See every seller in the table'),
@@ -724,16 +727,16 @@ function showResult(v, r, params, { example = false, intro = true } = {}) {
   const hasBag = !!(r.queue && r.queue.you && r.queue.scenarios && r.queue.scenarios.length);
   qSec.append(h('div', { class: 'sec-head' }, h('div', {}, h('p', { class: 'kicker' }, 'Exit queue'), h('h2', { id: 'qH' }, hasBag ? 'The line ahead of you ' : 'The biggest holders ', term('', 'queue')),
     h('p', {}, r.queue && r.queue.you ? 'If the biggest holders sell before you, this is what your bag gets. Every sale drains the same pools.' : 'The biggest holders of this token and who is in profit.'))), qBody);
-  const drawQ = () => renderQueue(qBody, r, { scenario: st.scenario, onScenario: k => { st.scenario = k; writeUrl(); drawQ(); qBody.querySelector(`input[value="${k}"]`)?.focus(); } });
+  const drawQ = () => renderQueue(qBody, r, { tw, scenario: st.scenario, onScenario: k => { st.scenario = k; writeUrl(); drawQ(); qBody.querySelector(`input[value="${k}"]`)?.focus(); } });
   drawQ();
 
-  const tableSec = crowdTable(r);
+  const tableSec = crowdTable(r, tw);
   const openTable = () => { const d = tableSec.querySelector('details'); d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); d.querySelector('summary').focus({ preventScroll: true }); };
 
   // the check-in comes first for a result saved a while ago (someone coming back), else after the exit queue
   const pulse = pulseCard(r, { example, auto: autoCheck });
   const returning = autoCheck || (!example && Date.now() / 1000 - (r.asOf || 0) > 3600);
-  const layout = h('div', { class: 'layout' }, ...(returning ? [pulse, crowdSec.el, tlSec, qSec] : [crowdSec.el, tlSec, qSec, pulse]), tradeSection(r), tableSec, methodSection(r, example));
+  const layout = h('div', { class: 'layout' }, ...(returning ? [pulse, crowdSec.el, tlSec, qSec] : [crowdSec.el, tlSec, qSec, pulse]), tradeSection(r, tw), tableSec, methodSection(r, example));
   if (!example) saveCrowd(r, resultPath(r.wallet, r.mint, r.buy.minute, r.window.seconds, params.tx));
   const sticky = h('div', { class: 'sticky on', role: 'region', 'aria-label': 'Quick actions' },
     h('button', { type: 'button', class: 'btn btn-line', onclick: share }, icon('share'), 'Share'));
@@ -768,7 +771,7 @@ async function refreshExample(v, params) {
   } catch (e) { if (alive(nv)) shell.fail(e, params); }
 }
 
-function answerCard(r, { example, canRefresh = example, share, sell, refresh }) {
+function answerCard(r, { example, canRefresh = example, share, sell, refresh, tw = timeWords(r, example) }) {
   const sym = r.token.symbol || 'this token';
   const { lead, rest } = splitHeadline(r.headline);
   const c = r.crowd, y = r.you;
@@ -795,36 +798,38 @@ function answerCard(r, { example, canRefresh = example, share, sell, refresh }) 
     if (y.fate === 'sold_all') {
       tiles.push(paid,
         tile('You sold for', usd(y.usdOut), 'USD', `${y.minutesToExit != null ? durWith(y.minutesToExit, 'after') : ''}${y.timing === 'before' ? ', before most of the crowd' : y.timing === 'after' ? ', after most of the crowd' : y.timing === 'with' ? ', with the crowd' : ''}${y.mixedSales ? `${y.minutesToExit != null || y.timing ? '. ' : ''}One sale also included tokens from another buy, so this figure is our estimate` : ''}`),
-        y.ifYouHeld ? tile(y.ifYouHeld.capped ? 'Held to now, at most' : 'Held to now', usd(y.ifYouHeld.usd), 'USD', `What that bag would sell for today: ${fmtSol(y.ifYouHeld.sol)}${y.ifYouHeld.capped ? ', all the real money in the pool (Jupiter could not quote it)' : y.ifYouHeld.estimate ? ' (rough estimate)' : ''}.`, 'hl') : tile('Held to now', 'unknown', '', 'We could not price that bag today.', 'hl'),
+        y.ifYouHeld ? tile(`${tw.saved ? 'Held to the save' : 'Held to now'}${y.ifYouHeld.capped ? ', at most' : ''}`, usd(y.ifYouHeld.usd), 'USD', `${tw.saved ? `What that bag would have sold for ${tw.when}` : 'What that bag would sell for today'}: ${fmtSol(y.ifYouHeld.sol)}${y.ifYouHeld.capped ? ', all the real money in the pool (Jupiter could not quote it)' : y.ifYouHeld.estimate ? ' (rough estimate)' : ''}.`, 'hl') : tile(tw.saved ? 'Held to the save' : 'Held to now', 'unknown', '', tw.saved ? 'We could not price that bag at the save.' : 'We could not price that bag today.', 'hl'),
         crowdTile());
     } else if (y.fate === 'holding' || y.fate === 'sold_part') {
       const sn = y.sellNow;
       let t2;
-      if (sn && sn.noMoney) t2 = tile('Worth if you sell now', '0', 'USD', 'There is no money left in its pools, so it cannot be sold right now.', 'hl');
-      else if (sn && sn.unknown) t2 = tile('Worth if you sell now', 'unknown', '', sn.reason === 'no route' ? 'Jupiter found no route to sell it right now, and there is no SOL, USDC or USDT pool to estimate from.' : 'We could not get a quote right now. Try again in a minute.', 'hl');
+      // an example or a saved result shows the sale as it was quoted then, under a label that says so
+      const worth = tw.saved ? (tw.date ? `Sell value on ${tw.date.replace(/,.*$/, '')}` : 'Sell value at the save') : 'Worth if you sell now';
+      if (sn && sn.noMoney) t2 = tile(worth, '0', 'USD', tw.saved ? `There was no money left in its pools ${tw.when}, so it could not be sold.` : 'There is no money left in its pools, so it cannot be sold right now.', 'hl');
+      else if (sn && sn.unknown) t2 = tile(worth, 'unknown', '', tw.saved ? `We could not get a quote ${tw.when}.` : sn.reason === 'no route' ? 'Jupiter found no route to sell it right now, and there is no SOL, USDC or USDT pool to estimate from.' : 'We could not get a quote right now. Try again in a minute.', 'hl');
       else if (sn && sn.usd != null) {
         const ch = y.usdIn ? (sn.usd / y.usdIn - 1) * 100 : null;
         const chWords = ch == null ? '' : ` ${ch < 0 ? 'Down' : 'Up'} ${fmtPct(Math.abs(ch), { sign: false })} from what you paid.`;
         // one short line in the tile; where the number comes from sits behind a single "?"
-        const when = example ? 'when this example was saved' : canRefresh ? 'when this was saved' : 'just now';
+        const when = tw.when;
         const via = sn.route && sn.route.length ? ` The sale goes through ${routeNames(sn.route)}.` : '';
         const src = sn.estimate
           ? (sn.capped ? term(`${fmtSol(sn.sol)}, all the pool has`, null, ['At most', `${fmtSol(sn.sol)} is all the real ${sn.poolQuote || 'SOL'} in the pool, the most it could ever pay. ${sn.reason === 'no route' ? 'Jupiter could not route this sale' : 'Jupiter did not answer'}, so the sale may pay much less or not go through.`])
             : term(`${fmtSol(sn.sol)}, rough estimate`, null, ['Rough estimate', sn.reason === 'no route' ? `${fmtSol(sn.sol)} is a rough estimate from the pool. Jupiter found no route for this sale, so it may not go through.` : `${fmtSol(sn.sol)} is a rough estimate from the pool, likely low. Jupiter did not answer.`]))
           : term(`${fmtSol(sn.sol)} from Jupiter`, null, ['Jupiter sell quote', `${fmtSol(sn.sol)} is what Jupiter, the trading service most Solana wallets use, quoted for this bag ${when}.${via}`]);
-        t2 = tile(`${y.fate === 'sold_part' ? 'The rest, if you sell now' : 'Worth if you sell now'}${sn.capped ? ', at most' : ''}`, usd(sn.usd), 'USD', [chWords.trim(), chWords ? ' ' : '', src], 'hl');
+        t2 = tile(`${y.fate === 'sold_part' ? (tw.saved ? 'The rest, at the save' : 'The rest, if you sell now') : worth}${sn.capped ? ', at most' : ''}`, usd(sn.usd), 'USD', [chWords.trim(), chWords ? ' ' : '', src], 'hl');
       }
-      else t2 = tile('Worth if you sell now', 'unknown', '', 'We could not get a quote right now.', 'hl');
+      else t2 = tile(worth, 'unknown', '', tw.saved ? `We could not get a quote ${tw.when}.` : 'We could not get a quote right now.', 'hl');
       tiles.push(paid, t2, crowdTile('wide'));
     } else {
       const how = y.fate === 'moved' ? ['Where the bag went', 'Moved', 'The tokens left this wallet without a sale we can see.']
-        : y.passedThrough ? ['This buy', 'Resold at once', `It was resold in the same transaction, so it left no bag.${y.balance > 0 ? ` The wallet holds ${fmtTokens(y.balance)} ${sym} now from other buys; the exit queue below uses that.` : ''}`]
+        : y.passedThrough ? ['This buy', 'Resold at once', `It was resold in the same transaction, so it left no bag.${y.balance > 0 ? ` ${tw.saved ? 'The wallet held' : 'The wallet holds'} ${fmtTokens(y.balance)} ${sym} ${tw.saved ? 'at the save' : 'now'} from other buys; the exit queue below uses that.` : ''}`]
         : ['Your bag', 'Unclear', 'We could not follow this bag.'];
       tiles.push(paid, tile(how[0], how[1], '', how[2]), crowdTile('wide'));
     }
   } else {
     const mult = r.tokenOnly && r.tokenOnly.multipleNow;
-    tiles.push(tile('100 USD from that minute is now', mult != null ? usd(100 * mult) : 'unknown', mult != null ? 'USD' : '', mult == null ? 'No CoinGecko price covers that minute and it had no buys to price it from.' : r.price && r.price.basis === 'window_trades' ? 'At the average price of the buys in that minute (no CoinGecko candle covers it), valued at today\'s price.' : 'At the price that minute, valued at today\'s price.', 'hl'), tile('Wallets in the window', fmtInt(c.size), '', `We followed ${fmtInt(c.followed)}.`), crowdTile('wide'));
+    tiles.push(tile(tw.saved ? '100 USD from that minute, at the save' : '100 USD from that minute is now', mult != null ? usd(100 * mult) : 'unknown', mult != null ? 'USD' : '', mult == null ? 'No CoinGecko price covers that minute and it had no buys to price it from.' : r.price && r.price.basis === 'window_trades' ? `At the average price of the buys in that minute (no CoinGecko candle covers it), valued at ${tw.price}.` : `At the price that minute, valued at ${tw.price}.`, 'hl'), tile('Wallets in the window', fmtInt(c.size), '', `We followed ${fmtInt(c.followed)}.`), crowdTile('wide'));
   }
   const holdsButNotConnected = y && y.balanceRaw && BigInt(y.balanceRaw) > 0n;
   const actions = h('div', { class: 'actions' },
@@ -854,7 +859,7 @@ function revealAboveSticky(el) {
   if (rect.bottom > limit && by > 0) window.scrollBy({ top: by, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 }
 
-function crowdSection(v, r, st, writeUrl, intro) {
+function crowdSection(v, r, st, writeUrl, intro, tw = timeWords(r)) {
   const c = r.crowd;
   const sym = r.token.symbol || 'this token';
   const youGroup = r.you ? groupOf(r.you) : null;
@@ -862,10 +867,10 @@ function crowdSection(v, r, st, writeUrl, intro) {
   const legend = h('div', { class: 'legend', 'aria-live': 'polite' });
   const host = h('div', { class: 'crowd-stage' });
   const pin = h('div', { 'aria-live': 'polite' });
-  const youLine = r.you ? `${fateWords({ ...r.you, result: r.you.exitMultiple })}. ${walletLine({ ...r.you, sellNowUsd: r.you.sellNow?.usd, sellNowEstimate: r.you.sellNow?.estimate })}` : '';
+  const youLine = r.you ? `${fateWords({ ...r.you, result: r.you.exitMultiple })}. ${walletLine({ ...r.you, sellNowUsd: r.you.sellNow?.usd, sellNowEstimate: r.you.sellNow?.estimate }, tw)}` : '';
   const out = { el: null, onBots: null };
   const crowd = new Crowd(host, {
-    interactive: true, ariaLabel: `The crowd: ${plural(c.size, 'wallet', 'wallets')} bought ${sym} in this window, grouped by what they did next.`,
+    tw, interactive: true, ariaLabel: `The crowd: ${plural(c.size, 'wallet', 'wallets')} bought ${sym} in this window, grouped by what they did next.`,
     onPin: (it, opts = {}) => {
       if (!it) { pin.replaceChildren(); return; }
       // after a tap the card can sit below the screen or behind the sticky bar: bring it into view
@@ -873,17 +878,17 @@ function crowdSection(v, r, st, writeUrl, intro) {
       if (it.you) { pin.replaceChildren(h('div', { class: 'pin-card' }, h('div', { class: 'top-row' }, h('span', { class: 'fate' }, h('i', { class: 'sw you' }), 'You'), closeBtn()), h('p', { style: { margin: '0' } }, youLine))); return; }
       const w = it.w;
       pin.replaceChildren(h('div', { class: 'pin-card' },
-        h('div', { class: 'top-row' }, h('span', { class: 'fate' }, h('i', { class: `sw ${groupOf(w)}${w.botLike ? ' sq' : ''}` }), fateWords(w)), closeBtn()),
+        h('div', { class: 'top-row' }, h('span', { class: 'fate' }, h('i', { class: `sw ${groupOf(w)}${w.botLike ? ' sq' : ''}` }), fateWords(w, tw)), closeBtn()),
         addrEl(w.address, { label: 'wallet address' }),
         h('dl', {},
           h('div', {}, h('dt', {}, 'Paid'), h('dd', {}, paidGot(w)[0])),
           h('div', {}, h('dt', {}, 'Got back'), h('dd', {}, (w.exitSeenPartly && w.fate === 'sold_all' ? 'at least ' : '') + paidGot(w)[1])),
-          h('div', {}, h('dt', {}, 'Left now sells for'), h('dd', {}, w.fate === 'unknown' ? 'unknown' : w.left > 0 ? fmtUsd(w.sellNowUsd) : 'nothing left')),
+          h('div', {}, h('dt', {}, tw.saved ? 'Left, sell value at the save' : 'Left now sells for'), h('dd', {}, w.fate === 'unknown' ? 'unknown' : w.left > 0 ? fmtUsd(w.sellNowUsd) : 'nothing left')),
           h('div', {}, h('dt', {}, 'Out after'), h('dd', {}, w.fate === 'sold_all' && w.minutesToExit != null ? fmtDuration(Math.max(0, w.minutesToExit)) : w.fate === 'unknown' ? 'unknown' : 'not out')),
           h('div', {}, h('dt', {}, 'Trades in this token'), h('dd', {}, fmtInt(w.trades) + (w.capped ? '+' : '')))),
         w.capped ? h('p', { class: 'small muted', style: { margin: '0' } }, 'More trades than we read, so we could not see the bag it bought here.') : null,
         w.botLike ? h('p', { class: 'small muted', style: { margin: '0' } }, 'Bot-like: counted apart from people.') : null,
-        w.exitSeenPartly ? h('p', { class: 'small muted', style: { margin: '0' } }, 'Holds nothing now, but we saw only part of the sales; counted as sold.') : null));
+        w.exitSeenPartly ? h('p', { class: 'small muted', style: { margin: '0' } }, tw.saved ? 'Held nothing at the save, but we saw only part of the sales; counted as sold.' : 'Holds nothing now, but we saw only part of the sales; counted as sold.') : null));
     },
   });
   const closeBtn = () => h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Close details', onclick: () => { crowd.pin(null); crowd.setHot(null); } }, icon('close'));
@@ -899,7 +904,7 @@ function crowdSection(v, r, st, writeUrl, intro) {
     const estN = H.filter(w => w.sellNowEstimate).length;
     // with You in this cluster the sum is the others' bags only, and says so (your own bag is in the answer card)
     const est = estN ? (estN === H.length ? ' (estimated)' : ' (partly estimated)') : '';
-    subs.holding = H.length ? (youGroup === 'holding' ? `the other ${fmtInt(H.length)} hold about ${fmtUsd(val)}${est}` : `worth about ${fmtUsd(val)} now${est}`) : '';
+    subs.holding = H.length ? (youGroup === 'holding' ? `the other ${fmtInt(H.length)} hold about ${fmtUsd(val)}${est}` : `worth about ${fmtUsd(val)} ${tw.at}${est}`) : '';
     const N = list.filter(i => i.group === 'neutral').map(i => i.w);
     const moved = N.filter(w => w.fate === 'moved').length, partSeen = N.filter(w => w.fate === 'sold_all' && w.exitSeenPartly).length;
     subs.neutral = N.length ? [moved ? `${moved} moved` : '', partSeen ? `${partSeen} sold, but we saw only part of it` : '', N.length - moved - partSeen ? `${N.length - moved - partSeen} unclear` : ''].filter(Boolean).join(', ') : '';
@@ -920,7 +925,7 @@ function crowdSection(v, r, st, writeUrl, intro) {
   };
   // the replay moves the same dots through time; it shows only when at least one seller's exit moment is known
   const canReplay = c.size && items.some(i => (i.group === 'ahead' || i.group === 'loss') && exitAt(i.w, r.buy.minute) != null);
-  const replay = canReplay ? mountReplay({ r, items, crowd, st, youFinal: youGroup, applyFinal: apply, sym, onGroups: list => drawLegend(list.filter(i => st.showBots || !i.bot)) }) : null;
+  const replay = canReplay ? mountReplay({ r, tw, items, crowd, st, youFinal: youGroup, applyFinal: apply, sym, onGroups: list => drawLegend(list.filter(i => st.showBots || !i.bot)) }) : null;
   if (replay) v.cleanup.push(() => replay.destroy());
   const bots = h('input', { type: 'checkbox', checked: st.showBots });
   bots.addEventListener('change', () => { st.showBots = bots.checked; writeUrl(); if (replay) replay.refresh(); else apply({ animate: true }); if (out.onBots) out.onBots(); });
@@ -943,7 +948,7 @@ function crowdSection(v, r, st, writeUrl, intro) {
   return out;
 }
 
-function tradeSection(r) {
+function tradeSection(r, tw = timeWords(r)) {
   const y = r.you;
   const sym = r.token.symbol || 'tokens';
   const sec = h('section', { class: 'card', 'aria-labelledby': 'tradeH' }, h('p', { class: 'kicker' }, 'Step by step'), h('h2', { id: 'tradeH', style: { 'margin-bottom': '16px' } }, r.wallet ? 'Your trade, step by step' : 'The minute'));
@@ -962,7 +967,7 @@ function tradeSection(r) {
     const first = sells.slice(0, 4);
     const more = sells.slice(4);
     const ul = h('ul', { class: 'mini-list' }, ...first.map(sellRow));
-    const li = h('li', { class: 'sell' }, h('span', { class: 'h' }, `Sold ${plural(sells.length, 'time', 'times')} until this bag was ${y.fate === 'sold_all' ? 'gone' : 'as it is now'}`), h('span', { class: 'meta' }, 'Each sale, newest first (a sale can include tokens bought later):'), ul);
+    const li = h('li', { class: 'sell' }, h('span', { class: 'h' }, `Sold ${plural(sells.length, 'time', 'times')} until this bag was ${y.fate === 'sold_all' ? 'gone' : tw.saved ? 'as it was at the save' : 'as it is now'}`), h('span', { class: 'meta' }, 'Each sale, newest first (a sale can include tokens bought later):'), ul);
     if (more.length) {
       const b = h('button', { type: 'button', class: 'linkish' }, `Show all ${sells.length} sales`);
       b.addEventListener('click', () => { more.forEach(s => ul.append(sellRow(s))); b.remove(); });
@@ -975,10 +980,10 @@ function tradeSection(r) {
       h('span', { class: 'meta' }, timeEl(t.t), `: ${t.direction === 'out' ? 'sent' : 'received'} ${fmtTokens(t.amount)} ${sym} ${t.direction === 'out' ? 'to' : 'from'}`),
       addrEl(t.direction === 'out' ? t.to : t.from, { label: 'other wallet' }))))));
   }
-  const nowLine = y.balance != null ? `This wallet holds ${fmtTokens(y.balance)} ${sym} on chain right now.` : 'We could not read the balance on Solana.';
-  list.append(h('li', { class: 'now' }, h('span', { class: 'h' }, 'Now'), h('span', { class: 'meta' }, nowLine),
+  const nowLine = y.balance == null ? 'We could not read the balance on Solana.' : tw.saved ? `This wallet held ${fmtTokens(y.balance)} ${sym} on chain ${tw.when}.` : `This wallet holds ${fmtTokens(y.balance)} ${sym} on chain right now.`;
+  list.append(h('li', { class: 'now' }, h('span', { class: 'h' }, tw.Now), h('span', { class: 'meta' }, nowLine),
     y.activeTrader ? h('span', { class: 'meta' }, `This wallet trades ${sym} a lot (${plural(y.trades, 'trade', 'trades')}), so we call it an active trader.`) : null,
-    y.pnl ? h('span', { class: 'meta' }, `CoinGecko profit and loss over all its ${sym} trades (${plural(y.pnl.buyCount || 0, 'buy', 'buys')} and ${plural(y.pnl.sellCount || 0, 'sell', 'sells')}): ${unrealWords(y)}.`) : null));
+    y.pnl ? h('span', { class: 'meta' }, `CoinGecko profit and loss over all its ${sym} trades (${plural(y.pnl.buyCount || 0, 'buy', 'buys')} and ${plural(y.pnl.sellCount || 0, 'sell', 'sells')}): ${unrealWords(y, tw)}.`) : null));
   sec.append(list, h('div', { class: 'attr' }, h('span', {}, 'Trades and profit and loss from CoinGecko.'), cgLink()));
   return sec;
   function sellRow(s) { return h('li', {}, h('span', { class: 'meta' }, timeEl(s.t), `: ${fmtTokens(s.tokens)} ${sym} for ${fmtUsd(s.usd)}`), addrEl(s.tx, { kind: 'tx', label: 'sell transaction' })); }
@@ -1010,14 +1015,15 @@ function methodSection(r, example) {
     h('div', { class: 'attr' }, h('span', {}, h('a', { href: '/how', 'data-nav': true }, 'How it works'), ' in plain words.'), cgLink()));
 }
 
-function crowdTable(r) {
+function crowdTable(r, tw = timeWords(r)) {
   const rows = r.crowd.wallets.slice();
+  const leftLabel = tw.saved ? 'Left at the save' : 'Left now';
   const COLS = [
     ['address', 'Wallet', w => w.address, false],
     ['fate', 'What they did', w => ['ahead', 'loss', 'holding', 'neutral'].indexOf(groupOf(w)), false],
     ['usdIn', 'Paid', w => w.usdIn ?? -1, true],
     ['usdOut', 'Got back', w => w.usdOut ?? -1, true],
-    ['left', 'Left now', w => (w.left > 0 ? w.sellNowUsd ?? 0 : 0), true],
+    ['left', leftLabel, w => (w.left > 0 ? w.sellNowUsd ?? 0 : 0), true],
     ['exit', 'Out after', w => (w.fate === 'sold_all' && w.minutesToExit != null ? w.minutesToExit : Infinity), true],
     ['trades', 'Trades', w => w.trades ?? 0, true],
   ];
@@ -1049,7 +1055,7 @@ function crowdTable(r) {
       h('td', { 'data-label': 'What they did' }, h('span', { class: 'fate-cell' }, h('i', { class: `sw ${groupOf(w)}${w.botLike ? ' sq' : ''}` }), short(w))),
       h('td', { class: 'num', 'data-label': 'Paid' }, paidGot(w)[0]),
       h('td', { class: 'num', 'data-label': 'Got back' }, (w.exitSeenPartly && w.fate === 'sold_all' ? 'at least ' : '') + paidGot(w)[1]),
-      h('td', { class: 'num', 'data-label': 'Left now' }, w.fate === 'unknown' ? 'unknown' : w.left > 0 ? fmtUsd(w.sellNowUsd) + (w.sellNowEstimate ? ' (est.)' : '') : 'nothing'),
+      h('td', { class: 'num', 'data-label': leftLabel }, w.fate === 'unknown' ? 'unknown' : w.left > 0 ? fmtUsd(w.sellNowUsd) + (w.sellNowEstimate ? ' (est.)' : '') : 'nothing'),
       h('td', { class: 'num', 'data-label': 'Out after' }, w.fate === 'sold_all' && w.minutesToExit != null ? fmtShortDur(Math.max(0, w.minutesToExit) * 60) : w.fate === 'unknown' ? 'unknown' : 'not out'),
       h('td', { class: 'num', 'data-label': 'Trades' }, fmtInt(w.trades) + (w.capped ? '+' : '')))));
   };

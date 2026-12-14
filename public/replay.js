@@ -12,17 +12,21 @@ const PLAY_MS = 9000;
 const STEPS = 100;
 
 const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
-export const momentWords = (sec, end) => (end ? 'Now' : `${cap(fmtDuration(sec / 60))} after the buy`);
+// the end of the replay is the moment of the data: "Now" for a fresh result, "At the save" for an example or a
+// result saved a while ago (its balances and price are from then)
+export const momentWords = (sec, end, tw = null) => (end ? (tw && tw.saved ? 'At the save' : 'Now') : `${cap(fmtDuration(sec / 60))} after the buy`);
 
-export function mountReplay({ r, items, crowd, st, youFinal, applyFinal, sym, onGroups = () => {} }) {
+export function mountReplay({ r, tw = null, items, crowd, st, youFinal, applyFinal, sym, onGroups = () => {} }) {
   const minute = r.buy.minute;
   const tMax = Math.max(REPLAY_START * 2, (r.asOf || minute) - minute);
+  const saved = !!(tw && tw.saved);
+  const toEnd = saved ? 'Play the crowd from the buy minute to the save' : 'Play the crowd from the buy minute to now';
   const series = (r.price?.series || []).filter(p => p[1] > 0);
   const base = r.price?.buyPriceUsd || null;
   const bagTokens = r.you ? (r.you.tokIn || r.buy.tokens || null) : null;
   const state = { p: 1, playing: false, raf: 0, sig: '', t0: 0, p0: 0, W: 0 };
 
-  const playBtn = h('button', { type: 'button', class: 'btn btn-ink btn-sm replay-play', 'aria-label': 'Play the crowd from the buy minute to now' }, icon('play'), h('span', {}, 'Replay'));
+  const playBtn = h('button', { type: 'button', class: 'btn btn-ink btn-sm replay-play', 'aria-label': toEnd }, icon('play'), h('span', {}, 'Replay'));
   const range = h('input', { type: 'range', min: '0', max: String(STEPS), step: '1', value: String(STEPS), class: 'replay-range', 'aria-label': 'Moment after the buy' });
   const svg = s('svg', { class: 'replay-svg', 'aria-hidden': 'true', focusable: 'false' });
   const track = h('div', { class: 'replay-track' }, svg, range);
@@ -104,13 +108,13 @@ export function mountReplay({ r, items, crowd, st, youFinal, applyFinal, sym, on
     const t = end ? tMax : timeAt(state.p, tMax);
     const snap = snapshotAt(items, t, minute, { showBots: st.showBots });
     const who = st.showBots ? 'wallets' : 'people';
-    when.textContent = momentWords(t, end) + (end ? `, ${fmtDuration(tMax / 60)} after the buy` : '');
+    when.textContent = momentWords(t, end, tw) + (end ? `, ${fmtDuration(tMax / 60)} after the buy` : '');
     counts.replaceChildren(
-      h('b', {}, `${snap.sold} of ${snap.total}`), ` ${who} ${end ? 'have' : 'had'} sold everything`,
-      snap.sold ? ` (${snap.counts.ahead} ahead, ${snap.counts.loss} at a loss)` : '', `. ${snap.counts.holding} ${end ? 'still hold' : 'still held'}.`);
+      h('b', {}, `${snap.sold} of ${snap.total}`), ` ${who} ${end && !saved ? 'have' : 'had'} sold everything`,
+      snap.sold ? ` (${snap.counts.ahead} ahead, ${snap.counts.loss} at a loss)` : '', `. ${snap.counts.holding} ${end && !saved ? 'still hold' : 'still held'}.`);
     const mult = end && r.price?.now > 0 ? r.price.now : multipleAt(series, minute + t);
     const parts = [];
-    if (mult > 0) parts.push(h('span', {}, 'Price ', end ? 'now' : 'then', ': ', h('b', {}, fmtMultiple(mult)), r.wallet ? ' your buy price.' : ' the price that minute.'));
+    if (mult > 0) parts.push(h('span', {}, 'Price ', end ? (saved ? 'at the save' : 'now') : 'then', ': ', h('b', {}, fmtMultiple(mult)), r.wallet ? ' your buy price.' : ' the price that minute.'));
     if (r.you) {
       const yx = youExitAt(r);
       if (yx != null && yx <= t) parts.push(h('span', {}, ` You had sold by then, for ${fmtUsd(r.you.usdOut)}.`));
@@ -119,12 +123,12 @@ export function mountReplay({ r, items, crowd, st, youFinal, applyFinal, sym, on
         // card), so the page never shows two "worth now" numbers without saying which is which
         const y = r.you;
         const pays = !end ? null : y.fate === 'holding' && y.sellNow && y.sellNow.usd != null && y.balance > 0 && Math.abs(y.balance - bagTokens) <= 0.01 * bagTokens ? y.sellNow : y.ifYouHeld && y.ifYouHeld.usd != null ? y.ifYouHeld : null;
-        parts.push(h('span', {}, ` The ${fmtTokens(bagTokens)} ${sym} you bought ${end ? 'are' : 'were'} worth about `, h('b', {}, fmtUsd(bagTokens * base * mult)), ' at that price',
-          pays ? [', but selling them now pays about ', h('b', {}, fmtUsd(pays.usd)), pays.estimate ? ' (rough estimate)' : '', ' once price impact is counted.'] : ', before price impact.'));
+        parts.push(h('span', {}, ` The ${fmtTokens(bagTokens)} ${sym} you bought ${end && !saved ? 'are' : 'were'} worth about `, h('b', {}, fmtUsd(bagTokens * base * mult)), ' at that price',
+          pays ? [saved ? ', but selling them at the save paid about ' : ', but selling them now pays about ', h('b', {}, fmtUsd(pays.usd)), pays.estimate ? ' (rough estimate)' : '', ' once price impact is counted.'] : ', before price impact.'));
       }
     } else if (mult > 0) parts.push(h('span', {}, ' 100 USD put in that minute: about ', h('b', {}, fmtUsd(100 * mult)), ' at that price.'));
     money.replaceChildren(...parts);
-    range.setAttribute('aria-valuetext', `${momentWords(t, end)}. ${snap.sold} of ${snap.total} ${who} sold everything.`);
+    range.setAttribute('aria-valuetext', `${momentWords(t, end, tw)}. ${snap.sold} of ${snap.total} ${who} sold everything.`);
     return { t, snap, end };
   };
 
@@ -156,14 +160,14 @@ export function mountReplay({ r, items, crowd, st, youFinal, applyFinal, sym, on
   const setPlaying = on => {
     state.playing = on;
     playBtn.replaceChildren(icon(on ? 'pause' : (state.p >= 1 ? 'replay' : 'play')), h('span', {}, on ? 'Pause' : state.p >= 1 ? 'Replay' : 'Play'));
-    playBtn.setAttribute('aria-label', on ? 'Pause the replay' : state.p >= 1 ? 'Play the crowd from the buy minute to now' : 'Play on from here');
+    playBtn.setAttribute('aria-label', on ? 'Pause the replay' : state.p >= 1 ? toEnd : 'Play on from here');
     el.classList.toggle('playing', on);
   };
   const stop = (say = true) => {
     cancelAnimationFrame(state.raf);
     if (!state.playing) return;
     setPlaying(false);
-    if (say) { const w = words(); announce(`${momentWords(w.t, w.end)}. ${w.snap.sold} of ${w.snap.total} sold everything.`); }
+    if (say) { const w = words(); announce(`${momentWords(w.t, w.end, tw)}. ${w.snap.sold} of ${w.snap.total} sold everything.`); }
   };
   const tick = now => {
     const p = state.p0 + (now - state.t0) / PLAY_MS;
@@ -190,7 +194,7 @@ export function mountReplay({ r, items, crowd, st, youFinal, applyFinal, sym, on
   };
   playBtn.addEventListener('click', () => { if (state.playing) { clearTimeout(stepTimer); stop(); } else play(); });
   range.addEventListener('input', () => { clearTimeout(stepTimer); stop(false); setP(+range.value / STEPS); setPlaying(false); });
-  range.addEventListener('change', () => { const w = words(); announce(`${momentWords(w.t, w.end)}. ${w.snap.sold} of ${w.snap.total} sold everything.`); });
+  range.addEventListener('change', () => { const w = words(); announce(`${momentWords(w.t, w.end, tw)}. ${w.snap.sold} of ${w.snap.total} sold everything.`); });
 
   const ro = new ResizeObserver(() => { const w = Math.round(track.clientWidth); if (w && Math.abs(w - state.W) > 2) drawStrip(); });
   ro.observe(track);

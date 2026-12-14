@@ -55,8 +55,11 @@ export function botWords(c, sym) {
 
 const windowWords = s => (s === 60 ? 'in the same minute' : s === 300 ? 'within the same 5 minutes' : 'within the same 15 minutes');
 
-// r: the analysis result (see analyze.mjs). Returns { sentence, parts: [...] }.
-export function headline(r) {
+// r: the analysis result (see analyze.mjs). Returns { sentence, parts: [...] }. With savedAt (unix seconds, the
+// result's asOf) the values that change over time are said as of that moment, never as "now": for examples,
+// results opened again later, link previews and the share card.
+export function headline(r, { savedAt = null } = {}) {
+  const at = savedAt ? `at the save (${fmtUtc(savedAt)})` : null;
   const sym = r.token.symbol || 'this token';
   const c = r.crowd;
   const when = [fmtUtc(r.buy.t)];
@@ -97,10 +100,12 @@ export function headline(r) {
         if (two) parts.push(n < c.soldAll ? `Of the 2 sellers whose whole exit we saw, ${two}.` : `Of the 2 sellers, ${two}.`);
         else if (n < c.soldAll) parts.push(n === 1
           ? `The one seller whose whole exit we saw was out ${durWith(c.medianMinutesToExit, 'after')} and got back ${fmtMultiple(c.medianExitMultiple)}.`
-          : `Of the ${n.toLocaleString('en-US')} sellers whose whole exit we saw, the median was out ${durWith(c.medianMinutesToExit, 'after')} and got back ${fmtMultiple(c.medianExitMultiple)}.`);
+          // the median time and the median result come from two different orderings of the sellers, so they are
+          // two facts: no one seller has both
+          : `Of the ${n.toLocaleString('en-US')} sellers whose whole exit we saw, half were out ${durWith(c.medianMinutesToExit, 'within')}; the median result was ${fmtMultiple(c.medianExitMultiple)} back.`);
         else parts.push(c.soldAll === 1
           ? `That seller was out ${durWith(c.medianMinutesToExit, 'after')} and got back ${fmtMultiple(c.medianExitMultiple)}.`
-          : `The median seller was out ${durWith(c.medianMinutesToExit, 'after')} and got back ${fmtMultiple(c.medianExitMultiple)}.`);
+          : `Half the sellers were out ${durWith(c.medianMinutesToExit, 'within')}; the median result was ${fmtMultiple(c.medianExitMultiple)} back.`);
       }
     } else if (c.followed) {
       parts.push('Every wallet we followed looks like a trading bot.');
@@ -117,24 +122,29 @@ export function headline(r) {
       if (y.timing === 'before') parts.push('You were out before most of the crowd.');
       else if (y.timing === 'after') parts.push('You held on longer than most of the crowd.');
       else if (y.timing === 'with') parts.push('You sold around the same time as the crowd.');
-      if (y.ifYouHeld && y.ifYouHeld.usd != null) parts.push(`If you had held it, selling now would get you ${y.ifYouHeld.capped ? 'at most' : 'about'} ${fmtUsd(y.ifYouHeld.usd)}${y.ifYouHeld.capped ? ', all the real money in the pool' : ''}.`);
+      if (y.ifYouHeld && y.ifYouHeld.usd != null) parts.push(at
+        ? `If you had held it, selling ${at} would have got you ${y.ifYouHeld.capped ? 'at most' : 'about'} ${fmtUsd(y.ifYouHeld.usd)}${y.ifYouHeld.capped ? ', all the real money in the pool' : ''}.`
+        : `If you had held it, selling now would get you ${y.ifYouHeld.capped ? 'at most' : 'about'} ${fmtUsd(y.ifYouHeld.usd)}${y.ifYouHeld.capped ? ', all the real money in the pool' : ''}.`);
     } else if (y.fate === 'moved') {
       parts.push(`You paid ${fmtUsd(y.usdIn)}. The tokens from that buy left this wallet without a sale we can see.`);
     } else if (y.fate === 'unknown' && y.passedThrough) {
       parts.push(`Your buy of ${sym} in this window was resold in the same transaction, so it left no bag to follow.`);
       // the wallet can still hold the token from other buys (the exit queue below uses that)
-      if (y.balance > 0) parts.push(`This wallet holds ${Math.round(y.balance).toLocaleString('en-US')} ${sym} now from other buys.`);
+      if (y.balance > 0) parts.push(at ? `This wallet held ${Math.round(y.balance).toLocaleString('en-US')} ${sym} from other buys ${at}.` : `This wallet holds ${Math.round(y.balance).toLocaleString('en-US')} ${sym} now from other buys.`);
     } else if (y.fate === 'unknown') {
       parts.push(`You paid ${fmtUsd(r.buy.usd)}. We could not follow what happened to this bag.`);
     } else {
       const sp = y.fate === 'sold_part' ? ` You sold part of it for ${y.mixedSales ? 'about ' : ''}${fmtUsd(y.usdOut)}${y.mixedSales ? ' by our count' : ''}.` : '';
       parts.push(`You paid ${fmtUsd(y.usdIn)}.${sp}`.trim());
-      if (y.sellNow && y.sellNow.noMoney) parts.push('Right now it cannot be sold for anything: there is no money left in its pools.');
-      else if (y.sellNow && y.sellNow.unknown) parts.push('We could not get a sell quote for it right now.');
-      else if (y.sellNow && y.sellNow.usd != null) parts.push(`If you sell ${y.fate === 'sold_part' ? 'the rest ' : ''}now you get ${y.sellNow.capped ? 'at most' : 'about'} ${fmtUsd(y.sellNow.usd)}${y.sellNow.capped ? ', all the real money in the pool' : y.sellNow.estimate ? ' (rough estimate)' : ''}.`);
+      const tail = y.sellNow ? `${y.sellNow.capped ? ', all the real money in the pool' : y.sellNow.estimate ? ' (rough estimate)' : ''}.` : '';
+      if (y.sellNow && y.sellNow.noMoney) parts.push(at ? `${at[0].toUpperCase() + at.slice(1)} it could not be sold for anything: there was no money left in its pools.` : 'Right now it cannot be sold for anything: there is no money left in its pools.');
+      else if (y.sellNow && y.sellNow.unknown) parts.push(at ? `We could not get a sell quote for it ${at}.` : 'We could not get a sell quote for it right now.');
+      else if (y.sellNow && y.sellNow.usd != null) parts.push(at
+        ? `Selling ${y.fate === 'sold_part' ? 'the rest ' : 'it '}${at} would have got you ${y.sellNow.capped ? 'at most' : 'about'} ${fmtUsd(y.sellNow.usd)}${tail}`
+        : `If you sell ${y.fate === 'sold_part' ? 'the rest ' : ''}now you get ${y.sellNow.capped ? 'at most' : 'about'} ${fmtUsd(y.sellNow.usd)}${tail}`);
     }
   } else if (r.tokenOnly && r.tokenOnly.multipleNow != null) {
-    parts.push(`A 100 USD buy from that minute is worth about ${fmtUsd(100 * r.tokenOnly.multipleNow)} at today's price.`);
+    parts.push(at ? `A 100 USD buy from that minute was worth about ${fmtUsd(100 * r.tokenOnly.multipleNow)} ${at}.` : `A 100 USD buy from that minute is worth about ${fmtUsd(100 * r.tokenOnly.multipleNow)} at today's price.`);
   }
   return { sentence: parts.join(' '), parts };
 }

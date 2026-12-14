@@ -7646,7 +7646,7 @@
    "3 of the 299 trades we used for people's figures are flagged as anomalous by CoinGecko; they are included.",
    "1 seller holds nothing now, but we saw only part of its sales: counted as sold, and left out of the median time and median result."
   ],
-  "headline": "You and 33 others bought Pois in the same minute (Nov 17, 04:43 UTC, 418 days after trading opened on PumpSwap). We followed all 33 and left out 20 bot-like wallets. Of the 13 people, 12 have sold everything and 1 more has nothing left. The median seller was out after 2 minutes and got back 0.99x. You paid 48.63 USD and, by our count, already sold this bag for about 36.13 USD, after 25 hours. You held on longer than most of the crowd. If you had held it, selling now would get you about 499.60 USD.",
+  "headline": "You and 33 others bought Pois in the same minute (Nov 17, 04:43 UTC, 418 days after trading opened on PumpSwap). We followed all 33 and left out 20 bot-like wallets. Of the 13 people, 12 have sold everything and 1 more has nothing left. Half the sellers were out within 2 minutes; the median result was 0.99x back. You paid 48.63 USD and, by our count, already sold this bag for about 36.13 USD, after 25 hours. You held on longer than most of the crowd. If you had held it, selling now would get you about 499.60 USD.",
   "id": "36330743dca883d89335",
   "input": {
    "wallet": "C8Han9VnbNGdx5sLeJKecsq44Be6juDcFUwWXoNpuYhU",

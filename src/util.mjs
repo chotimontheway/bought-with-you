@@ -69,7 +69,8 @@ function readUsageFile() {
   try { u = JSON.parse(fs.readFileSync(usageFile, 'utf8')); } catch { u = null; }
   if (!u || typeof u !== 'object') u = {};
   const m = month(), d = day();
-  return { total: +u.total || 0, month: m, cg: u.month === m ? +u.cg || 0 : 0, helius: u.month === m ? +u.helius || 0 : 0, jup: u.month === m ? +u.jup || 0 : 0, day: d, cgDay: u.day === d ? +u.cgDay || 0 : 0 };
+  // synced: the lifetime total at the last npm run usage:sync (scripts/sync-usage.mjs), kept across flushes
+  return { total: +u.total || 0, month: m, cg: u.month === m ? +u.cg || 0 : 0, helius: u.month === m ? +u.helius || 0 : 0, jup: u.month === m ? +u.jup || 0 : 0, day: d, cgDay: u.day === d ? +u.cgDay || 0 : 0, ...(u.synced != null ? { synced: +u.synced || 0 } : {}) };
 }
 let base = readUsageFile();
 // when base was read, and the file time it saw: calls flushed by another process (npm run verify, snapshot,
@@ -128,7 +129,17 @@ export function median(arr) { if (!arr.length) return null; const s = arr.slice(
 // en dash and em dash, written by code point
 const DASHES = new RegExp(`[${String.fromCharCode(0x2013, 0x2014)}]`, "g");
 // token names and symbols come from outside; keep dash characters the copy rules forbid out of our pages
-export const cleanText = s => (s == null ? null : String(s).replace(DASHES, '-').slice(0, 80));
+// CoinGecko sends token names already HTML escaped ("Hims &amp; Hers"); the page prints them as text, so the
+// common entities are turned back into their characters here, once, before the API answers, the share card and
+// the Blink text use them. &amp; goes last, so "&amp;lt;" stays the literal text "&lt;".
+const ENTITIES = { '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&#x27;': "'", '&apos;': "'", '&nbsp;': ' ' };
+export function decodeEntities(s) {
+  return String(s)
+    .replace(/&(?:lt|gt|quot|apos|nbsp|#39|#x27);/gi, m => ENTITIES[m.toLowerCase()] ?? m)
+    .replace(/&#(\d{1,6});/g, (m, d) => { const c = +d; return c > 31 && c < 0x110000 && (c < 0xd800 || c > 0xdfff) ? String.fromCodePoint(c) : m; })
+    .replace(/&amp;/gi, '&');
+}
+export const cleanText = s => (s == null ? null : decodeEntities(s).replace(DASHES, '-').slice(0, 80));
 export const num = x => (x == null || x === '' || !isFinite(+x) ? null : +x);
 
 // Section: time windows

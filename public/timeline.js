@@ -67,7 +67,9 @@ export function segmentsOf(series) {
 // to the time held.
 export const sellAt = (w, minute) => (w.endT != null ? w.endT - minute : w.minutesToExit * 60);
 
-export function drawTimeline(host, r, { showBots = false } = {}) {
+export function drawTimeline(host, r, { showBots = false, tw = null } = {}) {
+  // the end point is the moment of the data: "Now" for a fresh result, the save's date for an example or a saved one
+  const endWord = tw && tw.saved ? (tw.date ? tw.date.replace(/,.*$/, '') : 'Saved') : 'Now';
   const minute = r.buy.minute;
   const at = w => sellAt(w, minute);
   const nowSec = Math.max(60, r.asOf - minute);
@@ -90,7 +92,7 @@ export function drawTimeline(host, r, { showBots = false } = {}) {
   // on phones the plot is too small and too full for the "sold within 30 s" label: it is said under the chart
   const fastNote = h('p', { class: 'small muted tl-fast', hidden: true });
   wrap.append(svg, fastNote);
-  const label = `Price since the buy, as a multiple of the buy price. It is ${fmtMultiple(r.price?.now)} now. ${plural(sellers.length, 'seller is', 'sellers are')} drawn as dots${med != null ? `; half of them were out ${durWith(med, 'by')}` : ''}. Use the left and right arrow keys to read the line.`;
+  const label = `Price since the buy, as a multiple of the buy price. It ${tw && tw.saved ? `was ${fmtMultiple(r.price?.now)} ${tw.when}` : `is ${fmtMultiple(r.price?.now)} now`}. ${plural(sellers.length, 'seller is', 'sellers are')} drawn as dots${med != null ? `; half of them were out ${durWith(med, 'by')}` : ''}. Use the left and right arrow keys to read the line.`;
   svg.setAttribute('aria-label', label);
 
   let state = null;
@@ -98,7 +100,7 @@ export function drawTimeline(host, r, { showBots = false } = {}) {
     const W = Math.max(300, Math.round(wrap.clientWidth));
     const H = W < 640 ? 220 : 280;
     // the right margin fits the "Now" label, which sits right of the line's end point
-    const nowText = r.price?.now > 0 ? `Now ${fmtMultiple(r.price.now)}` : '';
+    const nowText = r.price?.now > 0 ? `${endWord} ${fmtMultiple(r.price.now)}` : '';
     // on phones the "Now" label goes above or below its point instead, so the plot keeps the full width
     const narrowPlot = W < 640;
     const m = { t: 34, r: narrowPlot ? 18 : Math.max(70, nowText ? textW(nowText) + 22 : 0), b: 30, l: 48 };

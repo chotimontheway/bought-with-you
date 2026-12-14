@@ -16,17 +16,21 @@ const FADE = 40;
 
 // The bag's value at today's price is labelled as such: the sell figures are Jupiter quotes and differ from it.
 // When the bag from that minute is gone but the wallet still holds the token, the line uses what it holds now.
-export function otherBuysWords(q, sym) {
+// tw: timeWords of the result (ui.js). An example or a saved result says what the wallet held at the save.
+export function otherBuysWords(q, sym, tw = null) {
   if (!q.you || !q.you.otherBuys) return '';
   const held = `${fmtTokens(q.you.amount)} ${sym}`;
+  if (tw && tw.saved) return q.you.bagFate === 'sold_all' ? `You sold the bag from that minute, but this wallet still held ${held} from other buys at the save. ` : q.you.bagFate === 'holding' || q.you.bagFate === 'sold_part' ? `This wallet held ${held} at the save, more than the bag from that minute (it bought more later), and the line uses all of it. ` : `This wallet held ${held} at the save. `;
   return q.you.bagFate === 'sold_all' ? `You sold the bag from that minute, but this wallet still holds ${held} from other buys. ` : q.you.bagFate === 'holding' || q.you.bagFate === 'sold_part' ? `This wallet holds ${held} now, more than the bag from that minute (it bought more later), and the line uses all of it. ` : `This wallet holds ${held} now. `;
 }
-export function scenarioSentence(q, sc, sym) {
-  const pre = otherBuysWords(q, sym);
-  if (sc.you.unknown) return `${pre}We could not get a sell quote right now, so this line has no numbers. Try again in a minute.`;
-  if (sc.you.noMoney) return 'There is no money left in any pool for this token. Right now it cannot be sold for anything.';
-  if (sc.key === 'profit' && q.sentence && !sc.you.estimate) return q.sentence;
-  return pre + scenarioCore(q, sc, sym, !!pre);
+export function scenarioSentence(q, sc, sym, tw = null) {
+  const saved = !!(tw && tw.saved);
+  const pre = otherBuysWords(q, sym, tw);
+  if (sc.you.unknown) return saved ? `${pre}We could not get a sell quote ${tw.when}, so this line has no numbers.` : `${pre}We could not get a sell quote right now, so this line has no numbers. Try again in a minute.`;
+  if (sc.you.noMoney) return saved ? `There was no money left in any pool for this token ${tw.when}. It could not be sold for anything.` : 'There is no money left in any pool for this token. Right now it cannot be sold for anything.';
+  // the server's sentence says "today's price" and "right now": a saved result says its own time instead
+  if (sc.key === 'profit' && q.sentence && !sc.you.estimate && !saved) return q.sentence;
+  return pre + scenarioCore(q, sc, sym, !!pre, tw);
 }
 // A live quote can come in at or above the bag's value at CoinGecko's last price (the two are read at different
 // moments). Then the sentence says "about the same as today's price" instead of putting a lower spot value in
@@ -34,9 +38,10 @@ export function scenarioSentence(q, sc, sym) {
 export function quoteAboveSpot(q, usd) {
   return usd != null && q.you && q.you.valueUsd > 0 && usd >= q.you.valueUsd;
 }
-const aboveWords = q => `, about the same as its value at today's price (${fmtUsd(q.you.valueUsd)}; the price moved a little between that read and the live quote)`;
-function scenarioCore(q, sc, sym, other) {
-  const spot = `${fmtUsd(q.you.valueUsd)} at today's price`;
+const priceWords = tw => (tw && tw.saved ? 'the price at the save' : "today's price");
+const aboveWords = (q, tw) => `, about the same as its value at ${priceWords(tw)} (${fmtUsd(q.you.valueUsd)}; the price moved a little between that read and the ${tw && tw.saved ? 'quote' : 'live quote'})`;
+function scenarioCore(q, sc, sym, other, tw = null) {
+  const spot = `${fmtUsd(q.you.valueUsd)} at ${priceWords(tw)}`;
   const hyp = q.you.hypothetical;
   // "at most about" when the share after others is only an upper bound (Jupiter's routes drained past them)
   const got = fmtUsd(sc.you.usd) + est(sc.you);
@@ -44,12 +49,12 @@ function scenarioCore(q, sc, sym, other) {
   const bag = other ? 'those tokens' : `your bag of ${sym}`, bagShort = other ? 'those tokens' : 'your bag', verbS = other ? 'sell' : 'sells';
   const above = quoteAboveSpot(q, sc.you.usd);
   // "your bag (spot) sells for about X", or "your bag sells for about X, about the same as ..."
-  const sells = b => (above ? `${b} ${verbS} for ${about} ${got}${aboveWords(q)}` : `${b} (${spot}) ${verbS} for ${about} ${got}`);
+  const sells = b => (above ? `${b} ${verbS} for ${about} ${got}${aboveWords(q, tw)}` : `${b} (${spot}) ${verbS} for ${about} ${got}`);
   const kept = above ? 'Had you kept it' : `Had you kept it (${spot})`;
-  const would = above ? `it would sell for ${about} ${got}${aboveWords(q)}` : `it would sell for ${about} ${got}`;
+  const would = above ? `it would sell for ${about} ${got}${aboveWords(q, tw)}` : `it would sell for ${about} ${got}`;
   if (sc.key === 'first') return hyp ? `You sold this bag. ${kept} and sold first, ${would}.` : `If you sell first, ${sells(bag)}.`;
   if (!sc.aheadCount) {
-    if (sc.key === 'profit') return hyp ? `You sold this bag. Had you kept it (${spot}), no holder in the top 40 would be ahead of you in profit.` : `No holder in the top 40 is in profit right now. If you sell first, ${sells(bagShort)}.`;
+    if (sc.key === 'profit') return hyp ? `You sold this bag. Had you kept it (${spot}), no holder in the top 40 would be ahead of you in profit.` : `${tw && tw.saved ? 'No holder in the top 40 was in profit at the save.' : 'No holder in the top 40 is in profit right now.'} If you sell first, ${sells(bagShort)}.`;
     return `No holder in the top 40 holds more than you, so nobody bigger is ahead. ${sells(other ? 'Those tokens' : 'Your bag')}.`;
   }
   const who = sc.key === 'profit' ? (sc.aheadCount === 1 ? 'the 1 holder in profit' : `the ${plural(sc.aheadCount, 'holder', 'holders')} in profit`) : (sc.aheadCount === 1 ? 'the 1 bigger holder' : `all ${plural(sc.aheadCount, 'bigger holder', 'bigger holders')}`);
@@ -91,7 +96,8 @@ export function tagIndexes(items, front = 3) {
   return keep;
 }
 
-export function renderQueue(host, r, { scenario = 'profit', onScenario } = {}) {
+export function renderQueue(host, r, { scenario = 'profit', onScenario, tw = null } = {}) {
+  const saved = !!(tw && tw.saved);
   const q = r.queue;
   const sym = r.token.symbol || 'this token';
   host.replaceChildren();
@@ -111,10 +117,10 @@ export function renderQueue(host, r, { scenario = 'profit', onScenario } = {}) {
       chips.append(h('label', { class: 'chip' }, inp, h('span', {}, x.label)));
     }
     host.append(chips);
-    host.append(h('p', { class: 'q-sentence', 'aria-live': 'polite' }, scenarioSentence(q, sc, sym)));
+    host.append(h('p', { class: 'q-sentence', 'aria-live': 'polite' }, scenarioSentence(q, sc, sym, tw)));
   } else {
-    host.append(h('p', { class: 'q-sentence' }, `${plural(q.counts.inProfit, 'holder', 'holders')} in the top 40 ${q.counts.inProfit === 1 ? 'is' : 'are'} in profit right now.`));
-    host.append(h('p', { class: 'muted' }, r.wallet ? 'This wallet holds none of this bag now, so there is nothing of yours to put in the line.' : 'This view has no wallet, so there is no bag of yours to put in the line.'));
+    host.append(h('p', { class: 'q-sentence' }, `${plural(q.counts.inProfit, 'holder', 'holders')} in the top 40 ${saved ? (q.counts.inProfit === 1 ? 'was' : 'were') : q.counts.inProfit === 1 ? 'is' : 'are'} in profit ${saved ? 'at the save' : 'right now'}.`));
+    host.append(h('p', { class: 'muted' }, r.wallet ? (saved ? 'This wallet held none of this bag at the save, so there is nothing of yours to put in the line.' : 'This wallet holds none of this bag now, so there is nothing of yours to put in the line.') : 'This view has no wallet, so there is no bag of yours to put in the line.'));
   }
 
   // the line
@@ -142,7 +148,7 @@ export function renderQueue(host, r, { scenario = 'profit', onScenario } = {}) {
         h('span', { class: 'q-you-stem', 'aria-hidden': 'true' }),
         h('span', { class: 'c', style: { width: dd + 'px', height: dd + 'px' } }),
         h('span', { class: 'tag' }, 'You'));
-      b._tip = () => [h('strong', {}, q.you.hypothetical ? 'Your bag, had you kept it' : 'Your bag'), h('span', { class: 'row' }, `${fmtTokens(q.you.amount)} ${sym}, worth about ${fmtUsd(q.you.valueUsd)} at today's price. Number ${sc.place} in line.`)];
+      b._tip = () => [h('strong', {}, q.you.hypothetical ? 'Your bag, had you kept it' : 'Your bag'), h('span', { class: 'row' }, `${fmtTokens(q.you.amount)} ${sym}, worth about ${fmtUsd(q.you.valueUsd)} at ${priceWords(tw)}. Number ${sc.place} in line.`)];
     } else {
       const x = o.x, dd = dia(x.amount);
       const tag = (o.ahead || o.plain) && showTag.has(i) ? (x.costKnown ? fmtPct(x.profitPct) : 'cost unknown') : '';
@@ -277,10 +283,10 @@ export function renderQueue(host, r, { scenario = 'profit', onScenario } = {}) {
 
     const alone = q.you.sellAlone;
     const aloneKnown = alone && !alone.unknown && alone.sol != null;
-    const aloneTile = h('div', { class: 'tile' + (sc.aheadCount ? '' : ' hl') }, h('span', { class: 'lbl' }, sc.aheadCount ? 'Sell alone now' : sc.key === 'first' ? 'You sell first, now' : 'Sell now, nobody ahead'), h('span', { class: 'val' }, aloneKnown ? fmtSol(alone.sol, { bare: true }) : 'unknown', aloneKnown ? h('small', {}, 'SOL') : null), h('span', { class: 'ctx' }, aloneKnown ? `About ${fmtUsd(alone.usd)}${est(alone)}${alone.priceImpactPct ? `, price impact ${fmtPct(alone.priceImpactPct, { sign: false })}` : ''}` : 'We could not get a quote right now.'));
+    const aloneTile = h('div', { class: 'tile' + (sc.aheadCount ? '' : ' hl') }, h('span', { class: 'lbl' }, saved ? (sc.aheadCount ? 'Sell alone, at the save' : sc.key === 'first' ? 'You sell first, at the save' : 'Sell at the save, nobody ahead') : sc.aheadCount ? 'Sell alone now' : sc.key === 'first' ? 'You sell first, now' : 'Sell now, nobody ahead'), h('span', { class: 'val' }, aloneKnown ? fmtSol(alone.sol, { bare: true }) : 'unknown', aloneKnown ? h('small', {}, 'SOL') : null), h('span', { class: 'ctx' }, aloneKnown ? `About ${fmtUsd(alone.usd)}${est(alone)}${alone.priceImpactPct ? `, price impact ${fmtPct(alone.priceImpactPct, { sign: false })}` : ''}` : (saved ? 'We could not get a quote at the save.' : 'We could not get a quote right now.')));
     // with nobody ahead both numbers are the same sale, so one tile says it
     host.append(h('div', { class: 'q-tiles' + (sc.aheadCount ? '' : ' one') }, aloneTile,
-      sc.aheadCount ? h('div', { class: 'tile hl' }, h('span', { class: 'lbl' }, 'After them'), h('span', { class: 'val' }, sc.you.unknown ? 'unknown' : fmtSol(sc.you.sol, { bare: true }), sc.you.unknown ? null : h('small', {}, 'SOL')), h('span', { class: 'ctx' }, sc.you.unknown ? 'We could not get a quote right now.' : `${sc.you.atMost ? 'At most about' : 'About'} ${fmtUsd(sc.you.usd)}${est(sc.you)}, after ${plural(sc.aheadCount, 'holder', 'holders')} ${sc.aheadCount === 1 ? 'sells' : 'sell'}${sc.you.fromPools ? '. Quotes from Jupiter this deep in the line are too noisy, so this comes from a rough model of the money in each pool' : sc.you.modelled ? '. Modelled from live Jupiter quotes past the holders ahead' : ''}`)) : null));
+      sc.aheadCount ? h('div', { class: 'tile hl' }, h('span', { class: 'lbl' }, 'After them'), h('span', { class: 'val' }, sc.you.unknown ? 'unknown' : fmtSol(sc.you.sol, { bare: true }), sc.you.unknown ? null : h('small', {}, 'SOL')), h('span', { class: 'ctx' }, sc.you.unknown ? (saved ? 'We could not get a quote at the save.' : 'We could not get a quote right now.') : `${sc.you.atMost ? 'At most about' : 'About'} ${fmtUsd(sc.you.usd)}${est(sc.you)}, after ${plural(sc.aheadCount, 'holder', 'holders')} ${sc.aheadCount === 1 ? 'sells' : 'sell'}${sc.you.fromPools ? '. Quotes from Jupiter this deep in the line are too noisy, so this comes from a rough model of the money in each pool' : sc.you.modelled ? '. Modelled from live Jupiter quotes past the holders ahead' : ''}`)) : null));
   }
 
   const c = q.counts;

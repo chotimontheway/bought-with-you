@@ -3,7 +3,7 @@
 // in one getMultipleAccounts call per 100 wallets, and transaction status. No web3.js.
 import crypto from 'node:crypto';
 import { config, TOKEN_PROGRAM, TOKEN_2022 } from './config.mjs';
-import { Limiter, sleep, addUsage, isAddress } from './util.mjs';
+import { Limiter, sleep, addUsage, isAddress, isSignature } from './util.mjs';
 import { replaying, replayGet, record, keyOf } from './fixtures.mjs';
 import { usageScope } from './coingecko.mjs';
 
@@ -34,6 +34,8 @@ export function base58Decode(str) {
 }
 // a real 32 byte public key, not only base58 looking text
 export const isPubkey = s => { if (!isAddress(s)) return false; try { return base58Decode(s).length === 32; } catch { return false; } };
+// a real 64 byte transaction signature, not only base58 looking text of the right length
+export const isTxSignature = s => { if (!isSignature(s)) return false; try { return base58Decode(s).length === 64; } catch { return false; } };
 
 // A wallet's address is an ed25519 public key, a point on the curve. isOnCurve follows the runtime's test
 // (curve25519-dalek decompression): with y read from the 32 bytes (top bit dropped), x^2 = (y^2 - 1) / (d y^2 + 1)

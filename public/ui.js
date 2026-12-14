@@ -128,6 +128,14 @@ export function fmtUtc(t, { seconds = false } = {}) {
   const d = new Date(t * 1000);
   return `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}, ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}${seconds ? ':' + pad(d.getUTCSeconds()) : ''} UTC`;
 }
+// Words for the values that change over time (sell quotes, balances, the price). A fresh result says "now"; an
+// example, or a result finished more than 10 minutes ago, says when it was saved, since its numbers are from then.
+export function timeWords(r, example = false) {
+  const saved = !!example || Date.now() / 1000 - ((r && r.asOf) || 0) > 600;
+  const date = r && r.asOf ? fmtUtc(r.asOf).replace(/, \d{4},/, ',') : '';
+  if (!saved) return { saved: false, date, at: 'now', when: 'just now', price: "today's price", Now: 'Now' };
+  return { saved: true, date, at: 'at the save', when: `${example ? 'when this example was saved' : 'when this was saved'}${date ? ` (${date})` : ''}`, price: 'the price at the save', Now: 'At the save' };
+}
 export function fmtLocal(t, { seconds = false, year = false } = {}) {
   const d = new Date(t * 1000);
   return `${MONTHS[d.getMonth()]} ${d.getDate()}${year ? ', ' + d.getFullYear() : ''}, ${pad(d.getHours())}:${pad(d.getMinutes())}${seconds ? ':' + pad(d.getSeconds()) : ''}`;

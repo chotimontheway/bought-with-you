@@ -7575,7 +7575,7 @@
    "3 of the 348 trades we used for people's figures are flagged as anomalous by CoinGecko; they are included.",
    "1 seller holds nothing now, but we saw only part of its sales: counted as sold, and left out of the median time and median result."
   ],
-  "headline": "You and 33 others bought Pois in the same minute (Nov 17, 04:43 UTC, 418 days after trading opened on PumpSwap). We followed all 33 and left out 19 bot-like wallets. Of the 14 people, 13 have sold everything and 1 more has nothing left. The median seller was out after 3 minutes and got back 0.99x. Your buy of Pois in this window was resold in the same transaction, so it left no bag to follow. This wallet holds 33,808,277 Pois now from other buys.",
+  "headline": "You and 33 others bought Pois in the same minute (Nov 17, 04:43 UTC, 418 days after trading opened on PumpSwap). We followed all 33 and left out 19 bot-like wallets. Of the 14 people, 13 have sold everything and 1 more has nothing left. Half the sellers were out within 3 minutes; the median result was 0.99x back. Your buy of Pois in this window was resold in the same transaction, so it left no bag to follow. This wallet holds 33,808,277 Pois now from other buys.",
   "id": "ad8d23ca88041bbcb054",
   "input": {
    "wallet": "GgbCFRHHAPv5i1fqt1D1buf8FPNA31oKrkZvXDyZymsT",

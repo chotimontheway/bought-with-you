@@ -364,12 +364,20 @@ test('headline variants read as plain sentences', () => {
   const base = { wallet: 'W', token: { symbol: 'Blep' }, buy: { t: Date.UTC(2026, 11, 5, 17, 9, 37) / 1000, usd: 141.44, minutesAfterLaunch: 31.65 }, window: { seconds: 60 } };
   const crowd = { size: 125, followed: 60, bots: 6, people: 54, soldAll: 50, medianMinutesToExit: 12.05, medianExitMultiple: 0.761 };
   const h = headline({ ...base, crowd, you: { fate: 'holding', usdIn: 141.44, sellNow: { usd: 3.38 } } }).sentence;
-  assert.equal(h, 'You and 125 others bought Blep in the same minute (Dec 5, 17:09 UTC, 32 minutes after launch). We followed 60 of them and left out 6 trading bots. Of the 54 people, 50 have sold everything. The median seller was out after 12 minutes and got back 0.76x. You paid 141.44 USD. If you sell now you get about 3.38 USD.');
+  assert.equal(h, 'You and 125 others bought Blep in the same minute (Dec 5, 17:09 UTC, 32 minutes after launch). We followed 60 of them and left out 6 trading bots. Of the 54 people, 50 have sold everything. Half the sellers were out within 12 minutes; the median result was 0.76x back. You paid 141.44 USD. If you sell now you get about 3.38 USD.');
   const empty = headline({ ...base, crowd: { size: 0 }, you: null }).sentence;
   assert.match(empty, /^Nobody else bought Blep in the same minute as you/);
   assert.match(empty, /Try a 5 minute window\.$/);
   const sold = headline({ ...base, crowd, you: { fate: 'sold_all', usdIn: 161.18, usdOut: 118.69, minutesToExit: 2947, timing: 'before', ifYouHeld: { usd: 1764.3 } } }).sentence;
   assert.match(sold, /already sold this bag for 118\.69 USD, after 2 days\. You were out before most of the crowd\. If you had held it, selling now would get you about 1,764 USD\.$/);
+  // as of a save (examples, results opened later, link previews): never "now"
+  const at = Date.UTC(2026, 11, 7, 16, 46) / 1000;
+  assert.match(headline({ ...base, crowd, you: { fate: 'holding', usdIn: 141.44, sellNow: { usd: 3.38 } } }, { savedAt: at }).sentence, /You paid 141\.44 USD\. Selling it at the save \(Dec 7, 16:46 UTC\) would have got you about 3\.38 USD\.$/);
+  assert.match(headline({ ...base, crowd, you: { fate: 'sold_all', usdIn: 161.18, usdOut: 118.69, minutesToExit: 2947, timing: 'before', ifYouHeld: { usd: 1764.3 } } }, { savedAt: at }).sentence, /If you had held it, selling at the save \(Dec 7, 16:46 UTC\) would have got you about 1,764 USD\.$/);
+  assert.match(headline({ ...base, wallet: null, crowd, you: null, tokenOnly: { multipleNow: 0.5 } }, { savedAt: at }).sentence, /A 100 USD buy from that minute was worth about 50\.00 USD at the save \(Dec 7, 16:46 UTC\)\.$/);
+  for (const y of [{ fate: 'holding', usdIn: 5, sellNow: { noMoney: true } }, { fate: 'holding', usdIn: 5, sellNow: { unknown: true } }, { fate: 'unknown', passedThrough: true, balance: 10 }]) assert.doesNotMatch(headline({ ...base, crowd, you: y }, { savedAt: at }).sentence, /\bnow\b|right now|today/);
+  // the median time and the median result are two facts, never one seller
+  assert.match(headline({ ...base, crowd: { ...crowd, medianSellers: 30 }, you: null }).sentence, /Of the 30 sellers whose whole exit we saw, half were out within 12 minutes; the median result was 0\.76x back\./);
   const allSold = headline({ ...base, crowd: { size: 16, followed: 16, bots: 11, people: 5, soldAll: 5, medianMinutesToExit: 381, medianExitMultiple: 0.99 }, you: { fate: 'holding', usdIn: 2388.97, sellNow: { usd: 12.15 } } }).sentence;
   assert.match(allSold, /We followed all 16 and left out 11 trading bots\. Of the 5 people, all 5 have sold everything\./);
   const noMoney = headline({ ...base, crowd, you: { fate: 'holding', usdIn: 5, sellNow: { noMoney: true } } }).sentence;
