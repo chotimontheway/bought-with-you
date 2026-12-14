@@ -69,8 +69,8 @@ function readUsageFile() {
   try { u = JSON.parse(fs.readFileSync(usageFile, 'utf8')); } catch { u = null; }
   if (!u || typeof u !== 'object') u = {};
   const m = month(), d = day();
-  // synced: the lifetime total at the last npm run usage:sync (scripts/sync-usage.mjs), kept across flushes
-  return { total: +u.total || 0, month: m, cg: u.month === m ? +u.cg || 0 : 0, helius: u.month === m ? +u.helius || 0 : 0, jup: u.month === m ? +u.jup || 0 : 0, day: d, cgDay: u.day === d ? +u.cgDay || 0 : 0, ...(u.synced != null ? { synced: +u.synced || 0 } : {}) };
+  // syncBase: the joint totals at the last npm run usage:sync (scripts/sync-usage.mjs), kept across flushes
+  return { total: +u.total || 0, month: m, cg: u.month === m ? +u.cg || 0 : 0, helius: u.month === m ? +u.helius || 0 : 0, jup: u.month === m ? +u.jup || 0 : 0, day: d, cgDay: u.day === d ? +u.cgDay || 0 : 0, ...(u.syncBase && typeof u.syncBase === 'object' ? { syncBase: u.syncBase } : {}) };
 }
 let base = readUsageFile();
 // when base was read, and the file time it saw: calls flushed by another process (npm run verify, snapshot,
