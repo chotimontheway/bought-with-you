@@ -20,6 +20,7 @@ globalThis.fetch = async (...a) => { fetched++; throw new Error('no network in t
 const { analyze } = await import('../src/analyze.mjs');
 const { fixtureMeta } = await import('../src/fixtures.mjs');
 const { usageScope } = await import('../src/coingecko.mjs');
+const { savedNote } = await import('../src/server.mjs');
 
 test.after(() => { globalThis.fetch = realFetch; fs.rmSync(dataDir, { recursive: true, force: true }); });
 
@@ -35,7 +36,10 @@ for (const d of meta.demos || []) {
     const events = [];
     const usage = { cg: 0, cached: 0, rpc: 0, jup: 0 };
     const r = await usageScope.run(usage, () => analyze({ ...d.input }, { now: d.now, emit: (type, data) => events.push(type) }));
-    assert.deepEqual(strip(r), strip(d.expected));
+    // the recording keeps the notes as an older version worded them (present tense); savedNote is that rewording
+    const expected = strip(d.expected);
+    expected.notes = (expected.notes || []).map(savedNote);
+    assert.deepEqual(strip(r), expected);
     assert.equal(usage.cg, 0, 'no live CoinGecko call');
     assert.ok(events.includes('crowd') && events.includes('dot') && events.includes('price'));
   });

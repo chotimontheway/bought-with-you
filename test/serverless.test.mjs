@@ -183,3 +183,46 @@ test('two instances: a run started on one is streamed, opened and rate limited o
   assert.equal(h.shared, 'dir');
   assert.equal(h.instance, ia);
 });
+
+test('two instances: a live refresh of an example made on one is streamed, opened and reused on the other', { timeout: 60000 }, async () => {
+  const shared = tmp('bwy-store-ex-');
+  const examples = tmp('bwy-ex2-');
+  // the Blep example, saved a week before the recorded "now", so a refresh runs again on the recorded answers
+  const ex = JSON.parse(fs.readFileSync(path.join(root, 'data', 'examples', 'blep.json'), 'utf8'));
+  ex.result = { ...ex.result, asOf: meta.now - 7 * 86400, marker: 'snapshot' };
+  fs.writeFileSync(path.join(examples, 'blep.json'), JSON.stringify(ex));
+  const [a, b] = await Promise.all([instance(shared, examples), instance(shared, examples)]);
+  const ip = '203.0.113.77';
+  const inp = { wallet: ex.result.input.wallet, mint: ex.result.input.mint, minute: ex.result.input.minute, window: ex.result.input.window };
+
+  // without refresh, the example opens from its snapshot on either instance
+  const plain = await post(b, inp, ip);
+  assert.deepEqual(await plain.json(), { id: ex.result.id, done: true, example: true });
+
+  const start = await post(a, { ...inp, refresh: true }, ip);
+  assert.equal(start.status, 202);
+  const { id } = await start.json();
+  assert.equal(id, ex.result.id);
+
+  // B holds only the snapshot: its stream waits for A's run and ends with the new result, never the snapshot
+  const ev = await fetch(`${b}/api/analyze/${id}/events`, { headers: { 'x-forwarded-for': ip } });
+  assert.notEqual(ev.headers.get('x-bwy-instance'), start.headers.get('x-bwy-instance'));
+  const text = await ev.text();
+  const done = text.split('\n\n').find(x => x.startsWith('event: done'));
+  assert.ok(done, text.slice(0, 200));
+  const live = JSON.parse(done.slice(done.indexOf('data: ') + 6));
+  assert.equal(live.marker, undefined);
+  assert.equal(live.asOf, meta.now);
+
+  // B opens the live result by its id, and the snapshot only when asked for the example
+  const got = await (await fetch(`${b}/api/analyze/${id}`)).json();
+  assert.equal(got.asOf, meta.now);
+  assert.equal(got.marker, undefined);
+  const snap = await (await fetch(`${b}/api/analyze/${id}?example=1`)).json();
+  assert.equal(snap.marker, 'snapshot');
+
+  // a second refresh on B inside 10 minutes opens the stored run instead of paying for a new one
+  const again = await post(b, { ...inp, refresh: true }, ip);
+  assert.equal(again.status, 200);
+  assert.deepEqual(await again.json(), { id, done: true, stored: true });
+});

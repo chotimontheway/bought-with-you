@@ -132,6 +132,16 @@ export function getMint(mint) {
   });
 }
 
+// True when the address is a token mint (not a wallet): one Solana read, kept for an hour. A wallet pasted as a
+// token, or the other way round, is told apart before any CoinGecko call is spent on it.
+export function isMintAccount(address) {
+  return cached('ismint:' + address, 3600e3, async () => {
+    const r = await rpc('getAccountInfo', [address, { encoding: 'jsonParsed' }]);
+    const v = r?.value;
+    return !!(v && (v.owner === TOKEN_PROGRAM || v.owner === TOKEN_2022) && v.data?.parsed?.type === 'mint');
+  });
+}
+
 // Token balances of many owners for one mint, read from their associated token accounts.
 // Returns Map owner -> { raw: string, ui: number } (a missing account is 0). Tokens held in another
 // account than the ATA read as 0; the fate rules allow for that.

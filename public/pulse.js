@@ -85,7 +85,11 @@ export function pulseCard(r, { example = false, auto = false } = {}) {
       announce(pulseSentence(data, sym));
     } catch (e) {
       body.replaceChildren(h('p', { class: 'field-err', role: 'alert' }, icon('alert'), e.message || 'The check did not finish. Please try again.'));
-    } finally { btn.disabled = false; }
+      // a refused check-in says how long to wait: the button stays locked until then
+      const wait = e.body && +e.body.retryAfter > 0 ? +e.body.retryAfter : 0;
+      if (wait) { setTimeout(() => { btn.disabled = false; }, wait * 1000); return; }
+    }
+    btn.disabled = false;
   };
   btn.addEventListener('click', run);
   if (auto) requestAnimationFrame(run);

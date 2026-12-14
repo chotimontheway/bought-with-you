@@ -11,6 +11,7 @@ import zlib from 'node:zlib';
 import crypto from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { savedNote } from '../src/server.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const replayDir = path.join(root, 'test', 'fixtures', 'replay');
@@ -191,7 +192,8 @@ test('an analysis runs and streams step, crowd, dot, price and done over SSE', a
   assert.equal(dots.length, 60);
   const done = events.find(e => e.type === 'done').data;
   const strip = r => { const o = JSON.parse(JSON.stringify(r)); delete o.id; delete o.input; delete o.usage; return o; };
-  assert.deepEqual(strip(done), strip(blep.expected));
+  // the recording keeps the notes as an older version worded them; only their wording changed since
+  assert.deepEqual(strip(done), { ...strip(blep.expected), notes: blep.expected.notes.map(savedNote) });
   assert.equal(done.usage.cgCalls, 0);
   const again = await call(`/api/analyze/${blepId}`);
   assert.equal(again.status, 200);
@@ -528,9 +530,15 @@ test('the page: /index.html is the page with absolute share links, crowd links u
   assert.match(page.text, new RegExp(`<meta property="og:url" content="${origin}${link.replace(/[?]/g, '\\?')}">`));
   assert.match(page.text, new RegExp(`<meta property="og:image" content="${origin}/img/og.png"`));
   assert.doesNotMatch(page.text.slice(0, page.text.indexOf('</head>')), /\bnow\b/);
-  // a crowd we have no result for keeps the plain page, with its link
+  // a crowd we have no result for says what it would show: the token by name when this server knows it, the
+  // wallet in full and the minute in UTC
   const unknown = await call(`/r/${pmc.input.wallet}/${pmc.input.mint}/${pmc.input.minute + 60}?w=60`);
-  assert.match(unknown.text, /<meta property="og:title" content="Bought With You">/);
+  assert.match(unknown.text, /<meta property="og:title" content="PMC crowd for one buy: Bought With You">/);
+  assert.ok(unknown.text.includes(`<meta property="og:description" content="Who bought PMC in the same minute as wallet ${pmc.input.wallet} (`));
+  assert.match(unknown.text, /UTC\), and what they did next\. Data from CoinGecko\.">/);
+  const other = await call(`/r/token/So11111111111111111111111111111111111111112/${pmc.input.minute}?w=300`);
+  assert.match(other.text, /<meta property="og:title" content="Crowd for one minute: Bought With You">/);
+  assert.match(other.text, /content="Who bought this token in the 5 minutes from \w{3} \d+, \d\d:\d\d UTC, and what they did next\./);
   const ico = await fetch(`${base}/favicon.ico`);
   assert.equal(ico.status, 200);
   assert.equal(ico.headers.get('content-type'), 'image/x-icon');
@@ -546,4 +554,44 @@ test('the share card carries its fonts, the You marker and the time its numbers 
   assert.doesNotMatch(card.text, /<script|https?:\/\/(?!www\.w3\.org)/);
   const a = await call(`/api/actions/crowd?id=${blepId}`);
   assert.match(a.json.description, /As of Dec \d+, \d\d:\d\d UTC\. Data from CoinGecko\.$/);
+});
+
+test('a token address pasted as a wallet is named as a token, with no lookup or CoinGecko call spent', async () => {
+  const ip = { 'x-forwarded-for': '10.20.30.40' };
+  const r = await call(`/api/wallet/${BLEP}/tokens`, { headers: ip });
+  assert.equal(r.status, 200, r.text);
+  assert.equal(r.json.isMint, true);
+  assert.equal(r.json.empty, true);
+  assert.deepEqual([r.json.held, r.json.bought], [[], []]);
+  // the token by name, from the result this server already holds
+  assert.equal(r.json.token.symbol, 'Blep');
+  // a wallet is still read as a wallet
+  const w = await call(`/api/wallet/${W1}/tokens`, { headers: ip });
+  assert.notEqual(w.json && w.json.isMint, true);
+});
+
+test('a link not run yet names its token when the server knows it, without a lookup', async () => {
+  const r = await post('/api/analyze', { wallet: W1, mint: BLEP, minute: blep.input.minute - 3 * 86400, window: 60, peek: true }, { 'x-forwarded-for': '10.9.9.10' });
+  assert.equal(r.json.needsRun, true);
+  assert.equal(r.json.token.symbol, 'Blep');
+  // a token this server has never seen: no name, and nothing is read for it
+  const u = await post('/api/analyze', { mint: 'So11111111111111111111111111111111111111112', minute: blep.input.minute, window: 60, peek: true }, { 'x-forwarded-for': '10.9.9.10' });
+  assert.equal(u.json.needsRun, true);
+  assert.equal(u.json.token, null);
+});
+
+test('refused queue checks and check-ins say how long to wait, in the header and the body', async () => {
+  const ip = { 'x-forwarded-for': '10.44.44.44' };
+  let q;
+  for (let i = 0; i < 4; i++) q = await call(`/api/queue?mint=${BLEP}&amount=1609722639243`, { headers: ip });
+  assert.equal(q.status, 429);
+  assert.equal(q.json.code, 'rate');
+  assert.ok(q.json.retryAfter > 0 && q.json.retryAfter <= 600, String(q.json.retryAfter));
+  assert.equal(q.h('retry-after'), String(q.json.retryAfter));
+  assert.match(q.json.error, /^Too many queue checks\. Please wait about \d+ minutes?\.$/);
+  let p;
+  for (let i = 0; i < 5; i++) p = await call(`/api/analyze/${blepId}/pulse`, { headers: ip });
+  assert.equal(p.status, 429);
+  assert.ok(p.json.retryAfter > 0 && p.json.retryAfter <= 600);
+  assert.equal(p.h('retry-after'), String(p.json.retryAfter));
 });

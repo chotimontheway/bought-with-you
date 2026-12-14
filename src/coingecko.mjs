@@ -223,3 +223,14 @@ export async function getSolPrice({ now = nowSec() } = {}) {
 export const getTransfers = (w, mint) => cg(`/onchain/networks/${net}/wallets/${w}/transfers?token=${mint}&per_page=300`, { ttl: 300 });
 // M: several tokens at once
 export const getTokensMulti = mints => cg(`/onchain/networks/${net}/tokens/multi/${mints.slice(0, 30).join(',')}?include=top_pools`, { ttl: 60 });
+
+// The name, symbol and image of a token from an answer already in the disk cache, whatever its age (they do
+// not change), or null. Never calls CoinGecko: used where a page only wants to name a token it has not read.
+export function cachedTokenInfo(mint) {
+  if (replaying()) return null;
+  let j;
+  try { j = JSON.parse(fs.readFileSync(cacheFile(`/onchain/networks/${net}/tokens/${mint}?include=top_pools`), 'utf8')); } catch { return null; }
+  const a = j?.body?.data?.attributes;
+  if (!a || (!a.symbol && !a.name)) return null;
+  return { symbol: a.symbol ?? null, name: a.name ?? null, image: a.image_url && a.image_url !== 'missing.png' ? a.image_url : null };
+}

@@ -81,21 +81,37 @@ export function saveResult(result) {
 
 // Serverless: a result made on another instance is copied from the shared store into this instance's memory
 // and /tmp, so the sync readers above (getResult, storedResult) find it. It keeps its own age (asOf), so it is
-// never taken for a fresh run. A miss is remembered for 3 seconds.
+// never taken for a fresh run. A miss is remembered for 3 seconds. This holds for the example ids too: a live
+// refresh of an example is stored under the example's id, and every instance serves it over the saved snapshot.
+// { force: true } reads the store even when this instance has a copy (a newer run may have finished elsewhere);
+// a stored copy older than the local one never replaces it.
 const misses = new Map();
-export async function warmResult(id) {
-  if (!sharedOn() || !idOk(id) || isExample(id)) return;
+const localResult = id => {
   const m = memory.get(id);
-  if (m && m.result.v === RESULT_VERSION) return;
-  try { const st = fs.statSync(resultFile(id)); if (st.isFile()) { const r = JSON.parse(fs.readFileSync(resultFile(id), 'utf8')); if (r && r.v === RESULT_VERSION) return; } } catch { /* not here */ }
-  const miss = misses.get(id);
-  if (miss && Date.now() - miss < 3000) return;
+  if (m && m.result.v === RESULT_VERSION) return m.result;
+  try { const r = JSON.parse(fs.readFileSync(resultFile(id), 'utf8')); if (r && r.v === RESULT_VERSION) return r; } catch { /* not here */ }
+  return null;
+};
+export async function warmResult(id, { force = false } = {}) {
+  if (!sharedOn() || !idOk(id)) return;
+  const local = localResult(id);
+  if (!force) {
+    if (local) return;
+    const miss = misses.get(id);
+    if (miss && Date.now() - miss < 3000) return;
+  }
   const r = await fetchResult(id);
   if (!r || r.v !== RESULT_VERSION || r.id !== id) { misses.set(id, Date.now()); if (misses.size > 2000) misses.delete(misses.keys().next().value); return; }
   misses.delete(id);
+  if (local && (local.asOf || 0) >= (r.asOf || 0)) return;
   const at = (r.asOf || 0) * 1000 || Date.now();
   memory.set(id, { at, result: r });
   try { fs.writeFileSync(resultFile(id), JSON.stringify(r)); fs.utimesSync(resultFile(id), at / 1000, at / 1000); } catch { /* memory is enough */ }
+}
+// The saved snapshot of an example is what getResult gives for this id (no live refresh of it is held here).
+export function isSnapshot(id, r) {
+  const ex = getExample(id);
+  return !!(ex && r && r.asOf === ex.asOf && !localResult(id));
 }
 // Serverless: the state of an analysis that runs on another instance: 'running', 'error' (with its error) or null.
 export async function remoteJob(id) {
@@ -223,3 +239,12 @@ export function errorBody(e) {
 }
 
 export const getJob = id => (idOk(id) ? jobs.get(id) || null : null);
+
+// The name, symbol and image of a token from a result this instance already holds (an example, or a result in
+// memory), or null. Never reads anything new.
+export function knownToken(mint) {
+  const pick = r => (r && r.mint === mint && r.token && (r.token.symbol || r.token.name) ? { symbol: r.token.symbol || null, name: r.token.name || null, image: r.token.image || null } : null);
+  for (const e of loadExamples()) { const t = pick(e.result); if (t) return t; }
+  for (const { result } of memory.values()) { const t = pick(result); if (t) return t; }
+  return null;
+}

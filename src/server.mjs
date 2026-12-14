@@ -7,16 +7,16 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { config, ROOT, dirs, QUOTES } from './config.mjs';
 import { isAddress, getUsage, safeMessage, num, cleanText, nowSec, nowTo } from './util.mjs';
-import { walletBalances, walletPnl, getTokensMulti, getToken, getTopHolders, budgetProblem, CgError, sweepCache } from './coingecko.mjs';
+import { walletBalances, walletPnl, getTokensMulti, getToken, getTopHolders, budgetProblem, CgError, sweepCache, cachedTokenInfo } from './coingecko.mjs';
 import { findBuys } from './crowd.mjs';
-import { getMint, balances, txStatus, decodeTxKeys, isPubkey, isTxSignature, rpcMode } from './solana.mjs';
+import { getMint, balances, txStatus, decodeTxKeys, isPubkey, isTxSignature, rpcMode, isMintAccount } from './solana.mjs';
 import { rawQuote, quoteSummary, quoteTime, swapTx, NoRoute } from './jupiter.mjs';
 import { sellNow, estimateWords } from './value.mjs';
 import { buildQueue } from './queue.mjs';
-import { queueSentence, headline } from './headline.mjs';
+import { queueSentence, headline, fmtUtc } from './headline.mjs';
 import { normalizeInput, AppError, MESSAGES, MAX_AGE } from './analyze.mjs';
 import { loadPoolsPublic } from './pools.mjs';
-import { startAnalysis, getJob, getResult, getExample, loadExamples, exampleFor, storedResult, lineFull, errorBody, warmResult, remoteJob, BUDGET_MESSAGE, FAILED_MESSAGE, NOKEY_MESSAGE } from './jobs.mjs';
+import { startAnalysis, getJob, getResult, getExample, loadExamples, exampleFor, storedResult, lineFull, errorBody, warmResult, remoteJob, isSnapshot, knownToken, BUDGET_MESSAGE, FAILED_MESSAGE, NOKEY_MESSAGE } from './jobs.mjs';
 import { sharedOn, sharedKind, takeShared, untakeShared, freshUsage, usageState, INSTANCE } from './shared.mjs';
 import { ACTIONS_CORS_HEADERS, actionsJson, actionGet, actionGetForMint, actionOpen, actionMine, parseRef } from './actions.mjs';
 import { cardSvg, defaultCardSvg } from './card.mjs';
@@ -200,6 +200,16 @@ export async function takeSharedEach(pairs) {
 export const sharedRetryIn = (w, now = Date.now()) => Math.max(1, Math.ceil(((Math.floor(now / w.ms) + 1) * w.ms - now) / 1000));
 // "about 25 minutes", "about 3 hours"
 export const waitWords = sec => { const m = Math.max(1, Math.ceil(sec / 60)); return m < 120 ? `about ${m} ${m === 1 ? 'minute' : 'minutes'}` : `about ${Math.round(m / 60)} hours`; };
+// A 429 that says how long to wait, in a retry-after header and a retryAfter field (seconds), so the page can
+// say it and lock its retry button. Returns false (for the gates that answer the refusal themselves).
+export function refuseRate(res, message, wait) {
+  const sec = Math.max(1, Math.ceil(+wait || 60));
+  res.setHeader('retry-after', String(sec));
+  fail(res, 429, message, { code: 'rate', retryAfter: sec });
+  return false;
+}
+// The wait for the window that refused: the shared (fixed) one when the store refused, else the local one.
+export const refusedWait = (w, key, shared) => (shared ? sharedRetryIn(w) : w.retryIn(key));
 // the refusal of a new analysis, with the wait: kind is 'hour' or 'day' (this visitor) or 'all' (the whole site)
 export function analysisLimitWords(kind, wait) {
   if (kind === 'all') return `We take a limited number of new analyses per hour and that many are already in. The next one opens in ${waitWords(wait)}. The examples still work.`;
@@ -241,10 +251,10 @@ function untakeLookup(ip) { LIMITS.lookup.untake(ip); LIMITS.lookupDay.untake(ip
 async function lookupGate(res, ip) {
   const tooMany = () => { const wait = lookupWait(ip); res.setHeader('retry-after', String(wait)); fail(res, 429, `Too many lookups from your address. Please wait about ${Math.max(1, Math.ceil(wait / 60))} ${Math.ceil(wait / 60) > 1 ? 'minutes' : 'minute'}.`, { code: 'rate', retryAfter: wait }); return false; };
   if (!takeLookup(ip)) return tooMany();
-  if (!LIMITS.lookupAll.take('all')) { untakeLookup(ip); fail(res, 429, 'The site is busy with lookups right now. Please try again later.', { code: 'rate' }); return false; }
+  if (!LIMITS.lookupAll.take('all')) { untakeLookup(ip); return refuseRate(res, 'The site is busy with lookups right now. Please try again later.', LIMITS.lookupAll.retryIn('all')); }
   const sr = await takeSharedEach([[LIMITS.lookup, ip], [LIMITS.lookupDay, ip], [LIMITS.lookupAll, 'all']]);
-  if (sr === LIMITS.lookupAll) { fail(res, 429, 'The site is busy with lookups right now. Please try again later.', { code: 'rate' }); return false; }
-  if (sr) { fail(res, 429, 'Too many lookups from your address. Please wait a few minutes.', { code: 'rate' }); return false; }
+  if (sr === LIMITS.lookupAll) return refuseRate(res, 'The site is busy with lookups right now. Please try again later.', sharedRetryIn(sr));
+  if (sr) { const wait = sharedRetryIn(sr); return refuseRate(res, `Too many lookups from your address. Please wait ${waitWords(wait)}.`, wait); }
   return true;
 }
 // Answers of the lookup routes (token list, buy list, peak minute) are kept for 5 minutes, as long as the
@@ -285,6 +295,13 @@ export function buyList(all, largest, max = 50) {
   let list = all.slice(0, max);
   if (largest && !list.includes(largest)) list = [...all.slice(0, max - 1), largest];
   return list.map(b => ({ t: b.t, tx: b.tx, usd: b.usd, tokens: b.tokens, priceUsd: b.priceUsd, pool: b.pool, dex: b.dex, dexes: b.dexes, legs: b.legs }));
+}
+
+// The name, symbol and image of a token this server already knows (a result it holds, or a cached CoinGecko
+// answer), or null. Never calls anything: a link that was not run yet can still name its token.
+export function tokenInfo(mint) {
+  const t = knownToken(mint) || cachedTokenInfo(mint);
+  return t ? { symbol: cleanText(t.symbol), name: cleanText(t.name), image: t.image || null } : null;
 }
 
 // Section: token picker
@@ -379,6 +396,11 @@ async function handle(req, res) {
     }
     // a finished answer is kept (see cachedLookup); a 4xx about the input or the wallet's trades is kept too
     const answer = (code, body) => { keepLookup(lkey, code, body); return send(res, code, body); };
+    // a token address pasted as a wallet: said so (the page offers "Who bought the top" for it), for one Solana
+    // read and no CoinGecko call or lookup slot. A read that fails goes on as a wallet lookup.
+    if (m[2] === 'tokens' && LIMITS.read.take(ip) && await isMintAccount(wallet).catch(() => false)) {
+      return answer(200, { wallet, held: [], bought: [], empty: true, isMint: true, token: tokenInfo(wallet) });
+    }
     if (!(await lookupGate(res, ip))) return;
     if (!budgetGate(res)) return;
     if (m[2] === 'tokens') {
@@ -457,12 +479,15 @@ async function handle(req, res) {
     if (sharedOn() && !body.peek) { const rj = await remoteJob(id); if (rj && rj.status === 'running') return send(res, 202, { id, done: false }); }
     // a stored result opens as it is (the page shows its "as of" time and a refresh button); a refresh runs
     // again only when the stored one is older than 10 minutes
-    const ready = storedResult(id);
+    let ready = storedResult(id);
+    // serverless: before a refresh pays for a new run, the shared store may hold a run made on another instance
+    // in the last 10 minutes (this instance may still hold an older copy, or only an example's snapshot)
+    if (sharedOn() && body.refresh && !body.peek && ready && nowS - ready.asOf >= 600) { await warmResult(id, { force: true }); ready = storedResult(id); }
     if (ready && (!body.refresh || nowS - ready.asOf < 600)) return send(res, 200, { id, done: true, stored: true });
     // the age limit is for new analyses only: examples and stored results above open whatever their age
     if (inp.minute != null && inp.minute < nowS - MAX_AGE) return fail(res, 400, MESSAGES.too_old, { code: 'too_old' });
     // { peek: true } (a shared link opened cold) never starts a paid analysis: the page asks for a click first
-    if (body.peek) return send(res, 200, { id, done: false, needsRun: true });
+    if (body.peek) return send(res, 200, { id, done: false, needsRun: true, token: tokenInfo(inp.mint) });
     // no CoinGecko key (a fresh clone): refuse at once, before any rate limit slot or queued job
     if (!config.cgKey && !config.fixtures) return fail(res, 503, NOKEY_MESSAGE, { code: 'nokey' });
     if (!budgetGate(res)) return;
@@ -490,8 +515,9 @@ async function handle(req, res) {
     const r = (q('example') === '1' && getExample(m[1])) || getResult(m[1]);
     if (!r || !r.crowd) return fail(res, 404, 'This analysis is not known on this server.', { code: 'unknown' });
     const pulsePairs = [[LIMITS.pulse, ip], [LIMITS.pulseIpDay, ip], [LIMITS.pulseAll, 'all']];
-    const pr = takeEach(pulsePairs) || await takeSharedEach(pulsePairs);
-    if (pr) return fail(res, 429, pr === LIMITS.pulseAll ? 'The site is busy with check-ins right now. Please try again later.' : 'Too many check-ins. Please wait a few minutes.', { code: 'rate' });
+    const prLocal = takeEach(pulsePairs);
+    const pr = prLocal || await takeSharedEach(pulsePairs);
+    if (pr) { const wait = refusedWait(pr, pr === LIMITS.pulseAll ? 'all' : ip, !prLocal); return refuseRate(res, pr === LIMITS.pulseAll ? 'The site is busy with check-ins right now. Please try again later.' : `Too many check-ins. Please wait ${waitWords(wait)}.`, wait); }
     try { return send(res, 200, await pulseFor(r, { now: config.fixedNow || nowSec(), solPrice: await solPrice() })); }
     catch (e) { if (e.code === 'rpc') return fail(res, e.status || 503, e.message, { code: 'rpc' }); throw e; }
   }
@@ -508,6 +534,12 @@ async function handle(req, res) {
       if (job && (job.status === 'queued' || job.status === 'running')) return send(res, 202, { id, done: false, status: job.status });
       await warmResult(id);
       const r = getResult(id);
+      // serverless: an example's snapshot, or a result saved a while ago, may be being run again on another
+      // instance right now (a refresh): the page then follows that run instead of opening the older copy
+      if (r && !job && sharedOn() && (isSnapshot(id, r) || nowSec() - (r.asOf || 0) > SAVED_AFTER)) {
+        const rj = await remoteJob(id);
+        if (rj && rj.status === 'running') return send(res, 202, { id, done: false, status: 'running' });
+      }
       if (r) return send(res, 200, asServed(r));
       if (job && job.status === 'error') return send(res, job.error.status || 502, job.error);
       // serverless: the analysis may be running (or have failed) on another instance
@@ -521,9 +553,12 @@ async function handle(req, res) {
     if (!LIMITS.read.take(ip)) return fail(res, 429, 'Too many requests. Please wait a minute.', { code: 'rate' });
     if (!job) await warmResult(id);
     const result = !job ? getResult(id) : null;
-    // serverless: the analysis runs on another instance; this stream waits for its result in the shared store
-    const rj = !job && !result ? await remoteJob(id) : null;
-    if (rj) return followRemote(req, res, id, ip, rj);
+    // serverless: the analysis runs on another instance; this stream waits for its result in the shared store.
+    // A run there wins over a stored copy here: a refresh of an example (whose snapshot is always "stored") or of
+    // a saved result streams the new result, never the older copy. A failed run there is sent as the stream's
+    // error when no copy is held, or when the copy is older than the failure.
+    const rj = !job && sharedOn() ? await remoteJob(id) : null;
+    if (rj && (rj.status === 'running' || !result || (rj.at || 0) / 1000 > (result.asOf || 0))) return followRemote(req, res, id, ip, rj, { stale: result });
     if (!job && !result) return fail(res, 404, 'This analysis is not known.', { code: 'unknown' });
     res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive', 'x-accel-buffering': 'no', ...SECURITY });
     const write = e => res.write(`event: ${e.type}\ndata: ${JSON.stringify(e.data)}\n\n`);
@@ -550,8 +585,9 @@ async function handle(req, res) {
     if (wallet && !isPubkey(wallet)) return fail(res, 400, 'That is not a Solana wallet address.', { code: 'bad_wallet' });
     if (amount != null && !rawAmount(amount)) return fail(res, 400, 'The amount must be a whole number of the smallest token unit', { code: 'bad_amount' });
     const queuePairs = [[LIMITS.queue, ip], [LIMITS.queueIpHour, ip], [LIMITS.queueIpDay, ip], [LIMITS.queueAll, 'all']];
-    const qr = takeEach(queuePairs) || await takeSharedEach(queuePairs);
-    if (qr) return fail(res, 429, qr === LIMITS.queueAll ? 'The site is busy with queue checks right now. Please try again later.' : 'Too many queue checks. Please wait a few minutes.', { code: 'rate' });
+    const qrLocal = takeEach(queuePairs);
+    const qr = qrLocal || await takeSharedEach(queuePairs);
+    if (qr) { const wait = refusedWait(qr, qr === LIMITS.queueAll ? 'all' : ip, !qrLocal); return refuseRate(res, qr === LIMITS.queueAll ? 'The site is busy with queue checks right now. Please try again later.' : `Too many queue checks. Please wait ${waitWords(wait)}.`, wait); }
     if (!budgetGate(res)) return;
     return send(res, 200, await queueFor(mint, wallet, amount));
   }
@@ -694,6 +730,17 @@ export function crowdMeta(r) {
   for (const p of parts) { if (description && (description + ' ' + p).length > 220) break; description = description ? description + ' ' + p : p; }
   return { title: `${sym} crowd: Bought With You`, description: `${description} Data from CoinGecko.`.trim() };
 }
+// title and description for a crowd link that was not run yet: what it would show, the token by name when this
+// server knows it (never by a new call), the wallet in full and the minute in UTC
+export function unrunMeta(inp) {
+  const t = tokenInfo(inp.mint);
+  const sym = t && t.symbol ? t.symbol : null;
+  const span = inp.window === 60 ? 'minute' : `${inp.window / 60} minutes`;
+  const when = fmtUtc(inp.minute);
+  return inp.wallet
+    ? { title: `${sym ? sym + ' crowd' : 'Crowd'} for one buy: Bought With You`, description: `Who bought ${sym || 'this token'} in the same ${span} as wallet ${inp.wallet} (${when}), and what they did next. Data from CoinGecko.` }
+    : { title: `${sym ? sym + ' crowd' : 'Crowd'} for one minute: Bought With You`, description: `Who bought ${sym || 'this token'} in the ${span} from ${when}, and what they did next. Data from CoinGecko.` };
+}
 // /r/<wallet or "token">/<mint>/<minute> with ?w= and ?tx=, to the analysis input the page would ask for
 export function crowdInput(p, url) {
   const m = /^\/r\/([^/]+)\/([^/]+)\/(\d{9,11})\/?$/.exec(p);
@@ -718,7 +765,7 @@ async function routeHtml(p, url) {
     // a crawler or a visitor opening many links only gets the plain page past the limit (no store reads)
     if (!r && META_LIMIT.take('all')) { const id = resultId(inp); await warmResult(id); r = getResult(id); }
   } catch { r = null; }
-  return withMeta(html, { ...(r && r.crowd && r.token ? crowdMeta(r) : {}), url: canonical });
+  return withMeta(html, { ...(r && r.crowd && r.token ? crowdMeta(r) : unrunMeta(inp)), url: canonical });
 }
 
 let solCache = null;
@@ -863,7 +910,9 @@ async function handleActions(req, res, p, url, ip) {
 // so it waits (with pings) for the result to reach the shared store and sends it as the stream's "done", or
 // sends the run's error. It ends before the function limit; the page then asks for the result directly.
 const FOLLOW_POLL_MS = 3000;
-async function followRemote(req, res, id, ip, first) {
+// stale: the copy this instance held when the stream opened (an example's snapshot, or an older run): only a
+// result other than that one ends the wait.
+async function followRemote(req, res, id, ip, first, { stale = null } = {}) {
   if (first.status === 'error') {
     res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', ...SECURITY });
     res.write(`event: error\ndata: ${JSON.stringify(first.error || { error: FAILED_MESSAGE, code: 'failed', status: 502 })}\n\n`);
@@ -880,13 +929,13 @@ async function followRemote(req, res, id, ip, first) {
   while (open && Date.now() < until) {
     await new Promise(r => setTimeout(r, FOLLOW_POLL_MS));
     if (!open) return;
-    await warmResult(id);
-    const r = getResult(id);
+    const newer = async () => { await warmResult(id, { force: !!stale }); const r = getResult(id); return r && !(stale && (r.asOf || 0) === (stale.asOf || 0)) ? r : null; };
+    const r = await newer();
     if (r) { res.write(`event: done\ndata: ${JSON.stringify(r)}\n\n`); return res.end(); }
     const j = await remoteJob(id);
     if (!j || j.status === 'error') {
       // the marker says done but the result was not found yet: one more look on the next round
-      if (!j) { const again = await (async () => { await warmResult(id); return getResult(id); })(); if (again) { res.write(`event: done\ndata: ${JSON.stringify(again)}\n\n`); return res.end(); } }
+      if (!j) { const again = await newer(); if (again) { res.write(`event: done\ndata: ${JSON.stringify(again)}\n\n`); return res.end(); } }
       res.write(`event: error\ndata: ${JSON.stringify((j && j.error) || { error: FAILED_MESSAGE, code: 'failed', status: 502 })}\n\n`);
       return res.end();
     }
@@ -906,7 +955,16 @@ export function healthTokenOk(sent, token = config.healthToken) {
 export const SAVED_AFTER = 600;
 export function asServed(r, { example = false, now = config.fixedNow || nowSec() } = {}) {
   if (!r || !r.crowd || !r.token || !(example || now - (r.asOf || 0) > SAVED_AFTER)) return r;
-  return { ...r, headline: headline(r, { savedAt: r.asOf }).sentence };
+  return { ...r, headline: headline(r, { savedAt: r.asOf }).sentence, ...(Array.isArray(r.notes) ? { notes: r.notes.map(savedNote) } : {}) };
+}
+// Notes written by older versions in the present tense ("holds nothing now", "today's price"), said as of the
+// time the result was read, like the rest of a saved result. Notes already written without a tense stay as they are.
+export function savedNote(n) {
+  if (typeof n !== 'string') return n;
+  return n
+    .replace(/^(\d[\d,]*) (seller holds|sellers hold) nothing now, but/, (_, k, w) => `${k} ${w.startsWith('sellers') ? 'sellers' : 'seller'} held nothing when this was read, but`)
+    .replace(/^(\d[\d,]*) (smaller )?(bag|bags) still held by crowd wallets (is|are) /, (_, k, sm, b, v) => `${k} ${sm || ''}${b} held by crowd wallets when this was read ${v} `)
+    .replace(/ at the same ratio to today's price as the live Jupiter quotes/, ' at the same ratio to the token price then as the live Jupiter quotes');
 }
 
 // The request handler on its own: the local server below and the serverless entry (api/index.mjs) both use it.

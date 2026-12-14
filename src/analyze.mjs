@@ -239,8 +239,8 @@ export async function analyze(input, { now = nowSec(), emit = () => {} } = {}) {
     w.result = w.usdIn > 0 && w.fate !== 'unknown' && !heldValueUnknown ? ((w.usdOut || 0) + (w.sellNowUsd || 0)) / w.usdIn : null;
   }
   if (later.length) notes.push(liveRatio != null
-    ? `${later.length} smaller ${later.length === 1 ? 'bag' : 'bags'} still held by crowd wallets ${later.length === 1 ? 'is' : 'are'} estimated at the same ratio to today's price as the live Jupiter quotes for the bigger bags (${(liveRatio * 100).toFixed(1)}%), not quoted one by one.`
-    : `${later.length} ${later.length === 1 ? 'bag' : 'bags'} still held by crowd wallets ${later.length === 1 ? 'is' : 'are'} valued with a rough pool estimate, not a Jupiter quote.`);
+    ? `${later.length} smaller ${later.length === 1 ? 'bag' : 'bags'} held by crowd wallets when this was read ${later.length === 1 ? 'is' : 'are'} estimated at the same ratio to the token price then as the live Jupiter quotes for the bigger bags (${(liveRatio * 100).toFixed(1)}%), not quoted one by one.`
+    : `${later.length} ${later.length === 1 ? 'bag' : 'bags'} held by crowd wallets when this was read ${later.length === 1 ? 'is' : 'are'} valued with a rough pool estimate, not a Jupiter quote.`);
 
   const summary = summarize(wallets, { crowdSize: crowd.size });
   const withBots = summarize(wallets, { crowdSize: crowd.size, includeBots: true });
@@ -256,7 +256,8 @@ export async function analyze(input, { now = nowSec(), emit = () => {} } = {}) {
   const usedTrades = usedFor.reduce((a, w) => a + (w.trades || 0), 0);
   if (anomalous) notes.push(`${anomalous.toLocaleString('en-US')} of the ${usedTrades.toLocaleString('en-US')} trades we used for people's figures ${anomalous === 1 ? 'is' : 'are'} flagged as anomalous by CoinGecko; they are included.`);
   const partly = wallets.filter(w => w.exitSeenPartly && !w.botLike).length;
-  if (partly) notes.push(`${partly} ${partly === 1 ? 'seller holds' : 'sellers hold'} nothing now, but we saw only part of ${partly === 1 ? 'its' : 'their'} sales: counted as sold, and left out of the median time and median result.`);
+  // tense free: a saved result is read long after, and its balances are from when it ran
+  if (partly) notes.push(`${partly} ${partly === 1 ? 'seller' : 'sellers'} held nothing when this was read, but we saw only part of ${partly === 1 ? 'its' : 'their'} sales: counted as sold, and left out of the median time and median result.`);
 
   // price line
   const series = await candlesTask;

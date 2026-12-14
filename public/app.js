@@ -116,6 +116,8 @@ function rateCard(e, retry, main, { own = false } = {}) {
     const t = setTimeout(() => { btn.disabled = false; btn.textContent = 'Try again'; }, wait * 1000);
     btn.addEventListener('click', () => clearTimeout(t));
   }
+  // a site wide refusal says so itself (it is not about this visitor's address)
+  if (/site is busy/i.test(e.message || '')) own = true;
   return stateCard({ title: 'Please wait a little', body: own && e.message ? e.message : wait ? `This site limits how many lookups one address can make, so the free data lasts for everyone. You can look again in about ${plural(mins, 'minute', 'minutes')}.` : (e.message || 'Too many lookups. Please wait a few minutes.'), kind: 'info', actions: [main, btn].filter(Boolean) });
 }
 
@@ -211,7 +213,7 @@ async function renderHome() {
         h('h1', {}, 'See who bought in ', h('span', { class: 'mark' }, 'the same minute'), ' as you, and what they did next.'),
         h('p', { class: 'lede' }, 'Paste your wallet and pick a token. We find your buy, every other wallet that bought in that minute, who sold, who held, and the line of big holders ahead of you.'),
         walletForm(),
-        h('p', { class: 'or-connect' }, 'or ', h('button', { type: 'button', class: 'linkish', onclick: e => { e.stopPropagation(); openMenu(); } }, 'connect Phantom, Solflare or Backpack'), ' (read only: nothing is signed unless you sell)'),
+        h('p', { class: 'or-connect' }, h('span', { class: 'or-w' }, 'or '), h('button', { type: 'button', class: 'linkish', onclick: e => { e.stopPropagation(); openMenu(); } }, 'connect Phantom, Solflare or Backpack'), ' (read only: nothing is signed unless you sell)'),
         h('p', { class: 'or-top' }, icon('search'), 'No wallet? ', h('a', { href: '/top', 'data-nav': true }, 'See who bought the top of any token'))),
       h('div', { class: 'hero-viz' }, fig))),
     yourCrowdsSection(),
@@ -302,6 +304,24 @@ async function renderPicker(wal, mint) {
   let data;
   let failure = null;
   try { ({ data } = await api(`/api/wallet/${wal}/tokens`)); } catch (e) { failure = e; }
+  // a token address pasted as a wallet: say so, and offer "Who bought the top" for that token
+  if (!failure && data && data.isMint) {
+    if (!alive(v)) return;
+    const sym = data.token && data.token.symbol ? data.token.symbol : null;
+    head.querySelector('h1').textContent = 'This is a token address';
+    setTitle('This is a token address');
+    const who = head.querySelector('.who');
+    if (who) who.firstChild.textContent = 'Token';
+    main.replaceWith(stateCard({
+      title: `This is the address of ${sym ? 'the token ' + sym : 'a token'}, not a wallet`,
+      body: 'A wallet lists the tokens it bought. For a token, we can show who bought at its highest price instead, no wallet needed. Or paste your wallet address to find your own buy of it.',
+      kind: 'empty',
+      actions: [linkBtn(`/top?mint=${wal}`, `Who bought the top of ${sym || 'this token'}`, 'btn btn-sun'), linkBtn('/', 'Paste a wallet instead')],
+    }));
+    side.hidden = true;
+    $('#pickMain').removeAttribute('aria-busy');
+    return;
+  }
   // a wallet with nothing on record comes back as a normal answer marked empty (no console error)
   if (!failure && data && data.empty) failure = { code: 'empty' };
   if (failure) {
@@ -487,7 +507,7 @@ async function renderResult(params) {
   let res;
   try { res = await api('/api/analyze', { method: 'POST', body }); } catch (e) { if (alive(v)) shell.fail(e, params); return; }
   if (!alive(v)) return;
-  if (res.data.needsRun) return shell.askRun(() => { history.replaceState({ run: true }, '', location.href); renderResult({ ...params, run: true }); });
+  if (res.data.needsRun) return shell.askRun(() => { history.replaceState({ run: true }, '', location.href); renderResult({ ...params, run: true }); }, res.data.token);
   if (res.data.done) return loadFinished(v, shell, res.data.id, params, { example: !!res.data.example });
   stream(v, shell, res.data.id, params);
 }
@@ -518,10 +538,17 @@ function resultShell(params) {
     h('div', { class: 'attr' }, h('span', {}, 'Trades from CoinGecko, balances read from Solana.'), cgLink()));
   const chips = windowChips(params, true);
   const ph = h('span', { class: 'tok-img ph sk', 'aria-hidden': 'true' });
+  // what the link names (the token, the wallet, the minute) shows from the start, before any result is known
+  const h1 = h('h1', {}, params.wallet ? 'Crowd for this buy' : 'Crowd for this minute');
+  const nm = h('div', { class: 'nm' }, 'Solana token');
   const head = h('div', { class: 'r-head' },
-    h('div', { class: 'r-tok' }, ph, h('div', { style: { 'min-width': '0' } }, h('h1', {}, 'Your crowd'), h('div', { class: 'nm' }, 'Token ', addrEl(params.mint, { kind: 'token', label: 'token address' })))),
+    h('div', { class: 'r-tok' }, ph, h('div', { style: { 'min-width': '0' } }, h1, nm)),
     chips);
-  const el = h('div', { class: 'wrap' }, head, answer, h('div', { class: 'layout' }, crowdCard));
+  const meta = h('div', { class: 'r-meta' },
+    h('span', {}, h('span', { class: 'lbl' }, 'Token '), addrEl(params.mint, { kind: 'token', label: 'token address' })),
+    params.wallet ? h('span', {}, h('span', { class: 'lbl' }, 'Wallet '), addrEl(params.wallet, { label: 'wallet address' })) : h('span', {}, 'No wallet: everyone who bought in this window'),
+    h('span', { class: 'r-when' }, params.wallet ? 'Buy minute ' : 'Minute ', h('b', {}, timeEl(params.minute)), h('span', { class: 'muted' }, ` (${fmtUtc(params.minute)})`)));
+  const el = h('div', { class: 'wrap' }, head, meta, answer, h('div', { class: 'layout' }, crowdCard));
   return {
     el, answer, progress, stepLive, crowdCard, crowdHost,
     fail(e, p) {
@@ -532,16 +559,27 @@ function resultShell(params) {
       chips.replaceWith(windowChips(p));
       ph.replaceWith(h('span', { class: 'tok-img ph-idle', 'aria-hidden': 'true' }, icon('coin')));
     },
-    askRun(run) {
+    askRun(run, token = null) {
       answer.removeAttribute('aria-busy');
       const btn = h('button', { type: 'button', class: 'btn btn-sun', onclick: run }, 'Run this crowd', icon('arrow'));
+      // the token by name when the server already knows it (never a new lookup), else a neutral heading
+      const sym = token && token.symbol ? token.symbol : null;
+      if (sym) { h1.textContent = `${sym} crowd`; setTitle(`${sym} crowd`); }
+      if (token && token.name && token.name !== sym) nm.textContent = token.name;
+      const span = params.w === 60 ? 'minute' : `${params.w / 60} minutes`;
       answer.replaceChildren(
         h('p', { class: 'kicker' }, 'Not run yet'),
         h('h2', { class: 'lead', id: 'ansH' }, params.wallet ? 'Nobody has looked at this buy on this server yet.' : 'Nobody has looked at this minute on this server yet.'),
+        h('ul', { class: 'run-what', 'aria-label': 'What will be analysed' },
+          params.wallet ? h('li', {}, h('span', { class: 'lbl' }, 'Wallet'), addrEl(params.wallet, { label: 'wallet address' })) : null,
+          h('li', {}, h('span', { class: 'lbl' }, 'Token'), h('span', {}, sym ? h('b', { class: 'run-sym' }, sym) : null, addrEl(params.mint, { kind: 'token', label: 'token address' }))),
+          h('li', {}, h('span', { class: 'lbl' }, params.wallet ? 'Buy minute' : 'Minute'), h('span', {}, h('b', {}, timeEl(params.minute)), h('span', { class: 'muted' }, ` (${fmtUtc(params.minute)})`))),
+          h('li', {}, h('span', { class: 'lbl' }, 'Crowd'), h('span', {}, params.wallet ? `everyone else who bought ${sym || 'this token'} in the same ${span}` : `everyone who bought ${sym || 'this token'} in ${params.w === 60 ? 'this minute' : `these ${params.w / 60} minutes`}`)),
+          params.wallet && params.tx ? h('li', {}, h('span', { class: 'lbl' }, 'Buy'), addrEl(params.tx, { kind: 'tx', label: 'buy transaction' })) : null),
         h('p', { class: 'muted' }, 'Running it reads live trades from CoinGecko and balances from Solana, and takes about a minute. Results you run stay open from this link afterwards.'),
         h('div', { class: 'actions' }, btn, linkBtn('/', 'See the examples')));
       chips.replaceWith(windowChips(params));
-      ph.replaceWith(h('span', { class: 'tok-img ph-idle', 'aria-hidden': 'true' }, icon('coin')));
+      ph.replaceWith(token && token.image ? tokImg(token.image, sym) : h('span', { class: 'tok-img ph-idle', 'aria-hidden': 'true' }, icon('coin')));
       btn.focus({ preventScroll: true });
     },
   };

@@ -171,7 +171,7 @@ main { flex: 1; outline: none; }
 .layout > .card, .two > .card, .layout > .two { margin-top: 0; }
 .sec-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
 .sec-head p { margin: 6px 0 0; color: var(--ink-2); max-width: 62ch; }
-.kicker { font: 700 .8125rem/1 var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.kicker { text-wrap: balance; font: 700 .8125rem/1 var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
 .kicker::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--sun); box-shadow: 0 0 0 2px var(--ink); flex: none; }
 .attr { margin-top: 16px; font-size: .8125rem; color: var(--ink-2); display: flex; gap: 12px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
 .attr a { font-weight: 700; color: var(--ink); }
@@ -248,7 +248,10 @@ main { flex: 1; outline: none; }
 @media (max-width: 520px) { .find .btn { width: 100%; } }
 .field-err { color: var(--err); font-weight: 700; font-size: .9375rem; margin: 8px 0 0; display: flex; gap: 6px; align-items: flex-start; }
 .field-err svg { width: 18px; height: 18px; flex: none; margin-top: 2px; fill: none; stroke: currentColor; stroke-width: 2; }
-.or-connect { margin-top: 14px; color: var(--ink-2); font-size: .9375rem; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.or-connect { margin-top: 14px; color: var(--ink-2); font-size: .9375rem; text-wrap: pretty; }
+.or-connect .linkish { padding: 10px 0; }
+/* below 360 px the button no longer fits on the line of "or": the word is left out and the button starts the line */
+@media (max-width: 360px) { .or-connect .or-w { display: none; } .or-connect .linkish::first-letter { text-transform: uppercase; } }
 .linkish { background: none; border: 0; padding: 10px 2px; font-weight: 700; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; min-height: 44px; }
 .hero-viz { position: relative; }
 .hero-figure { margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: 28px; box-shadow: var(--shadow); padding: 20px 20px 16px; }
@@ -451,6 +454,15 @@ main { flex: 1; outline: none; }
 .r-meta { display: flex; flex-wrap: wrap; gap: 4px 18px; align-items: center; margin: -4px 0 18px; font-size: .875rem; color: var(--ink-2); }
 .r-meta > span { display: inline-flex; align-items: flex-start; gap: 6px; max-width: 100%; }
 .r-meta .lbl { padding-top: 6px; }
+.r-meta > .r-when { align-items: baseline; flex-wrap: wrap; gap: 0 6px; }
+.r-when b { color: var(--ink); }
+/* the card of a crowd link that was not run yet: what a run would look at */
+.run-what { list-style: none; margin: 4px 0 14px; padding: 0; display: grid; gap: 6px; font-size: .9375rem; }
+.run-what li { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: 4px 10px; align-items: start; }
+.run-what li > :not(.lbl) { min-width: 0; }
+.run-what .lbl { color: var(--ink-2); font-weight: 700; padding-top: 4px; }
+.run-what .run-sym { display: inline-block; margin-right: 8px; padding-top: 4px; vertical-align: top; }
+@media (max-width: 520px) { .run-what li { grid-template-columns: 1fr; gap: 0; } .run-what .lbl { padding-top: 0; } }
 @media (max-width: 760px) {
   .r-top .r-head { display: contents; }
   .r-top .r-tok { order: 1; padding: 16px 0 14px; }
@@ -584,8 +596,8 @@ main { flex: 1; outline: none; }
 .yc-badge { margin-left: 8px; }
 .yc-facts { display: flex; flex-direction: column; font-size: .8125rem; color: var(--ink-2); }
 
-.or-top { margin-top: 2px; color: var(--ink-2); font-size: .9375rem; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.or-top svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.or-top { margin-top: 2px; color: var(--ink-2); font-size: .9375rem; text-wrap: pretty; }
+.or-top svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; display: inline-block; vertical-align: -3px; margin-right: 6px; }
 .or-top a { font-weight: 700; color: var(--ink); text-underline-offset: 3px; }
 .top-form { max-width: 720px; margin-bottom: 24px; }
 .top-try { max-width: 720px; }
@@ -854,3 +866,6 @@ table.ct { width: 100%; border-collapse: collapse; font-size: .875rem; font-vari
 .h1-img { width: 40px; height: 40px; vertical-align: -8px; margin-right: 12px; }
 img.h1-img { display: inline-block; }
 .h1-img.ph { display: inline-grid; }
+
+/* the hero kicker wraps to two even lines on a narrow screen; give them room */
+@media (max-width: 400px) { .hero .kicker { line-height: 1.35; align-items: flex-start; } .hero .kicker::before { margin-top: 3px; } }

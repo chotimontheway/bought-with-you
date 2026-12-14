@@ -12,6 +12,8 @@ const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').re
 const C = { paper: '#fff8ec', card: '#fffdf8', ink: '#1d1a2e', ink2: '#5f5a6e', line: '#eadfcb', sun: '#ffcf3f', ahead: '#0f9d76', loss: '#e8553f', holding: '#5b4bdb', neutral: '#8d8678' };
 const GA = 137.508 * Math.PI / 180;
 const GROUPS = [['ahead', 'Sold, came out ahead'], ['loss', 'Sold at a loss'], ['holding', 'Still holding'], ['neutral', 'Moved or unclear']];
+// the crowd clusters on the card: how far below its name each sits, and the most room it may take (see drawCard)
+export const CLUSTER_DY = 6, CLUSTER_R = 46;
 
 export function wrap(text, max) {
   const words = String(text).split(/\s+/).filter(Boolean), lines = [];
@@ -127,12 +129,17 @@ function drawCard(r) {
   // right: four spirals in a 2 x 2 grid, the count above each name, You in the middle of its own group
   const px = 690, py = 110, pw = 460, ph = 420;
   let crowd = `<rect x="${px}" y="${py}" width="${pw}" height="${ph}" rx="28" fill="${C.card}" stroke="${C.line}" stroke-width="2"/>`;
+  // each cluster sits CLUSTER_DY below its slot and keeps within CLUSTER_R of its centre, so its top dot stays at
+  // least 8 px under the group name (whose text ends about 54 px above the slot centre)
   const maxN = Math.max(4, ...GROUPS.map(([k]) => groups[k] + (k === youG ? 8 : 0)));
-  const d = Math.max(6, Math.min(18, 60 / (0.62 * Math.sqrt(maxN) + 0.5)));
+  const skipOf = (k, d) => (k === youG ? Math.ceil(Math.pow((18 + d / 2) / (0.62 * d), 2)) : 0);
+  const reach = d => Math.max(0, ...GROUPS.map(([k]) => (groups[k] ? 0.62 * d * Math.sqrt(groups[k] - 1 + skipOf(k, d) + 0.5) + d / 2 + (k === 'neutral' ? 1.25 : 1) : 0)));
+  let d = Math.max(6, Math.min(18, 60 / (0.62 * Math.sqrt(maxN) + 0.5)));
+  while (d > 6 && reach(d) > CLUSTER_R) d = Math.max(6, d - 0.25);
   const cc = 0.62 * d;
   GROUPS.forEach(([k, name], i) => {
-    const cx = px + pw / 4 + (i % 2) * pw / 2, cy = py + 128 + Math.floor(i / 2) * 200;
-    const skip = k === youG ? Math.ceil(Math.pow((18 + d / 2) / cc, 2)) : 0;
+    const cx = px + pw / 4 + (i % 2) * pw / 2, slotY = py + 128 + Math.floor(i / 2) * 200, cy = slotY + CLUSTER_DY;
+    const skip = skipOf(k, d);
     for (let j = 0; j < groups[k]; j++) {
       const n = j + skip, rr = cc * Math.sqrt(n + 0.5), th = n * GA;
       const x = (cx + rr * Math.cos(th)).toFixed(1), yy = (cy + rr * Math.sin(th)).toFixed(1);
@@ -141,7 +148,7 @@ function drawCard(r) {
         : `<circle cx="${x}" cy="${yy}" r="${(d / 2).toFixed(2)}" fill="${C[k]}" stroke="${C.card}" stroke-width="2"/>`;
     }
     if (k === youG) crowd += `<circle cx="${cx}" cy="${cy}" r="15" fill="${C.sun}"/><circle cx="${cx}" cy="${cy}" r="9" fill="${C.ink}"/>${text(cx, cy + 30, 14, 700, C.ink, B, 'You', 'middle')}`;
-    crowd += text(cx, cy - 88, 32, 800, C.ink, D, String(groups[k]), 'middle') + text(cx, cy - 62, 16, 700, C.ink2, B, esc(name), 'middle');
+    crowd += text(cx, slotY - 88, 32, 800, C.ink, D, String(groups[k]), 'middle') + text(cx, slotY - 62, 16, 700, C.ink2, B, esc(name), 'middle');
   });
 
   const label = [lead, ...stats].join(' ') + (r.asOf ? ` Numbers as of ${fmtUtc(r.asOf)}.` : '');
