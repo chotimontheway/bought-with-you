@@ -4,6 +4,8 @@
 
 Live demo: https://bought-with-you.vercel.app
 
+Demo video (2 min 19 s): https://youtu.be/X1z0QZZbq8I
+
 Hosted on Vercel as one Node function (the same request handler as `npm start`) with its static files on the CDN and shared state in a private Vercel Blob store; see [Deploying on Vercel](#deploying-on-vercel). The three examples open from a saved snapshot and cost no API calls; a pasted wallet runs a live analysis within the demo's rate limits and daily CoinGecko cap.
 
 ![Home page](docs/screenshots/home.png)
