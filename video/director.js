@@ -81,6 +81,8 @@
       heroGrid: R(q('.hero-grid')),
       heroFig: R(q('.hero-figure')),
       heroH1: R(q('.hero h1')),
+      heroCap: R(q('.hero-figure figcaption')),
+      nfLabel: R(qa('.crowd-svg text').find(t => /^Not followed/.test(t.textContent))),
       find: R(q('form.find')),
       connect: R(q('.or-connect')),
       examples: R(q('section.examples')),
@@ -200,10 +202,16 @@
     O = {};
     // everything the film draws sits in one layer above the page, and above an open dialog too (a popover
     // shown after the dialog lies over it in the top layer)
-    O.root = css(document.createElement('div'), 'position:fixed;inset:0;width:1280px;height:720px;margin:0;padding:0;border:0;background:transparent;overflow:visible;pointer-events:none;color:inherit;');
+    // the layer hangs on <html>, outside <body>, so it sets the body's font itself: the site's tooltip moves
+    // in here and inherits it, as it does on the site
+    O.root = css(document.createElement('div'), 'position:fixed;inset:0;width:1280px;height:720px;margin:0;padding:0;border:0;background:transparent;overflow:visible;pointer-events:none;color:inherit;font:400 1rem/1.5 var(--body);');
     O.root.setAttribute('popover', 'manual');
     const ov = 'position:fixed;pointer-events:none;';
+    // cover: a patch in the colour of a card over the part of it beside a close-up, so no cut words show
+    O.cover = css(document.createElement('div'), ov + 'opacity:0;');
     O.hl = css(document.createElement('div'), ov + 'border-radius:16px;opacity:0;');
+    // the veil dims all but the highlight, the caption band too, so the band leaves no line across a dim frame
+    O.veil = css(document.createElement('div'), ov + 'border-radius:16px;opacity:0;');
     O.press = css(document.createElement('div'), ov + 'border-radius:14px;background:rgba(29,26,46,0.22);opacity:0;');
     O.rip = css(document.createElement('div'), ov + `width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;border:3px solid ${SUN};box-shadow:0 0 0 1.5px rgba(29,26,46,0.55);opacity:0;`);
     const NS = 'http://www.w3.org/2000/svg';
@@ -222,9 +230,9 @@
     O.cap = css(document.createElement('div'), ov + `left:50%;bottom:34px;transform:translateX(-50%);width:max-content;max-width:1140px;padding:12px 28px;border-radius:999px;background:${INK};box-shadow:0 14px 40px -14px rgba(29,26,46,0.55);font:600 22px/1.35 "Atkinson Hyperlegible Next","Segoe UI",system-ui,sans-serif;color:${PAPER};text-align:center;opacity:0;`);
     // the site's tooltip is placed in frame pixels: it moves into this layer, where frame pixels are its own
     const tip = q('#tip');
-    O.root.append(O.hl);
+    O.root.append(O.cover, O.hl);
     if (tip) O.root.append(tip);
-    O.root.append(O.press, O.rip, O.cur, O.scrim, O.fade, O.cap); // captions stay over a fade
+    O.root.append(O.press, O.scrim, O.veil, O.rip, O.cur, O.fade, O.cap); // captions stay over a fade
     root.append(O.root);
     O.root.showPopover();
     O.raisedOver = null;
@@ -269,11 +277,21 @@
       } else O.rip.style.opacity = 0;
     } else { O.cur.style.opacity = 0; O.rip.style.opacity = 0; }
 
-    const p = S.press;
-    if (p && p.o > 0) {
-      const [x, y] = p.screen ? [p.x, p.y] : V(p.x, p.y), k = p.screen ? 1 : s;
-      Object.assign(O.press.style, { left: `${x}px`, top: `${y}px`, width: `${p.w * k}px`, height: `${p.h * k}px`, opacity: p.o.toFixed(3) });
-    } else O.press.style.opacity = 0;
+    // the press shade of a button, measured in this frame: a button whose label changes on the click
+    // (Replay to Pause, Check on them now to Check again) keeps its shade on its own edges
+    const p = S.press, pb = p && p.o > 0 ? R(p.sel ? q(p.sel) : null) : null;
+    if (pb) Object.assign(O.press.style, { left: `${pb.x}px`, top: `${pb.y}px`, width: `${pb.w}px`, height: `${pb.h}px`, borderRadius: getComputedStyle(q(p.sel)).borderRadius, opacity: p.o.toFixed(3) });
+    else O.press.style.opacity = 0;
+
+    const cv = S.cover;
+    if (cv && cv.o > 0) {
+      // the colour behind the covered part: the first background up from the given element
+      let fill = PAPER;
+      for (let e = cv.sel ? q(cv.sel) : null; e; e = e.parentElement) { const c = getComputedStyle(e).backgroundColor; if (c && c !== 'transparent' && !/^rgba\(.*,\s*0\)$/.test(c)) { fill = c; break; } }
+      const [x, y] = V(cv.x, cv.y), w = cv.w * s, soft = cv.soft ?? 18;
+      Object.assign(O.cover.style, { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${cv.h * s}px`, opacity: cv.o.toFixed(3),
+        background: soft ? `linear-gradient(to right, ${fill} 0, ${fill} ${Math.max(0, w - soft)}px, transparent ${w}px)` : fill });
+    } else O.cover.style.opacity = 0;
 
     const cap = S.cap;
     if (cap && cap.o > 0) {
@@ -295,9 +313,19 @@
       // pad: frame pixels around the box, at any zoom
       const pad = hl.pad ?? 10, k = hl.screen ? 1 : s;
       const [x, y] = hl.screen ? [hl.x, hl.y] : V(hl.x, hl.y);
-      Object.assign(O.hl.style, { left: `${x - pad}px`, top: `${y - pad}px`, width: `${hl.w * k + 2 * pad}px`, height: `${hl.h * k + 2 * pad}px`, opacity: 1,
-        border: `3px solid rgba(255,207,63,${hl.o})`, boxShadow: `0 0 0 4000px rgba(29,26,46,${(0.30 * hl.o).toFixed(3)}), 0 0 26px rgba(255,207,63,${(0.55 * hl.o).toFixed(3)})` });
-    } else O.hl.style.opacity = 0;
+      const box = { left: `${x - pad}px`, top: `${y - pad}px`, width: `${hl.w * k + 2 * pad}px`, height: `${hl.h * k + 2 * pad}px`, opacity: 1 };
+      Object.assign(O.hl.style, box, { border: `3px solid rgba(255,207,63,${hl.o})`, boxShadow: `0 0 26px rgba(255,207,63,${(0.55 * hl.o).toFixed(3)})` });
+      Object.assign(O.veil.style, box, { boxShadow: `0 0 0 4000px rgba(29,26,46,${(0.30 * hl.o).toFixed(3)})` });
+    } else { O.hl.style.opacity = 0; O.veil.style.opacity = 0; }
+
+    // the rows of wallets that were not followed: hidden while the replay plays (they are not part of it)
+    const nfO = S.nf ?? 1;
+    if (nfO < 1 || (O.nfO ?? 1) < 1) {
+      // every frame while it matters: the site may draw those rows again during the replay
+      for (const e of qa('.crowd-svg .d.nf')) e.style.opacity = nfO;
+      for (const t of qa('.crowd-svg text')) if (/^Not followed/.test(t.textContent)) t.style.opacity = nfO;
+      O.nfO = nfO;
+    }
 
     O.fade.style.opacity = S.fade || 0;
     return true;

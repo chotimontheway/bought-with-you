@@ -57,8 +57,10 @@
       E.viz.append(E.youTag);
       E.legend = el('div', 'legend');
       E.legs = D.groups.map(g => { const s = el('span'); s.append(el('i', `sw ${g.key}`), el('b', null, String(g.n)), g.label); E.legend.append(s); return s; });
+      // where the numbers come from, as the site says it beside the same numbers
+      E.attrib = el('div', 'hook-attrib'); E.attrib.append(el('span', 'attrib', D.attrib));
       E.curtain = el('div', 'curtain');
-      S.append(E.bg, t, E.viz, E.legend, E.curtain);
+      S.append(E.bg, t, E.viz, E.legend, E.attrib, E.curtain);
     },
     title() {
       const D = window.__data.title;
@@ -111,8 +113,9 @@
       const bar = el('div', 'bar'); bar.append(el('i'), el('i'), el('i'), el('b', null, D.barTitle), ` ${D.barSub}`);
       E.term = el('div', 'term-box');
       E.panel.append(bar, E.term);
+      E.cap = el('div', 'cap');
       E.curtain = el('div', 'curtain');
-      S.append(E.bg, E.t, E.s, E.items, E.panel, E.curtain);
+      S.append(E.bg, E.t, E.s, E.items, E.panel, E.cap, E.curtain);
     },
     outro() {
       const D = window.__data.outro;
@@ -146,7 +149,8 @@
       E.you.setAttribute('transform', `scale(${(0.6 + 0.4 * ramp(f, 2, 12)).toFixed(3)})`);
       E.youTag.style.opacity = ramp(f, 14, 24);
       for (const d of E.dots) {
-        const a = 6 + (d.i / N) * 44;
+        // the whole ring is drawn within the first second, so the frame is full from the start
+        const a = 2 + (d.i / N) * 20;
         const o = ramp(f, a, a + 8);
         d.g.style.opacity = o;
         d.g.setAttribute('transform', `translate(${d.x.toFixed(1)} ${d.y.toFixed(1)}) scale(${(0.4 + 0.6 * o).toFixed(3)})`);
@@ -158,19 +162,20 @@
         d.sh.setAttribute('stroke', hollow ? col : 'none');
         d.sh.setAttribute('stroke-width', d.key === 'neutral' ? 2.6 : 1.6);
       }
-      E.legs.forEach((l, i) => show(l, ramp(f, cue + 26 + i * 4, cue + 40 + i * 4), 8));
+      E.legs.forEach((l, i) => show(l, ramp(f, cue + 4 + i * 3, cue + 16 + i * 3), 8));
+      show(E.attrib, ramp(f, cue + 22, cue + 34), 8);
       S.style.transform = `scale(${1 + 0.015 * (f / n)})`;
       curtain(f, n, 0, 14);
     },
     title(f, n) {
       E.glow.style.opacity = ramp(f, 0, 30);
       E.bg.style.opacity = ramp(f, 0, 30) * 0.9;
-      show(E.logo, ramp(f, 0, 16), 20); E.logo.style.transform += ` scale(${0.85 + 0.15 * ramp(f, 0, 20)}) rotate(${(-40 * (1 - ramp(f, 0, 26))).toFixed(2)}deg)`;
-      show(E.name, ramp(f, 4, 20), 18);
-      show(E.tag, ramp(f, 12, 30), 12);
-      E.chipEls.forEach((c, i) => show(c, ramp(f, 26 + i * 6, 42 + i * 6), 10));
+      show(E.logo, ramp(f, 0, 12), 20); E.logo.style.transform += ` scale(${0.85 + 0.15 * ramp(f, 0, 14)}) rotate(${(-40 * (1 - ramp(f, 0, 18))).toFixed(2)}deg)`;
+      show(E.name, ramp(f, 2, 14), 18);
+      show(E.tag, ramp(f, 6, 18), 12);
+      E.chipEls.forEach((c, i) => show(c, ramp(f, 12 + i * 4, 24 + i * 4), 10));
       S.style.transform = `scale(${1 + 0.02 * (f / n)})`;
-      curtain(f, n, 12, 14);
+      curtain(f, n, 8, 12);
     },
     coingecko(f, n) {
       const D = window.__data.coingecko;
@@ -179,7 +184,7 @@
       show(E.t, ramp(f, 4, 22)); show(E.s, ramp(f, 10, 30));
       show(E.box, ramp(f, 16, 34), 16);
       E.rows.forEach((r, i) => {
-        show(r, ramp(f, 30 + i * 9, 44 + i * 9), 8);
+        show(r, ramp(f, 22 + i * 4, 34 + i * 4), 8);
         r.classList.toggle('hot', D.hot.includes(D.rows[i].k) && f >= D.hotAt && f < n - 10);
       });
       show(E.foot, ramp(f, D.footAt, D.footAt + 18), 10);
@@ -190,8 +195,8 @@
       S.style.transform = 'none';
       E.bg.style.opacity = 0.6;
       show(E.t, ramp(f, 4, 22)); show(E.s, ramp(f, 10, 30));
-      E.itemEls.forEach((e, i) => show(e, ramp(f, 22 + i * 16, 40 + i * 16), 12));
-      show(E.panel, ramp(f, 30, 50), 18);
+      E.itemEls.forEach((e, i) => show(e, ramp(f, 14 + i * 10, 30 + i * 10), 12));
+      show(E.panel, ramp(f, 20, 38), 18);
       // the command is typed, the lines of the answer arrive one by one, then the lines that make it a
       // Solana Action are marked
       const out = [];
@@ -214,6 +219,12 @@
         return e;
       }));
       E.term.scrollTop = E.term.scrollHeight;
+      const c = (D.caps || []).find(x => f >= x[0] && f < x[1]);
+      if (c) {
+        if (E.cap.textContent !== c[2]) E.cap.textContent = c[2];
+        const o = ramp(f, c[0], c[0] + 10) * (1 - ramp(f, c[1] - 10, c[1]));
+        E.cap.style.opacity = o; E.cap.style.transform = `translateX(-50%) translateY(${((1 - o) * 10).toFixed(2)}px)`;
+      } else E.cap.style.opacity = 0;
       curtain(f, n, 12, 14);
     },
     outro(f, n) {

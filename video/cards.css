@@ -34,6 +34,8 @@ html, body { margin: 0; width: 1280px; height: 720px; overflow: hidden; backgrou
 .sw { width: 13px; height: 13px; border-radius: 50%; display: inline-block; flex: none; }
 .sw.ahead { background: var(--ahead); } .sw.loss { background: var(--loss); } .sw.holding { background: var(--hold); }
 .sw.neutral { border: 2.5px solid var(--neutral); } .sw.nf { border: 1.6px solid var(--base); } .sw.bot { background: var(--ink-3); border-radius: 3px; }
+.hook-attrib { position: absolute; left: 740px; width: 480px; top: 630px; text-align: center; }
+.hook-attrib .attrib { display: inline-block; font-size: 15px; padding: 7px 14px; }
 .sw.you { background: var(--ink); box-shadow: 0 0 0 3px var(--sun); }
 
 /* title and outro */
@@ -73,14 +75,16 @@ html, body { margin: 0; width: 1280px; height: 720px; overflow: hidden; backgrou
 .item h3 { margin: 2px 0 5px; font: 800 22px/1.15 var(--display); }
 .item p { margin: 0; font: 400 16.5px/1.4 var(--body); color: var(--ink-2); }
 .item code { font: 400 14.5px/1.2 var(--mono); color: var(--ink); }
-.panel { position: absolute; top: 160px; bottom: 40px; left: 630px; right: 60px; border-radius: 18px; background: #1d1a2e; overflow: hidden; box-shadow: 0 22px 44px -22px rgba(29, 26, 46, 0.5); }
+.panel { position: absolute; top: 144px; bottom: 100px; left: 630px; right: 60px; border-radius: 18px; background: #1d1a2e; overflow: hidden; box-shadow: 0 22px 44px -22px rgba(29, 26, 46, 0.5); }
 .panel .bar { display: flex; align-items: center; gap: 8px; padding: 13px 18px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); font: 400 14px/1 var(--body); color: #b9b3c8; }
 .panel .bar i { width: 11px; height: 11px; border-radius: 50%; background: rgba(255, 255, 255, 0.22); }
 .panel .bar b { color: var(--paper); font-weight: 700; margin-left: 8px; }
 .term-box { position: absolute; left: 0; right: 0; top: 42px; bottom: 0; overflow: hidden; padding: 12px 20px 16px; }
-.term-box .ln { font: 400 13.4px/1.5 var(--mono); color: #e9e4f5; white-space: pre-wrap; overflow-wrap: anywhere; border-radius: 4px; }
+.term-box .ln { font: 400 12.8px/1.45 var(--mono); color: #e9e4f5; white-space: pre-wrap; overflow-wrap: anywhere; border-radius: 4px; }
 .term-box .p { color: var(--sun); }
 .term-box .c { color: #8f88a3; }
 .term-box .k { color: #8fd6bd; }
 .term-box .hot { background: rgba(255, 207, 63, 0.16); }
+/* a caption, as the film draws it over the live site (video/director.js) */
+.cap { position: absolute; left: 50%; bottom: 34px; transform: translateX(-50%); width: max-content; max-width: 1140px; padding: 12px 28px; border-radius: 999px; background: var(--ink); box-shadow: 0 14px 40px -14px rgba(29, 26, 46, 0.55); font: 600 22px/1.35 var(--body); color: var(--paper); text-align: center; opacity: 0; }
 .curtain { position: absolute; inset: 0; background: var(--paper); pointer-events: none; }

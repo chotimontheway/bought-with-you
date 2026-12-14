@@ -1,4 +1,4 @@
-// Makes the demo film: dist/video/bwy-demo.mp4 (1920 by 1080, 30 frames a second, 2 min 32 s, H.264
+// Makes the demo film: dist/video/bwy-demo.mp4 (1920 by 1080, 30 frames a second, 2 min 13 s, H.264
 // with AAC sound at -14 LUFS and a true peak under -1 dBTP).
 //
 //   node video/render.mjs                    the whole film
@@ -132,7 +132,20 @@ const pick = (f, items) => items.find(it => f >= it[0] && f < it[1]) || null;
 const capAt = (f, items) => { const it = pick(f, items); return it ? { text: it[2], lead: it[3] || '', o: during(f, it[0], it[1]) } : null; };
 const hlAt = (f, items) => { const it = pick(f, items); return it && it[2] ? { ...it[2], o: during(f, it[0], it[1], 10) } : null; };
 const clickAt = (f, at) => { const c = at.filter(a => a <= f).at(-1); return c != null && f - c < 16 ? (f - c) / 16 : null; };
-const pressAt = (f, box, at) => (box ? { ...box, o: during(f, at, at + 12, 3) } : null);
+// the press shade of a button (found by its selector and measured in each frame), short after the click
+const pressAt = (f, sel, at) => ({ sel, o: during(f, at - 1, at + 8, 2) });
+// one highlight that moves from box to box: the veil stays up from the first box to the last, eased in and
+// out once, and the highlight glides between boxes while the camera moves
+const hlPath = (f, items, fade = 12) => {
+  const a = items[0][0], b = items.at(-1)[1];
+  if (f < a || f >= b) return null;
+  let box = items[0][2];
+  for (let i = 0; i < items.length; i++) {
+    if (f >= items[i][0] && f < items[i][1]) { box = items[i][2]; break; }
+    if (i + 1 < items.length && f >= items[i][1] && f < items[i + 1][0]) { box = mix(items[i][2], items[i + 1][2], ease((f - items[i][1]) / (items[i + 1][0] - items[i][1]))); break; }
+  }
+  return { ...box, o: during(f, a, b, fade) };
+};
 const fades = (lf, n, inF = 8, outF = 8) => clamp01((inF ? 1 - ramp(lf, 0, inF) : 0) + (outF ? ramp(lf, n - outF, n) : 0));
 const union = (...rs) => {
   rs = rs.flat().filter(Boolean);
@@ -172,21 +185,27 @@ function buildStates(H, R) {
   // home: the hero, then the three examples; Try this example is clicked on the first one
   {
     const headBottom = H.header.y + H.header.h;
-    const hero = frameTop(640, headBottom + 2, 1);
+    // the hero's top under the header, low enough that the read only line below the connect link is in
+    // frame whole, above the caption band
+    const hero = frameTop(640, Math.max(headBottom + 2, H.connect.y + H.connect.h + 16 - USABLE), 1);
     const exTop = H.examples.y - 24, exBottom = Math.max(...H.exCards.map(c => c.y + c.h)) + 8;
     const exS = shot(exTop, exBottom, 1.12, H.examples);
     const exCam = exS;
     const b = mid(H.exBtn), c = MOMENTS.homeClick;
     S.home = lf => ({
       cam: keys(lf, [[0, hero], [156, drift(hero, 1.02)], [190, exCam], [319, drift(exCam, 1.01)]]),
-      hl: hlAt(lf, [[60, 150, union(H.find, H.connect)]]),
+      hl: hlAt(lf, [[60, 150, { ...union(H.find, H.connect), pad: 8 }]]),
+      // the hero's figure caption would be cut by the band after its first line: it is covered in the
+      // colour behind it until the camera moves on to the examples
+      cover: H.heroCap ? { x: H.heroCap.x - 2, y: H.heroCap.y - 2, w: H.heroCap.w + 4, h: H.heroCap.h + 4, sel: '.hero-figure figcaption', soft: 0, o: 1 - ramp(lf, 156, 172) } : null,
       cur: { ...keys(lf, [[206, { x: b.x + 260, y: b.y - 120 }], [c - 6, { x: b.x - 10, y: b.y + 3 }]]), o: ramp(lf, 206, 218), click: clickAt(lf, [c]) },
-      press: pressAt(lf, H.exBtn, c),
+      press: lf < c + HOME_NAV ? pressAt(lf, 'section.examples .ex a.btn', c) : null,
       cap: capAt(lf, [
         [12, 150, 'or connect Phantom, Solflare or Backpack. Read only.', 'Paste a wallet,'],
-        [176, 312, 'Open one of three real crowds.', 'No wallet handy?'],
+        [176, c + 4, 'Open one of three real crowds.', 'No wallet handy?'],
       ]),
-      fade: clamp01((lf - c - 2) / 26),
+      // the home page goes to paper before the click is sent, so the next page is never seen half drawn
+      fade: ramp(lf, c + 3, c + HOME_NAV - 1),
     });
   }
 
@@ -206,9 +225,14 @@ function buildStates(H, R) {
     const sell = first(T.tiles[1], /^Sell value.*?([\d,]+\.\d+) ?USD/, 'the sell value')[1];
     const median = first(T.tiles[2], /median result ([\d.]+x)/, 'the median result')[1];
     const within = first(T.tiles[2], /out within ([\d,]+ \w+)/, 'how soon half the sellers were out')[1];
+    // in the close-ups the sentence column beside the stat cards is covered in the card's colour up to the
+    // gutter, so no word cut by the frame edge shows
+    const gutter = (R.rest.x + R.rest.w + R.tiles[0].x) / 2;
+    const cover = { x: R.answer.x + 1, y: R.answer.y + 1, w: gutter - R.answer.x - 1, h: R.answer.h - 2, sel: '.card.answer' };
     S.answer = lf => ({
       cam: keys(lf, [[0, drift(a0, 0.99)], [150, a0], [184, a1], [318, drift(a1, 1.012)], [350, a2], [479, drift(a2, 1.012)]]),
-      hl: hlAt(lf, [[18, 150, R.lead], [190, 316, pair], [354, 476, med]]),
+      cover: { ...cover, o: ramp(lf, 148, 162) },
+      hl: hlPath(lf, [[18, 150, R.lead], [184, 316, pair], [350, 470, med]]),
       cap: capAt(lf, [
         [16, 150, `this wallet and ${others} others bought in the same minute.`, `${ex.symbol}, ${date}:`],
         [184, 336, `It paid ${paid} USD. At the save, Jupiter quoted ${sell} USD for the bag.`],
@@ -250,10 +274,15 @@ function buildStates(H, R) {
     S.replay = lf => ({
       cam: keys(lf, [[0, r0], [399, drift(r0, 1.015)]]),
       cur: { ...keys(lf, [[8, { x: b.x + 180, y: b.y + 120 }], [c - 6, { x: b.x, y: b.y + 3 }], [c + 40, { x: b.x + 40, y: b.y + 60 }]]), o: ramp(lf, 8, 20) * (1 - ramp(lf, c + 30, c + 46)), click: clickAt(lf, [c]) },
-      press: pressAt(lf, R.replayBtn, c),
+      press: pressAt(lf, '.replay-play', c),
+      // the rows not followed, and the line under the crowd that rises as the groups shrink during the
+      // replay, stay under the band
+      maskBelow: R.nfLabel ? R.nfLabel.y - 6 : R.stage.y + R.stage.h - 2,
+      // the rows of wallets that were not followed take no part in the replay: they fade out before it
+      nf: 1 - ramp(lf, 6, 30),
       cap: capAt(lf, [
-        [12, 136, 'the crowd, from the buy minute to the save.', 'Replay:'],
-        [146, 318, 'Each seller moves to its group the moment its last sale landed.'],
+        [12, 146, "the crowd and CoinGecko's price line, buy minute to save.", 'Replay:'],
+        [154, 318, 'Each seller moves to its group the moment its last sale landed.'],
         [328, 400, `After ${hours}: ${sold} had sold.`],
       ]),
       fade: 0,
@@ -284,11 +313,12 @@ function buildStates(H, R) {
     const q1 = shot(R.qTank.y - 18, R.qTiles.y + R.qTiles.h + 8, 1.25, R.qs);
     const top = first(T.qs, /Top ([\d,]+) holders only, from CoinGecko/, 'the holder count of the queue')[1];
     const m = first(T.qSentence, /If all ([\d,]+) bigger holders sell first.*sells for about ([\d,.]+ USD)/, 'the queue sentence');
+    const pos = first(T.qs, /You are number ([\d,]+) in line/, 'the place of the wallet in the queue')[1];
     S.queue = lf => ({
       cam: keys(lf, [[0, q0], [196, drift(q0, 1.01)], [228, q1], [399, drift(q1, 1.01)]]),
-      hl: hlAt(lf, [[18, 192, R.qSentence], [232, 396, R.qTiles]]),
+      hl: hlPath(lf, [[18, 196, R.qSentence], [228, 390, R.qTiles]]),
       cap: capAt(lf, [
-        [14, 194, `the top ${top} holders from CoinGecko, lined up ahead of you.`, 'Exit queue:'],
+        [14, 194, `CoinGecko's top ${top} holders, lined up to sell. This wallet is number ${pos}.`, 'Exit queue:'],
         [230, 396, `If all ${m[1]} bigger holders sell first, this bag gets about ${m[2]}.`],
       ]),
       fade: fades(lf, 400, 0, 14),
@@ -323,11 +353,12 @@ function buildStates(H, R) {
       const L = lf >= 150 ? after() : null;
       return {
         cam: L ? keys(lf, [[150, p0], [184, L.p1], [316, drift(L.p1, 1.01)], [346, L.p2], [479, drift(L.p2, 1.01)]]) : keys(lf, [[0, drift(p0, 0.99)], [150, p0]]),
-        hl: L ? hlAt(lf, [[190, 314, union(P.pulseLead, P.pulseTiles)], [350, 476, P.pulseYou]]) : null,
+        hl: L ? hlPath(lf, [[190, 316, union(P.pulseLead, P.pulseTiles)], [346, 466, P.pulseYou]]) : null,
         cur: { ...keys(lf, [[20, { x: b.x - 220, y: b.y + 110 }], [c - 6, { x: b.x, y: b.y + 3 }], [c + 50, { x: b.x - 60, y: b.y + 70 }]]), o: ramp(lf, 20, 32) * (1 - ramp(lf, c + 36, c + 52)), click: clickAt(lf, [c]) },
-        press: pressAt(lf, R.pulseBtn, c),
+        press: pressAt(lf, 'section:has(#pulseH) .pulse-cta .btn', c),
         cap: capAt(lf, [[8, 154, "reads every followed wallet's balance on Solana.", 'Check on your crowd'], ...(L ? L.caps : [])]),
-        fade: fades(lf, 480, 10, 8),
+        // no fade at the end: the share scene scrolls up from this shot
+        fade: fades(lf, 480, 10, 0),
       };
     };
   }
@@ -339,20 +370,25 @@ function buildStates(H, R) {
     S.share = lf => {
       const blink = D ? union(D.blinkBtn, D.blinkNote) : null;
       const bb = D ? mid(D.blinkBtn) : null;
+      // the page scrolls up from the last shot of the check-in to its top, where Share is
+      const from = S.pulse(479).cam;
       return {
-        cam: s0,
-        scrim: 0,
+        cam: keys(lf, [[0, from], [34, s0]]),
+        // the caption band of the check-in shot gives way as the page top arrives (that shot has none)
+        scrim: 1 - ramp(lf, 22, 34),
         // the camera rests at scale 1 on the top of the page, so page pixels and frame pixels are the same here
-        cur: { ...keys(lf, [[4, { x: b.x + 200, y: b.y + 90 }], [c - 6, { x: b.x, y: b.y + 3 }], [c + 10, { x: b.x, y: b.y + 3 }], [c + 60, bb ? { x: bb.x + 30, y: bb.y + 6 } : { x: b.x, y: b.y + 3 }]]), o: ramp(lf, 4, 14) * (1 - ramp(lf, 204, 216)), click: clickAt(lf, [c]) },
-        press: pressAt(lf, R.shareBtn, c),
+        cur: { ...keys(lf, [[34, { x: b.x + 200, y: b.y + 90 }], [c - 6, { x: b.x, y: b.y + 3 }], [c + 10, { x: b.x, y: b.y + 3 }], [c + 60, bb ? { x: bb.x + 30, y: bb.y + 6 } : { x: b.x, y: b.y + 3 }]]), o: ramp(lf, 32, 42) * (1 - ramp(lf, 204, 216)), click: clickAt(lf, [c]) },
+        press: pressAt(lf, '.card.answer .share-inline', c),
         hl: blink ? hlAt(lf, [[c + 64, 228, { ...blink, screen: true, pad: 12 }]]) : null,
-        cap: capAt(lf, [[c + 18, 226, 'Share a card, or copy a Blink: a Solana Action that opens this crowd.']]),
-        fade: fades(lf, 240, 8, 14),
+        cap: capAt(lf, [[6, 226, 'Share a card, or copy a Blink: a Solana Action that opens this crowd.']]),
+        fade: fades(lf, 240, 0, 14),
       };
     };
   }
   return S;
 }
+// frames from the click on Try this example (as seen) to the click sent to the site, once the fade is full
+const HOME_NAV = 12;
 const PAGE = { hook: 'cards', title: 'cards', home: 'home', answer: 'result', crowd: 'result', replay: 'result', timeline: 'result', queue: 'result', coingecko: 'cards', pulse: 'result', share: 'result', solana: 'cards', outro: 'cards' };
 
 try {
@@ -425,6 +461,8 @@ try {
   for (const k of ['header', 'find', 'connect', 'examples', 'exBtn']) if (!H[k]) throw new Error(`the home page has no ${k}`);
   if (!R.lossDot) console.log('note: no wallet sold at a loss to hover');
   const corpus = [homeText, resultText, howText, JSON.stringify(action), JSON.stringify(actionsJson), JSON.stringify(examples)].join('\n');
+  // the boxes the camera works from, for checking a shot without filming it
+  fs.writeFileSync(path.join(tmp, 'measure.json'), JSON.stringify({ H, R }, null, 1));
 
   // The cards' data, from the live answers read above
   const hookWhen = first(homeText, new RegExp(`${ex.symbol}, ([A-Z][a-z]{2} \\d{1,2}, \\d\\d:\\d\\d UTC)`), 'the hero line with the buy minute in UTC')[1];
@@ -437,6 +475,7 @@ try {
     big: ['', others, ` other wallets bought ${ex.symbol} in the same minute.`],
     line2: ex.line.replace(/^[^.]+\.\s*/, ''),
     line3: 'A price chart never shows you this crowd.',
+    attrib: cgFoot,
     groups: [['ahead', pv.ahead, 'sold ahead'], ['loss', pv.loss, 'at a loss'], ['holding', pv.holding, 'holding'], ['neutral', pv.neutral, 'moved'], ['bot', pv.bots, 'bots'], ['nf', pv.notFollowed, 'not followed']].map(([key, n, label]) => ({ key, n, label })),
   };
   const actionLines = [];
@@ -457,6 +496,12 @@ try {
       { cls: 'c', text: `# links only, never a transaction${(actionsJson.rules || []).some(r => r.pathPattern === '/r/**') ? '; /actions.json maps every /r/ result page to it' : ''}` },
     );
   }
+  // the Solana card's captions; the Action counts the wallet itself in its crowd, so the second one says so
+  const solanaCaps = [[8, 116, 'Balances read on Solana; every result is a Solana Action.']];
+  {
+    const tot = (action.description.match(/^([\d,]+) wallets bought/) || [])[1];
+    if (tot && Number(tot.replace(/,/g, '')) === Number(others.replace(/,/g, '')) + 1) solanaCaps.push([124, 228, `${tot} in the Action: ${others} others plus this wallet.`]);
+  }
   const cardsData = {
     hook,
     title: { name: NAME, tag: TAGLINE, chips: ['Solana', 'CoinGecko on-chain data', 'Jupiter quotes'] },
@@ -464,8 +509,8 @@ try {
       title: 'CoinGecko data at work',
       sub: cgLine,
       rows: endpoints,
-      hot: ['D', 'E'], hotAt: 170,
-      footAt: 190,
+      hot: ['D', 'E'], hotAt: 92,
+      footAt: 104,
       foot: [['D finds the crowd; E follows each wallet. '], [`The ${ex.symbol} example used ${calls[1]} new calls`, true], [` (${calls[2]} answered from cache).`]],
       attrib: cgFoot,
     },
@@ -476,11 +521,12 @@ try {
         { h: 'Wallet connect', p: ['Phantom, Solflare or Backpack through Wallet Standard, with no library. Read only.'] },
         { h: 'Balances on chain', p: ["Each followed wallet's token account, read with ", { code: 'getMultipleAccounts' }, '. That is the check-in you just saw.'] },
         { h: 'Sell now', p: ['A Jupiter quote and an unsigned swap; you preview it and sign in your own wallet. The server never signs.'] },
-        { h: 'Blinks', p: ['Every result is a Solana Action that unfolds as a card in X and Solana apps.'] },
+        { h: 'Blinks', p: ['Every result is a Solana Action that X and Solana apps can show as a card.'] },
       ],
       barTitle: 'GET /api/actions/crowd', barSub: 'the live Solana Action of this crowd',
-      start: 54, typeSpeed: 3.2,
+      start: 40, typeSpeed: 4,
       lines: actionLines,
+      caps: solanaCaps,
     },
     outro: {
       name: NAME, tag: TAGLINE,
@@ -493,7 +539,7 @@ try {
     hook.kicker, hook.big.join(''), hook.line2, hook.line3, ...hook.groups.map(g => `${g.n} ${g.label}`),
     cardsData.title.tag, ...cardsData.title.chips,
     cardsData.coingecko.sub, ...cardsData.coingecko.foot.map(x => x[0]),
-    cardsData.solana.sub, ...cardsData.solana.items.map(i => `${i.h} ${i.p.map(p => p.code || p).join('')}`), ...actionLines.filter(l => !l.type).map(l => l.text),
+    cardsData.solana.sub, ...solanaCaps.map(c => c[2]), hook.attrib, ...cardsData.solana.items.map(i => `${i.h} ${i.p.map(p => p.code || p).join('')}`), ...actionLines.filter(l => !l.type).map(l => l.text),
     cardsData.outro.tag, ...cardsData.outro.links.map(l => l[1]).filter(v => !/^https:/.test(v)), ...cardsData.outro.foot.map(x => x[0]),
   ];
   for (const t of cardTexts) checkNumbers(t, corpus, 'a card');
@@ -519,6 +565,8 @@ try {
     }
     if (key === 'result' && await run(`location.pathname === ${JSON.stringify(RPATH)}`)) { await waitFor(READY.result, 'the result page'); await settle(); return; }
     await open(key === 'home' ? `${LIVE}/` : LIVE + ex.path, READY[key]);
+    // the hero's crowd has flown into its groups before the shot starts (it passes over a label on the way)
+    if (key === 'home') await run('window.__pump(2600)');
   }
   const sceneAt = f => SCENES.findLast(s => s.firstFrame <= f);
   const once = (k, lf, at) => lf >= at && !done.has(k) && done.add(k);
@@ -530,7 +578,13 @@ try {
     const steps = lastF < 0 ? 1 : Math.max(1, f - lastF);
     lastF = f;
     // the real clicks, at their moments
-    if (sc.id === 'home' && once('home', lf, MOMENTS.homeClick)) await run("document.querySelector('section.examples .ex a.btn').click(), true");
+    if (sc.id === 'home' && once('home', lf, MOMENTS.homeClick + HOME_NAV)) {
+      // the click is sent under the full fade; the film goes on once the answer has landed and settled
+      await run("document.querySelector('section.examples .ex a.btn').click(), true");
+      await waitFor(`location.pathname === ${JSON.stringify(RPATH)} && ${READY.result}`, 'the example answer');
+      await settle();
+      await run('window.__pump(800)');
+    }
     if (sc.id === 'replay' && once('replay', lf, MOMENTS.replayClick)) await run("document.querySelector('.replay-play').click(), true");
     if (sc.id === 'pulse' && once('pulse', lf, MOMENTS.pulseClick)) await run("document.querySelector('#pulseH').closest('section').querySelector('.pulse-cta .btn').click(), true");
     if (sc.id === 'pulse' && lf >= 150 && !P) {

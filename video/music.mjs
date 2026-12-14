@@ -213,15 +213,15 @@ export function renderMusic() {
     C: { bass: 48, pad: [52, 55, 60, 62], arp: [48, 55, 60, 62, 64, 67, 72, 74] },
   };
   const PROG = {
-    hook: ['Dm', 'Bb', 'C'], title: ['F', 'C'], home: ['F', 'Am', 'Bb', 'C'], answer: ['Dm', 'Bb', 'F', 'C', 'Dm', 'C'],
+    hook: ['Dm', 'Bb', 'C'], title: ['F'], home: ['F', 'Am', 'Bb', 'C'], answer: ['Dm', 'Bb', 'F', 'C', 'Dm', 'C'],
     crowd: ['F', 'Am', 'Bb', 'C', 'F'], replay: ['Dm', 'Bb', 'F', 'C', 'C'], timeline: ['Bb', 'F', 'C', 'Dm'],
-    queue: ['Dm', 'Bb', 'F', 'C', 'C'], coingecko: ['F', 'Am', 'Bb', 'C', 'F'], pulse: ['Dm', 'Bb', 'F', 'C', 'Bb', 'C'],
-    share: ['F', 'Am', 'Bb'], solana: ['F', 'C', 'Dm', 'Bb', 'C'], outro: ['F', 'Bb', 'C', 'F'],
+    queue: ['Dm', 'Bb', 'F', 'C', 'C'], coingecko: ['F', 'Bb', 'C'], pulse: ['Dm', 'Bb', 'F', 'C', 'Bb', 'C'],
+    share: ['F', 'Am', 'Bb'], solana: ['Dm', 'Bb', 'C'], outro: ['F', 'F'],
   };
   const LEVEL = {
-    hook: [1, 1, 1], title: [0, 0], home: [1, 2, 2, 2], answer: [2, 2, 3, 3, 2, 2], crowd: [2, 2, 2, 2, 2],
-    replay: [2, 3, 3, 3, 2], timeline: [2, 2, 2, 2], queue: [2, 2, 3, 3, 2], coingecko: [3, 3, 3, 3, 3],
-    pulse: [1, 2, 2, 3, 3, 2], share: [2, 2, 1], solana: [2, 3, 3, 3, 3], outro: [3, 2, 1, 0],
+    hook: [1, 1, 1], title: [0], home: [1, 2, 2, 2], answer: [2, 2, 3, 3, 2, 2], crowd: [2, 2, 2, 2, 2],
+    replay: [2, 3, 3, 3, 2], timeline: [2, 2, 2, 2], queue: [2, 2, 3, 3, 2], coingecko: [3, 3, 3],
+    pulse: [1, 2, 2, 3, 3, 2], share: [2, 2, 1], solana: [2, 3, 3], outro: [2, 0],
   };
   const chordOf = [], partOf = [], barIn = [], levelOf = [];
   for (const s of SCENES) {
@@ -256,7 +256,7 @@ export function renderMusic() {
     if (lv === 0) {
       bassNote(T, ch.bass, BAR * 0.92, 0.32);
       [4, 5, 6, 7].forEach((n, q) => bell(T + q * BEAT, ch.arp[n] + 12, 0.34 - q * 0.04, 0.9, 0.1));
-      if (p === 'outro' && k === 3) bell(T, 77, 0.4, 1.3, 0.14);
+      if (p === 'outro' && k === scene('outro').bars - 1) bell(T, 77, 0.4, 1.3, 0.14);
     }
     if (lv === 1) {
       kick(T, 0.42); kick(T + 2 * BEAT, 0.34);
@@ -305,7 +305,7 @@ export function renderMusic() {
   const padCut = s => {
     const b = Math.min(BARS - 1, Math.floor(s / BAR));
     const lv = levelOf[b];
-    if (partOf[b] === 'outro' && barIn[b] >= 2) return 2600 * Math.pow(0.35, Math.max(0, s - (DURATION - 4)) / 4);
+    if (partOf[b] === 'outro' && barIn[b] >= scene('outro').bars - 1) return 2600 * Math.pow(0.35, Math.max(0, s - (DURATION - 4)) / 4);
     return [1300, 1700, 2300, 2900][lv];
   };
   const padGain = s => [1.45, 1.2, 1.0, 0.95][levelOf[Math.min(BARS - 1, Math.floor(s / BAR))]];

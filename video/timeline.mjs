@@ -9,24 +9,24 @@ export const FRAMES_PER_BAR = Math.round(BAR * FPS); // 80
 // Each scene and its length in bars. `cue` marks a moment inside a scene, in bars from its start,
 // that the music hits too.
 export const SCENES = [
-  { id: 'hook', bars: 3, cue: 1 },     // the crowd of one real minute takes its colours
-  { id: 'title', bars: 2 },
+  { id: 'hook', bars: 3, cue: 0.75 },     // the crowd of one real minute takes its colours
+  { id: 'title', bars: 1 },
   { id: 'home', bars: 4 },             // the live home page, then a real example is clicked
   { id: 'answer', bars: 6 },           // the answer card: paid, sells for, the crowd's median
   { id: 'crowd', bars: 5 },            // the dots, and one wallet hovered
   { id: 'replay', bars: 5 },           // Replay is clicked
   { id: 'timeline', bars: 4 },
   { id: 'queue', bars: 5 },
-  { id: 'coingecko', bars: 5 },        // the endpoints, on a card
+  { id: 'coingecko', bars: 3 },        // the endpoints, on a card
   { id: 'pulse', bars: 6, cue: 1 },    // Check on them now: balances read on Solana, live
   { id: 'share', bars: 3 },            // the share card and the Blink
-  { id: 'solana', bars: 5 },           // how Solana is used, with the live Action answer
-  { id: 'outro', bars: 4 },
+  { id: 'solana', bars: 3 },           // how Solana is used, with the live Action answer
+  { id: 'outro', bars: 2 },
 ];
 
 // moments inside scenes, in frames from the scene's start, that the picture and the sound share
 export const MOMENTS = {
-  homeClick: 276,          // Try this example is clicked
+  homeClick: 300,          // Try this example is clicked
   replayClick: 56,         // Replay is clicked
   pulseClick: 80,          // Check on them now is clicked (the cue)
   shareClick: 46,          // Share is clicked
