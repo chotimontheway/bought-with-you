@@ -2,7 +2,9 @@
 
 **See who bought a Solana token in the same minute as you, and what they did next.**
 
-Live demo: https://bought-with-you.vercel.app (Vercel; see [Deploying on Vercel](#deploying-on-vercel)).
+Live demo: https://bought-with-you.vercel.app
+
+Hosted on Vercel as one Node function (the same request handler as `npm start`) with its static files on the CDN and shared state in a private Vercel Blob store; see [Deploying on Vercel](#deploying-on-vercel). The three examples open from a saved snapshot and cost no API calls; a pasted wallet runs a live analysis within the demo's rate limits and daily CoinGecko cap.
 
 ![Home page](docs/screenshots/home.png)
 
@@ -75,7 +77,7 @@ Every number about trades, holders, pools and prices comes from the CoinGecko AP
 | L | `GET /onchain/networks/solana/wallets/{wallet}/transfers?token=` | Where your bag went when it left without a sale | only when that happened |
 | M | `GET /onchain/networks/solana/tokens/multi/{mints}` | Token images for the picker | 1 per wallet lookup |
 
-Measured cost of a fresh analysis with the default crowd cap of 60 wallets, counted from the recording of the snapshot run (`test/fixtures/replay/e2e.json.gz`): Blep 75 requests (60 wallets followed), Pois 50 (33 followed), PMC 38 (16 followed). Almost all of it is endpoint E, one request per followed wallet. A repeat inside 10 minutes costs nothing. Changing the window is a new analysis: each window starts its follow reads at its own first second, so wallets already followed are read again. One analysis never spends more than CALLS_PER_ANALYSIS live calls (250 by default): past it, crowd wallets are not followed into further 30 day windows and the result says how many were cut short. By Dec 8, 2026 the whole project had used 3,587 CoinGecko calls during development (this install's lifetime counter in `data/usage.json`), under the 15,000 call budget it enforces.
+Measured cost of a fresh analysis with the default crowd cap of 60 wallets, counted from the recording of the snapshot run (`test/fixtures/replay/e2e.json.gz`): Blep 75 requests (60 wallets followed), Pois 50 (33 followed), PMC 38 (16 followed). Almost all of it is endpoint E, one request per followed wallet. A repeat inside 10 minutes costs nothing. Changing the window is a new analysis: each window starts its follow reads at its own first second, so wallets already followed are read again. One analysis never spends more than CALLS_PER_ANALYSIS live calls (250 by default): past it, crowd wallets are not followed into further 30 day windows and the result says how many were cut short. By Dec 14, 2026 the whole project had used 4,484 CoinGecko calls (3,587 of them during development up to Dec 8; the rest by the live demo, its checks and local runs, counted by the deployment's shared counter plus local calls not yet synced), under the 15,000 call budget it enforces.
 
 ## How Solana is used
 
